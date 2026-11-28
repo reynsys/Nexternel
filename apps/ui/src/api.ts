@@ -1375,7 +1375,10 @@ export const api = {
   system: () => apiFetch<SystemInfo>("/api/v1/system"),
   /** Every ESPHome board: does it need an update, can it be reached; and the update in progress. */
   boards: () =>
-    apiFetch<{ boards: BoardStatus[]; run: BoardUpdateRun; preparing?: BoardPrepareRun }>("/api/v1/boards"),
+    apiFetch<{ boards: BoardStatus[]; run: BoardUpdateRun; preparing?: BoardPrepareRun; failed?: BoardUpdateFailure[] }>("/api/v1/boards"),
+  /** Close a failed update on the Devices page (for everyone). */
+  closeBoardUpdateFailure: (logId: string) =>
+    apiFetch<{ ok: true }>(`/api/v1/boards/updates/log/${encodeURIComponent(logId)}/close`, { method: "POST" }),
   /** Update these boards over Wi-Fi, one after another (in the background). */
   startBoardUpdates: (deviceIds: string[]) =>
     apiFetch<{ run: BoardUpdateRun }>("/api/v1/boards/updates", { method: "POST", body: JSON.stringify({ deviceIds }) }),
@@ -2728,6 +2731,8 @@ export type BoardStatus = {
   needsUpdate: boolean;
   /** Why it needs an update, in plain words (never "update" without one). */
   updateReason?: string | null;
+  /** Zherodius: what is new in the waiting version, for the device's own page. */
+  updateNotes?: string | null;
   /**
    * current: runs the newest software; update: needs one; unknown: the board does not report which software it runs yet;
    * own-page: a Zherodius board too old to be updated from Nexternel (updated once on its own page, then Nexternel can).
@@ -2748,6 +2753,9 @@ export type BoardUpdateLog = { id: string; deviceId: string; startedAt: string; 
 /** New board software being prepared after the shared board settings changed (build only). */
 export type BoardPrepareRun = { running: boolean; done: number; total: number; current: string | null };
 export type BoardUpdateStep = "waiting" | "preparing" | "sending" | "restarting" | "done" | "failed";
+/** A failed board update nobody has closed yet (the board's newest kept update). */
+export type BoardUpdateFailure = { logId: string; deviceId: string; name: string; finishedAt: string; message: string };
+
 export type BoardUpdateRun = {
   running: boolean;
   startedAt: string | null;

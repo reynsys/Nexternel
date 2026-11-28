@@ -169,9 +169,8 @@ export function zherodiusBoardStatus(o: {
     linkProblem: null,
     choices: [],
     needsUpdate: state === "update",
-    updateReason: latest
-      ? `Zherodius ${latest} is ready (it runs ${o.version})${o.update!.notes ? `: ${notesWords(o.update!.notes)}` : ""}`
-      : null,
+    updateReason: latest ? `Zherodius ${latest} is ready (it runs ${o.version})` : null,
+    updateNotes: latest && o.update!.notes ? notesWords(o.update!.notes) : null,
     updateState: state,
     fingerprint: null,
     reachable: o.connected,

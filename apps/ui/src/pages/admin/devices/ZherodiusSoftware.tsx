@@ -74,6 +74,11 @@ export function ZherodiusSoftware({
           {checking ? "Looking for a newer version…" : status}
         </Typography>
       )}
+      {ready && board?.updateNotes && !checking && !showItem ? (
+        <Typography variant="body2" color="text.secondary">
+          What is new in {board.currentVersion}: {board.updateNotes}.
+        </Typography>
+      ) : null}
       {note && !checking && !showItem ? (
         <Alert severity={note.tone} sx={{ mt: 1 }}>
           {note.text}

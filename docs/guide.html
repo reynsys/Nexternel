@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guide — Nexternel</title>
+<meta name="description" content="How to set up and use Nexternel.">
+<style>
+:root { color-scheme: dark; }
+html, body { margin: 0; background: #050b16; color: #e8edf6; }
+body { font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 17px; line-height: 1.55; }
+main { max-width: 640px; margin: 0 auto; padding: 48px 16px; }
+h1 { font-size: 32px; margin: 0 0 24px; }
+h2 { font-size: 24px; margin: 48px 0 12px; padding-top: 8px; border-top: 1px solid #1c2a40; }
+h3 { font-size: 18px; margin: 28px 0 8px; }
+a { color: #4f97f2; }
+ol, ul { padding-left: 24px; }
+li { margin: 4px 0; }
+nav ol { columns: 2; column-gap: 32px; }
+@media (max-width: 520px) { nav ol { columns: 1; } }
+.screen { font-weight: 600; }
+.note { border-left: 3px solid #4f97f2; padding: 4px 0 4px 14px; margin: 16px 0; color: #c4cede; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Nexternel guide</h1>
+  <p>Words in <span class="screen">bold</span> are the words on the screen.</p>
+
+  <nav>
+    <ol>
+      <li><a href="#need">What you need</a></li>
+      <li><a href="#setup">First setup</a></li>
+      <li><a href="#sign-in">Signing in</a></li>
+      <li><a href="#second-check">Second check</a></li>
+      <li><a href="#dashboards">Dashboards</a></li>
+      <li><a href="#areas">Areas</a></li>
+      <li><a href="#devices">Devices</a></li>
+      <li><a href="#settings">Settings</a></li>
+      <li><a href="#anywhere">Nexternel Anywhere</a></li>
+      <li><a href="#extensions">Manage extensions</a></li>
+      <li><a href="#android">Nexternel for Android</a></li>
+      <li><a href="#help">Help</a></li>
+    </ol>
+  </nav>
+
+  <h2 id="need">1. What you need</h2>
+  <ul>
+    <li>A 64-bit computer with Ubuntu, Debian or Raspberry Pi OS. At least 2 GB of memory and 10 GB of free space.</li>
+    <li>The computer on the same network as your devices, by cable or Wi-Fi.</li>
+    <li>A browser on a computer, tablet or phone.</li>
+    <li>For the second check: an Authenticator app (Google or Microsoft, free).</li>
+  </ul>
+  <h3>Install</h3>
+  <ol>
+    <li>Copy the install command from <a href="/">www.nexternel.com</a>.</li>
+    <li>Run it on the computer. It takes a few minutes the first time.</li>
+    <li>Open the address it shows.</li>
+    <li>Reserve that address in your router, so it stays the same. Your devices find Nexternel by it.</li>
+  </ol>
+
+  <h2 id="setup">2. First setup</h2>
+  <ol>
+    <li><span class="screen">Welcome to your Nexternel</span>: choose <span class="screen">Start fresh</span> or <span class="screen">Restore from a backup</span>. Press <span class="screen">Next</span>.</li>
+    <li><span class="screen">Terms of use</span>: read them, tick <span class="screen">I have read and agree to the terms of use</span>, press <span class="screen">Next</span>.</li>
+  </ol>
+  <h3>Start fresh</h3>
+  <ol>
+    <li><span class="screen">Your account</span>: type a <span class="screen">Username</span> and a <span class="screen">Password</span>, then the password again. <span class="screen">Your name</span> and <span class="screen">Email</span> are optional. This is the administrator account.</li>
+    <li><span class="screen">Weather</span>: type your <span class="screen">Town or postcode</span>, or press <span class="screen">Skip</span>.</li>
+    <li><span class="screen">Wi-Fi for your devices</span>: the <span class="screen">Wi-Fi name</span> and <span class="screen">Wi-Fi password</span> your boards will join. Or press <span class="screen">Skip</span>.</li>
+    <li><span class="screen">Theme</span>: pick one, then press <span class="screen">Finish setup</span>.</li>
+    <li><span class="screen">Your Nexternel is ready</span>: note <span class="screen">Your Nexternel address</span>. Press <span class="screen">Open my dashboard</span>.</li>
+  </ol>
+  <p class="note">Daily backups are on from the start. Download your emergency kit from Settings → <span class="screen">Backup &amp; Restore</span> and keep it somewhere safe. Without it, a backup cannot be opened on a new computer.</p>
+  <h3>Restore from a backup</h3>
+  <ol>
+    <li>Press <span class="screen">Choose backup file</span> and pick the backup.</li>
+    <li>Type the <span class="screen">Backup key</span> (<span class="screen">From the emergency kit.</span>) or the <span class="screen">Backup password</span>. Press <span class="screen">Open backup</span>.</li>
+    <li>Check what the backup holds, then press <span class="screen">Restore backup</span>.</li>
+    <li>When it says <span class="screen">Restored.</span>, press <span class="screen">Sign in</span>.</li>
+  </ol>
+  <p class="note">If the new computer has a different address, the screen says so. Easiest: give the new computer the old address in your router, restart it, then restore.</p>
+  <p class="note">After a restore on a new computer, everyone who used the second check sets it up again (see <a href="#second-check">Second check</a>).</p>
+
+  <h2 id="sign-in">3. Signing in</h2>
+  <ol>
+    <li>Open your Nexternel address.</li>
+    <li>Type your <span class="screen">Username</span> and <span class="screen">Password</span>.</li>
+    <li>Tick <span class="screen">Stay signed in</span> on your own devices only.</li>
+    <li>Press <span class="screen">Sign in</span>.</li>
+  </ol>
+  <h3>Firefox: "This connection is not secure"</h3>
+  <p>Firefox may say <span class="screen">This connection is not secure</span> when you sign in on Nexternel's network. Nexternel works there without the padlock, so the message is expected. Use a Wi-Fi password you trust, and Nexternel Anywhere when you are elsewhere.</p>
+  <h3>Passwords</h3>
+  <p>A new password must be:</p>
+  <ul>
+    <li><span class="screen">At least 12 characters</span></li>
+    <li><span class="screen">Not a well-known password</span></li>
+    <li><span class="screen">Not too close to your username</span></li>
+    <li><span class="screen">Not the same few characters over and over</span></li>
+  </ul>
+  <h3>Locked after 5 wrong tries</h3>
+  <p>After 5 wrong tries from outside Nexternel's network, the account is locked for signing in from outside. The screen says <span class="screen">Locked for signing in from outside. Unlock it in Users.</span></p>
+  <p>Signing in on Nexternel's network still works.</p>
+  <p><strong>Administrator:</strong> Settings → <span class="screen">Users</span> → <span class="screen">Unlock</span> on that account.</p>
+
+  <h2 id="second-check">4. Second check</h2>
+  <p>The second check is a 6-digit code from an Authenticator app. Nexternel asks for it <strong>only from outside Nexternel's network</strong>: mobile data, another Wi-Fi, or Nexternel Anywhere.</p>
+  <p>On Nexternel's network it is never asked. So after you turn it on, you will not see the code screen until you sign in from outside.</p>
+  <h3>Turn it on</h3>
+  <ol>
+    <li>Install Google Authenticator or Microsoft Authenticator.</li>
+    <li>In Nexternel: Settings → <span class="screen">Users</span> → <span class="screen">My profile</span> → <span class="screen">Second check</span>.</li>
+    <li>Press <span class="screen">Turn on with the Authenticator app</span>.</li>
+    <li>On the same device as the app: press <span class="screen">Add to my Authenticator app</span>.<br>
+        On a computer: scan the QR code with the app.</li>
+    <li>Type the 6-digit code the app shows. Press <span class="screen">Check and turn on</span>.</li>
+  </ol>
+  <h3>If the button does not work</h3>
+  <p>Type the key by hand. In the app tap <span class="screen">+</span>, then:</p>
+  <ul>
+    <li>Google: <span class="screen">Enter a setup key</span>.</li>
+    <li>Microsoft: <span class="screen">Other account</span> → <span class="screen">Enter code manually</span>.</li>
+  </ul>
+  <p>Type the <span class="screen">Account name</span> and the key Nexternel shows. <span class="screen">Type of key</span>: <span class="screen">Time based</span>.</p>
+  <h3>Signing in from outside</h3>
+  <p>After the password, type the code from the app. Tick <span class="screen">Trust this device: no code next time</span> on your own devices.</p>
+  <p>A trusted device is forgotten after 90 days unused, a new password, or <span class="screen">Sign out everywhere else</span>.</p>
+  <h3>Without the second check</h3>
+  <p>Signing in from outside needs a password of at least 12 characters.</p>
+  <h3>Lost device</h3>
+  <p><strong>Administrator:</strong> Settings → <span class="screen">Users</span> → <span class="screen">Edit</span> on that account → <span class="screen">Turn off second check</span>. The person then sets it up again on the new device.</p>
+  <p>Only the administrator of that Nexternel can do this. Reynsys cannot unlock or reset anyone's account.</p>
+  <h3>After restoring a backup on a new computer</h3>
+  <p>The second check shows <span class="screen">Set up again</span>. Until then, signing in from outside is refused. Set it up again as in <a href="#second-check">Turn it on</a>.</p>
+
+  <h2 id="dashboards">5. Dashboards</h2>
+  <p>A dashboard is a page of panels. Panels sit in sections.</p>
+  <h3>Add a dashboard</h3>
+  <ol>
+    <li>Press <span class="screen">Add dashboard</span> (the + in the Dashboard Menu).</li>
+    <li>Type a <span class="screen">Name</span> and confirm.</li>
+  </ol>
+  <h3>Change a dashboard</h3>
+  <ol>
+    <li>Press <span class="screen">Edit dashboard</span> (the gear in the Dashboard Menu).</li>
+    <li>Add what you need:
+      <ul>
+        <li><span class="screen">Add section</span>: a new group of panels.</li>
+        <li><span class="screen">Add panel</span>: opens <span class="screen">Add a panel</span>.</li>
+        <li><span class="screen">Dashboard settings</span>: this dashboard and all dashboards.</li>
+      </ul>
+    </li>
+    <li>Press <span class="screen">Save</span>. <span class="screen">Cancel</span> drops every change.</li>
+  </ol>
+  <h3>Add a panel</h3>
+  <ol>
+    <li><span class="screen">What kind</span>: choose a kind of panel. Press <span class="screen">Next</span>.</li>
+    <li><span class="screen">What it shows</span>: choose the readings or switches. Press <span class="screen">Next</span>.</li>
+    <li><span class="screen">Look</span>: choose how it looks. Press <span class="screen">Add panel</span>.</li>
+  </ol>
+  <p>A clock or the weather skips step 2 (<span class="screen">Not needed</span>).</p>
+  <h3>Change, move or remove a panel</h3>
+  <ol>
+    <li>Press <span class="screen">Edit dashboard</span>.</li>
+    <li>Press the pencil on the panel (<span class="screen">Edit this panel</span>).</li>
+    <li>To move it: choose the <span class="screen">Section</span>, press <span class="screen">Move</span>.</li>
+    <li>To remove it: <span class="screen">Remove panel</span> → <span class="screen">Remove</span>.</li>
+    <li>Press <span class="screen">Save</span> on the dashboard to keep the change.</li>
+  </ol>
+
+  <h2 id="areas">6. Areas</h2>
+  <p>An area is a part of the place Nexternel looks after, like Kitchen or Garden. Devices belong to an area.</p>
+  <ol>
+    <li>Open <span class="screen">Areas</span> in the menu.</li>
+    <li>Press <span class="screen">Add area</span>. Type a <span class="screen">Name</span>. Press <span class="screen">Save</span>.</li>
+    <li>Drag an area to change the order.</li>
+  </ol>
+  <p>To delete an area: press its pencil → <span class="screen">Delete this area</span> → <span class="screen">Delete</span>. <span class="screen">Its devices stay, without an area.</span></p>
+
+  <h2 id="devices">7. Devices</h2>
+  <h3>Add a device</h3>
+  <ol>
+    <li>Open <span class="screen">Devices</span> in the menu. Press <span class="screen">Add device</span>.</li>
+    <li>Press <span class="screen">Search this network</span>. Nexternel lists <span class="screen">Devices already on this network</span>.</li>
+    <li>Pick one. Or choose a kind: <span class="screen">Zherodius</span>, <span class="screen">Shelly</span>, <span class="screen">Camera or doorbell</span>.</li>
+  </ol>
+  <h3>Add a Zherodius device</h3>
+  <ol>
+    <li>Open the device's own page and sign in.</li>
+    <li>Go to <span class="screen">Settings</span> → <span class="screen">Nexternel</span> and press <span class="screen">Pair with Nexternel</span>.</li>
+    <li>In Nexternel, type the <span class="screen">Pairing code</span> it shows. The code works for 5 minutes.</li>
+    <li>Press <span class="screen">Pair and add</span>.</li>
+  </ol>
+  <h3>A device's page</h3>
+  <p>Press a device in the list. It has <span class="screen">Overview</span>, <span class="screen">Readings &amp; switches</span>, <span class="screen">Troubleshooting</span> and, for administrators, <span class="screen">Advanced</span>.</p>
+  <p><span class="screen">Device settings</span> holds its <span class="screen">Name</span>, its area, and <span class="screen">Remove device</span>.</p>
+  <h3>Firmware updates</h3>
+  <p>When a board has a newer firmware, the Devices page says so, for example <span class="screen">1 board needs an update</span>.</p>
+  <ol>
+    <li>Press <span class="screen">Update boards</span>. They update one after another over Wi-Fi.</li>
+    <li>Each board shows its step, then the result. Press × to close it.</li>
+  </ol>
+  <p>For one board: the device's <span class="screen">Overview</span> → <span class="screen">Firmware</span> → <span class="screen">Update board</span>. <span class="screen">Check for update</span> looks for a newer version now.</p>
+  <p>Nothing updates by itself. A failed update stays on the Devices page until someone closes it.</p>
+  <h3>The device page will not open in Firefox</h3>
+  <p><span class="screen">Open device page</span> opens the board's own page. If Firefox says <span class="screen">Unable to connect</span>:</p>
+  <ul>
+    <li>Try another browser.</li>
+    <li>Or switch off blockers for that page, such as uBlock Origin.</li>
+  </ul>
+
+  <h2 id="settings">8. Settings</h2>
+  <ul>
+    <li><span class="screen">Appearance</span>: the Look and the theme.</li>
+    <li><span class="screen">System</span>: <span class="screen">Overview</span>, <span class="screen">Addresses</span>, <span class="screen">Activity</span>, <span class="screen">Help &amp; troubleshooting</span>.</li>
+    <li><span class="screen">Users</span>: <span class="screen">Add user</span>, <span class="screen">Roles</span>, <span class="screen">My profile</span>.</li>
+    <li><span class="screen">Notifications</span>: which messages you get.</li>
+    <li><span class="screen">Backup &amp; Restore</span>.</li>
+  </ul>
+  <h3>Update Nexternel</h3>
+  <ol>
+    <li>Settings → <span class="screen">System</span> → <span class="screen">Overview</span>.</li>
+    <li>When a new version is ready, press <span class="screen">Update to V…</span>.</li>
+  </ol>
+  <p><span class="screen">Check for update</span> looks now. Nexternel also checks by itself every night. Lights and switches keep working while it updates.</p>
+  <h3>Users</h3>
+  <ol>
+    <li>Settings → <span class="screen">Users</span> → <span class="screen">Add user</span>.</li>
+    <li>Type the details, choose a role, press <span class="screen">Add user</span>.</li>
+  </ol>
+  <p>For a wall screen, switch on <span class="screen">This account is for a wall screen</span>.</p>
+  <h3>Notifications</h3>
+  <p>Choose which you get: <span class="screen">Readings at "Act now"</span>, <span class="screen">Devices going offline</span>, <span class="screen">Device messages stopped</span>, <span class="screen">Disk getting full</span>, <span class="screen">Automatic backup failed</span>, <span class="screen">New Nexternel version</span>.</p>
+  <h3>Backups</h3>
+  <ol>
+    <li>Settings → <span class="screen">Backup &amp; Restore</span>.</li>
+    <li>Press <span class="screen">Download emergency kit</span>. Keep it somewhere safe, not only on this computer.</li>
+  </ol>
+  <ul>
+    <li><span class="screen">Automatic backups</span>: <span class="screen">Back up every day</span>, <span class="screen">At</span> a time, <span class="screen">Keep</span> how many, <span class="screen">Include sensor history</span>.</li>
+    <li><span class="screen">Back up now</span>: a backup at once.</li>
+    <li><span class="screen">Back up to a file</span>: type a <span class="screen">Backup password</span> twice, press <span class="screen">Create backup</span>, then <span class="screen">Download backup</span>.</li>
+  </ul>
+  <h3>Restore</h3>
+  <ol>
+    <li><span class="screen">Restore from a file</span> → <span class="screen">Choose backup file</span>.</li>
+    <li>Type its password or key. Press <span class="screen">Inspect backup</span>.</li>
+    <li>Type RESTORE to confirm. <span class="screen">Everything is replaced by this backup.</span></li>
+  </ol>
+  <p>On a new computer, use <span class="screen">Restore from a backup</span> in the first setup instead (see <a href="#setup">First setup</a>).</p>
+
+  <h2 id="anywhere">9. Nexternel Anywhere</h2>
+  <p>Nexternel Anywhere opens your Nexternel from outside its network, with the padlock. It is a paid service.</p>
+  <h3>Turn it on</h3>
+  <ol>
+    <li>Enter your licence key: <span class="screen">Extensions</span> → <span class="screen">Manage extensions</span> → <span class="screen">Enter licence key</span>.</li>
+    <li>Open <span class="screen">Extensions</span> → <span class="screen">Nexternel Anywhere</span>.</li>
+    <li>Type a <span class="screen">Name for your address</span>: <span class="screen">Small letters, digits and dashes.</span> Press <span class="screen">Use this name</span>.</li>
+    <li>Your <span class="screen">Address</span> appears, with a QR code.</li>
+  </ol>
+  <h3>Put a shortcut on your phone or tablet</h3>
+  <ol>
+    <li>Scan the QR code with the phone's camera. Nexternel opens in the browser.</li>
+    <li>Sign in.</li>
+    <li>Android (Chrome): menu ⋮ → <strong>Add to Home screen</strong>.<br>
+        iPhone or iPad (Safari): Share → <strong>Add to Home Screen</strong>.</li>
+  </ol>
+  <p>On Android you can install <a href="#android">Nexternel for Android</a> instead.</p>
+  <h3>Change the name</h3>
+  <p>Press <span class="screen">Change name</span>. <span class="screen">The old address stops working at once.</span></p>
+
+  <h2 id="extensions">10. Manage extensions</h2>
+  <p>Extensions add more to Nexternel, free or paid.</p>
+  <ol>
+    <li>Open <span class="screen">Extensions</span> → <span class="screen">Manage extensions</span>.</li>
+    <li>Press <span class="screen">Install</span> on the one you want.</li>
+    <li>For a paid one: <span class="screen">Enter licence key</span>, type the <span class="screen">Licence key</span>.</li>
+  </ol>
+  <p>To remove one: <span class="screen">Remove</span>. <span class="screen">Its devices and settings are removed.</span></p>
+
+  <h2 id="android">11. Nexternel for Android</h2>
+  <p>Nexternel full screen on Android 10 or newer, with its own icon.</p>
+  <ol>
+    <li>On the phone or tablet, open <a href="/#android">www.nexternel.com</a> and tap <strong>Download for Android</strong>. Open the downloaded file.</li>
+    <li>Android asks whether to allow installing from this source. Switch on <strong>Allow from this source</strong>, go back, and tap the file again. Tap <strong>Install</strong>.</li>
+    <li>Open the app. <span class="screen">Welcome</span>: type your <span class="screen">Nexternel Anywhere name</span>. Tap <span class="screen">Open</span>.</li>
+    <li>Without Nexternel Anywhere: tap <span class="screen">Use a local address</span> and type the address, for example <span class="screen">nexternel.local</span>. <span class="screen">Works only on Nexternel's network.</span></li>
+  </ol>
+  <p>The app checks for a new version once a day and asks first. <span class="screen">Check for update</span> looks now. To change the name or address: <span class="screen">Change address</span>.</p>
+  <p><span class="screen">Can't reach Nexternel</span>: check the connection, then <span class="screen">Try again</span>.</p>
+
+  <h2 id="help">12. Help</h2>
+  <p>Email <a href="mailto:support@nexternel.com">support@nexternel.com</a>.</p>
+  <p><a href="/">Back to Nexternel</a></p>
+</main>
+</body>
+</html>

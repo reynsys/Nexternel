@@ -1,6 +1,6 @@
 import type { FastifyPluginAsync } from "fastify";
 import { requirePermission } from "../auth/rbac.js";
-import { boardUpdateHistory, listBoardStatus, startBoardUpdates, updateLog, updateRun } from "./board-updates.js";
+import { boardUpdateHistory, closeFailure, listBoardStatus, openFailures, startBoardUpdates, updateLog, updateRun } from "./board-updates.js";
 import { linkDeviceYamlFile } from "../esphome/builder/firmware.js";
 import { prepareRun } from "../esphome/shared-settings.js";
 // Each kind of board takes part in board updates when its module is loaded.
@@ -11,7 +11,7 @@ export const boardUpdateRoutes: FastifyPluginAsync = async (app) => {
   /** Every board (ESPHome and Zherodius): does it need an update, can it be reached; and the update in progress. */
   app.get("/api/v1/boards", async (request, reply) => {
     if (!requirePermission(request, reply, "viewDevices")) return;
-    return { boards: await listBoardStatus(), run: updateRun(), preparing: prepareRun() };
+    return { boards: await listBoardStatus(), run: updateRun(), preparing: prepareRun(), failed: await openFailures() };
   });
 
   app.get("/api/v1/boards/updates", async (request, reply) => {
@@ -25,6 +25,13 @@ export const boardUpdateRoutes: FastifyPluginAsync = async (app) => {
     const entry = await updateLog(request.params.id);
     if (!entry) return reply.code(404).send({ error: { code: "not_found", message: "This update record is no longer kept." } });
     return { entry };
+  });
+
+  /** Close a failed update on the Devices page (for everyone); the record stays in the board's history. */
+  app.post<{ Params: { id: string } }>("/api/v1/boards/updates/log/:id/close", async (request, reply) => {
+    if (!requirePermission(request, reply, "editDevices")) return;
+    await closeFailure(request.params.id);
+    return { ok: true };
   });
 
   /** A board's kept updates, newest first. */

@@ -27,6 +27,8 @@ export type BoardStatus = {
   needsUpdate: boolean;
   /** Why it needs one, in plain words. A board is never "update" without a reason. */
   updateReason: string | null;
+  /** Zherodius: what is new in the waiting version (the release note), shown on the device's page only. */
+  updateNotes?: string | null;
   /**
    * "current": runs the newest software; "update": needs an update; "unknown": Nexternel cannot tell
    * which software the board runs (one update tells it); "own-page": a Zherodius board too old to be
@@ -159,6 +161,29 @@ export async function boardUpdateHistory(deviceId: string): Promise<{ id: string
     [deviceId]
   );
   return r.rows;
+}
+
+/**
+ * Failed updates nobody has closed yet: each board's newest kept update when it failed (a later
+ * update of the same board that worked ends it), so the Devices page keeps showing them.
+ */
+export async function openFailures(): Promise<{ logId: string; deviceId: string; name: string; finishedAt: string; message: string }[]> {
+  const r = await getPool().query(
+    `SELECT u.id::text AS "logId", u.device_id AS "deviceId", d.name, u.finished_at AS "finishedAt", u.message
+       FROM (SELECT DISTINCT ON (device_id) * FROM board_update_log ORDER BY device_id, finished_at DESC) u
+       JOIN devices d ON d.id = u.device_id
+      WHERE u.outcome = 'failed' AND u.closed_at IS NULL
+      ORDER BY d.name`
+  );
+  return r.rows;
+}
+
+/** Close a failed update on the Devices page (for everyone). The record itself is kept. */
+export async function closeFailure(id: string): Promise<boolean> {
+  if (!/^\d+$/.test(id)) return false;
+  const r = await getPool().query(`UPDATE board_update_log SET closed_at = NOW() WHERE id = $1 AND closed_at IS NULL`, [id]);
+  if (r.rowCount) publishChange("devices");
+  return Boolean(r.rowCount);
 }
 
 /** Start updating these boards (one after another). Refused while an update is already running. */

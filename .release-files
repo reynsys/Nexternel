@@ -809,6 +809,7 @@ db/migrations/017_device_mqtt_availability.sql
 docker-compose.yml
 docs/android/Nexternel.apk
 docs/CNAME
+docs/guide.html
 docs/images/appearance.jpg
 docs/images/dashboard.jpg
 docs/images/phone.jpg

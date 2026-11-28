@@ -121,7 +121,8 @@ test("the Devices list: an update waiting, up to date, or too old to update from
   const base = { deviceId: "d1", name: "Garden Relays", connected: true, recentDrops: 0 };
   const waiting = zherodiusBoardStatus({ ...base, version: "1.12.1", update: { latest: "1.12.2", notes: "Pages open faster." } });
   assert.equal(waiting.updateState, "update");
-  assert.equal(waiting.updateReason, "Zherodius 1.12.2 is ready (it runs 1.12.1): Pages open faster");
+  assert.equal(waiting.updateReason, "Zherodius 1.12.2 is ready (it runs 1.12.1)");
+  assert.equal(waiting.updateNotes, "Pages open faster");
   assert.equal(zherodiusBoardStatus({ ...base, version: "1.12.2", update: { latest: "1.12.2", notes: "" } }).updateState, "current");
   assert.equal(zherodiusBoardStatus({ ...base, version: "1.11.9", update: null }).updateState, "own-page");
   assert.equal(compareVersions("1.11.10", "1.11.9"), 1);
