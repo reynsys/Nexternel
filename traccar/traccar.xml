@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE properties SYSTEM 'http://java.sun.com/dtd/properties.dtd'>
+<!-- Nexternel: Traccar's own settings file. The database and the rest come from docker-compose.yml. -->
+<properties>
+
+    <!-- Traccar sends usage figures to traccar.org once a day unless this is empty.
+         An empty environment variable cannot switch it off (Traccar then uses its default). -->
+    <entry key='server.statistics'></entry>
+
+</properties>

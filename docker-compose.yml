@@ -340,6 +340,8 @@ services:
       TZ: ${TZ}
     volumes:
       - traccar_logs:/opt/traccar/logs
+      # Switches off Traccar's daily usage figures to traccar.org.
+      - ./traccar/traccar.xml:/opt/traccar/conf/traccar.xml:ro
     ports:
       # SinoTrack and other H02 trackers.
       - "5013:5013/tcp"

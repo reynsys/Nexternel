@@ -887,5 +887,6 @@ scripts/setup-server.sh
 scripts/update.sh
 SECURITY.md
 THIRD_PARTY.md
+traccar/traccar.xml
 VERSION
 .release-files
