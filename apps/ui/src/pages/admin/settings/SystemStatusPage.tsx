@@ -136,7 +136,7 @@ export function SystemStatusPage() {
                         value: `${info.cpu.model} · ${info.cpu.cores} cores · busy ${info.cpu.loadPercent}%${info.temperatureC != null ? ` · ${Math.round(info.temperatureC)}°C` : ""}`,
                       },
                       { label: "Memory", value: `${gb(info.memory.usedMb)} of ${gb(info.memory.totalMb)} GB in use` },
-                      { label: "Network", value: `Local ${info.lanIp ?? "—"}${info.wanIp ? ` · Internet ${info.wanIp}` : ""}` },
+                      { label: "Network", value: `Local ${info.lanIp ?? "—"}` },
                     ]}
                   />
                 </Stack>

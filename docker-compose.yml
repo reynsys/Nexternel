@@ -33,6 +33,8 @@ services:
       DOCKER_INFLUXDB_INIT_BUCKET: ${INFLUXDB_BUCKET}
       DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: ${INFLUXDB_TOKEN}
       DOCKER_INFLUXDB_INIT_RETENTION: 30d
+      # Nothing leaves the home (rule 2): InfluxDB would otherwise send usage figures to its maker every 8 hours.
+      INFLUXD_REPORTING_DISABLED: "true"
       TZ: ${TZ}
     volumes:
       - influxdb_data:/var/lib/influxdb2

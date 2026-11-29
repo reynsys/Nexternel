@@ -81,7 +81,6 @@ export function SystemInfoWidget({ widget }: { widget: WidgetInstance }) {
               : "—"
           }
         />
-        <Row label="WAN" value={info?.wanIp ?? "—"} />
       </Stack>
       </Box>
     </Box>

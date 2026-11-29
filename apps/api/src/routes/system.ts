@@ -10,32 +10,6 @@ import { readMemoryStats, readHostUptimeSeconds, sampleCpuLoadPercent } from "..
 import { restartNexternelServices, type RestartableService } from "../backup/post-restore.js";
 import { repairMqttConnection } from "../system/repair-mqtt.js";
 
-const WAN_CACHE_TTL_MS = 5 * 60_000;
-let wanCache: { ip: string | null; at: number } | null = null;
-
-async function resolveWanIp(): Promise<string | null> {
-  const now = Date.now();
-  if (wanCache && now - wanCache.at < WAN_CACHE_TTL_MS) {
-    return wanCache.ip;
-  }
-  try {
-    const res = await fetch("https://api.ipify.org?format=json", {
-      signal: AbortSignal.timeout(8_000),
-    });
-    if (!res.ok) {
-      wanCache = { ip: wanCache?.ip ?? null, at: now };
-      return wanCache.ip;
-    }
-    const data = (await res.json()) as { ip?: string };
-    const ip = data.ip?.trim() || null;
-    wanCache = { ip, at: now };
-    return ip;
-  } catch {
-    wanCache = { ip: wanCache?.ip ?? null, at: now };
-    return wanCache.ip;
-  }
-}
-
 function lanIp(): string | null {
   const fromEnv = config.serverIp()?.trim();
   if (fromEnv) return fromEnv;
@@ -60,9 +34,8 @@ export const systemRoutes: FastifyPluginAsync = async (app) => {
     const cpuCount = cpus.length || 1;
     const loadPercent = sampleCpuLoadPercent();
 
-    const [database, wanIp, temperatureC, memory, hostUptimeSeconds] = await Promise.all([
+    const [database, temperatureC, memory, hostUptimeSeconds] = await Promise.all([
       checkDatabase(),
-      resolveWanIp(),
       readServerTemperatureC(),
       readMemoryStats(),
       readHostUptimeSeconds(),
@@ -85,7 +58,6 @@ export const systemRoutes: FastifyPluginAsync = async (app) => {
       memory,
       temperatureC,
       lanIp: lan,
-      wanIp,
       database,
       mqtt: mqtt.status,
       mqttError: mqtt.lastError ?? null,

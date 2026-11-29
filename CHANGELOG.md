@@ -2,6 +2,12 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.6.4 — 29/11/2026
+
+- **Nothing sent without your choice:** the history store (InfluxDB) no longer sends usage figures to its maker.
+- **System page:** the Network line shows the local address only; Nexternel no longer looks up your internet address. The System panel's WAN line is gone.
+- **Privacy page** lists everything Nexternel contacts on the internet.
+
 ## V5.6.3 — 29/11/2026
 
 - **Nexternel's own theme:** a new ready-made theme, "Nexternel", in teal on graphite grey. New homes and new accounts start with it; your own colours stay as they are. The blue one is still there as "Midnight Blue".

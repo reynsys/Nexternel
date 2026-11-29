@@ -1934,7 +1934,6 @@ export type SystemInfo = {
   /** Host CPU / board temperature (°C), when thermal zones are available */
   temperatureC?: number | null;
   lanIp: string | null;
-  wanIp: string | null;
   database: string;
   mqtt: string;
   mqttError: string | null;

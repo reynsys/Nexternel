@@ -23,8 +23,20 @@ h1 { font-size: clamp(32px, 6vw, 44px); margin: 0 0 24px; letter-spacing: -.02em
   <p class="eyebrow">Privacy</p>
   <h1>Your data stays with you</h1>
   <p>Nexternel runs on your own equipment. We do not collect or receive your data.</p>
-  <p>Anything you connect, such as a Google Nest thermostat, talks directly between your Nexternel and that company, and its sign-in details stay on your own Nexternel. That company's own privacy policy applies to what it receives.</p>
-  <p>The one exception is paid extensions: to unlock one, your Nexternel contacts our licence service with your licence key.</p>
+  <h2>What Nexternel contacts on the internet</h2>
+  <ul>
+    <li><strong>Updates:</strong> every night at 01:15, Nexternel asks GitHub whether a newer version exists. GitHub sees which version you run.</li>
+    <li><strong>Installing and updating:</strong> Nexternel and the parts it is built from are downloaded from GitHub, Docker Hub, npm and Alpine Linux.</li>
+    <li><strong>Extensions:</strong> the official list and the extensions themselves come from GitHub, when you open Extensions or install one.</li>
+    <li><strong>Weather:</strong> a weather panel asks Open-Meteo for the forecast at the place you chose. Searching for a place sends the name you type.</li>
+    <li><strong>Map:</strong> a map panel loads its map from OpenStreetMap. OpenStreetMap sees the area shown.</li>
+    <li><strong>Board firmware:</strong> building firmware for an ESPHome board downloads the tools it needs.</li>
+    <li><strong>Paid extensions:</strong> to unlock one, Nexternel contacts our licence service with your licence key.</li>
+    <li><strong>Nexternel Anywhere</strong> (when you switch it on): your Nexternel keeps a line open to our door server. The door sees only your Nexternel Anywhere name; everything else stays locked between your device and your Nexternel. Your padlock certificate comes from Let's Encrypt (or ZeroSSL, if Let's Encrypt can't be reached). GPS trackers reach your Nexternel through the same door.</li>
+  </ul>
+  <h2>What you connect</h2>
+  <p>Anything you connect, such as a Google Nest thermostat, Octopus Energy or an online AI service, talks directly between your Nexternel and that company. Its sign-in details stay on your own Nexternel. That company's own privacy policy applies to what it receives.</p>
+  <h2>Nexternel for Android</h2>
   <p>Nexternel for Android opens only your own Nexternel. Once a day it asks GitHub whether a newer version exists; GitHub sees that request like any visit to a web page. It collects nothing else.</p>
   <p>Contact: <a href="mailto:support@nexternel.com">support@nexternel.com</a></p>
 </main>
