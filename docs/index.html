@@ -3,168 +3,129 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Nexternel — your home, on your own server</title>
-<meta name="description" content="Nexternel brings your sensors, switches, cameras and energy readings together on dashboards you arrange yourself. Self-hosted, no cloud account, installs with one command.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<title>Nexternel: the smart home system that runs on your own server</title>
+<meta name="description" content="Nexternel puts your lights, switches, sensors, cameras, heating and energy use on dashboards you design yourself. Self-hosted on a Raspberry Pi or any small computer. No cloud, no account, free and open source.">
+<link rel="canonical" href="https://www.nexternel.com/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Nexternel">
+<meta property="og:title" content="Nexternel: the smart home system that runs on your own server">
+<meta property="og:description" content="Dashboards for your lights, switches, sensors, cameras, heating and energy use. No cloud, no account, free and open source.">
+<meta property="og:url" content="https://www.nexternel.com/">
+<meta property="og:image" content="https://www.nexternel.com/images/preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="images/nexternel-icon.png">
+<link rel="stylesheet" href="site.css">
 <style>
-/* Nexternel's own look: deep navy, its blue accent, IBM Plex. Single dark look, like the app's default. */
-:root {
-  color-scheme: dark;
-  --ground: #050b16;
-  --raised: #0c1424;
-  --line: #1c2840;
-  --ink: #e8edf6;
-  --soft: #9aa6bd;
-  --accent: #1a73e8;
-  --accent-soft: #4f97f2;
-  --font: "IBM Plex Sans", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
-}
-* { box-sizing: border-box; }
-html, body { margin: 0; background: var(--ground); color: var(--ink); }
-body {
-  font-family: var(--font); font-size: 17px; line-height: 1.55;
-  background:
-    radial-gradient(circle at 15% 10%, rgba(26,115,232,.22), transparent 42%),
-    radial-gradient(circle at 90% 30%, rgba(0,200,220,.10), transparent 40%),
-    var(--ground);
-  padding-inline: 20px;
-}
-a { color: var(--accent-soft); }
-:focus-visible { outline: 2px solid var(--accent-soft); outline-offset: 3px; }
-.wrap { max-width: 1120px; margin: 0 auto; }
-header { display: flex; align-items: center; gap: 12px; padding-block: 22px; }
-.logo { width: 28px; height: 28px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #8cc0ff, var(--accent)); }
-.brand { font-weight: 600; font-size: 1.15rem; }
-header nav { margin-left: auto; display: flex; gap: 18px; flex-wrap: wrap; }
-header nav a { color: var(--soft); text-decoration: none; font-size: .95rem; }
-header nav a:hover { color: var(--ink); }
-
-.hero { display: grid; gap: 22px; padding-block: 40px 28px; max-width: 760px; }
-.hero h1 { font-size: clamp(2.1rem, 5vw, 3.4rem); line-height: 1.08; margin: 0; letter-spacing: -.02em; text-wrap: balance; }
-.hero p { margin: 0; color: var(--soft); font-size: 1.15rem; max-width: 60ch; }
-.cmd { display: flex; align-items: stretch; border: 1px solid var(--line); border-radius: 12px; background: #030812; overflow: hidden; max-width: 640px; }
-.cmd code { flex: 1; min-width: 0; font-family: var(--mono); font-size: .95rem; padding: 14px 16px; overflow-x: auto; white-space: nowrap; color: #cfe1ff; }
-.cmd code::before { content: "$ "; color: var(--soft); }
-.cmd button { border: 0; border-left: 1px solid var(--line); background: var(--accent); color: #fff; font: 600 .95rem var(--font); padding: 0 18px; cursor: pointer; }
-.cmd button:hover { background: #2a82f0; }
-.hint { color: var(--soft); font-size: .92rem; margin: 0; }
-
-.shot { margin-block: 18px 56px; border-radius: 14px; border: 1px solid var(--line); overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,.45); }
-.shot img { display: block; width: 100%; height: auto; }
-
-h2 { font-size: 1.6rem; margin: 0 0 18px; letter-spacing: -.01em; text-wrap: balance; }
-.features { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-bottom: 64px; }
-.feature { background: var(--raised); border: 1px solid var(--line); border-radius: 12px; padding: 18px 18px 16px; }
-.feature h3 { margin: 0 0 6px; font-size: 1.05rem; }
-.feature p { margin: 0; color: var(--soft); font-size: .97rem; }
-
-.split { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 36px; align-items: center; margin-bottom: 64px; }
-.split img { width: 100%; height: auto; border-radius: 22px; border: 1px solid var(--line); display: block; }
-.split ul { margin: 0; padding-left: 1.1em; color: var(--soft); display: grid; gap: 8px; }
-.split li strong { color: var(--ink); }
-@media (max-width: 760px) { .split { grid-template-columns: minmax(0, 1fr); } .split img { max-width: 300px; } }
-
-.steps { counter-reset: s; display: grid; gap: 14px; margin: 0 0 64px; padding: 0; list-style: none; max-width: 760px; }
-.steps li { counter-increment: s; display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 12px; }
-.steps li::before { content: counter(s); width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--raised); border: 1px solid var(--line); font-weight: 600; }
-.steps p { margin: 4px 0 0; color: var(--soft); }
-.steps strong { color: var(--ink); }
-
-.android { max-width: 760px; margin-bottom: 64px; display: grid; gap: 16px; }
-.android h2 { margin: 0; }
-.android .steps { margin: 0; }
-.download { justify-self: start; background: var(--accent); color: #fff; text-decoration: none; font-weight: 600; padding: 13px 22px; border-radius: 12px; }
-.download:hover { background: #2a82f0; }
-.genuine { border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; }
-.genuine summary { cursor: pointer; font-weight: 600; }
-.genuine .hint { margin: 10px 0 0; }
-.fingerprint { margin: 10px 0 0; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .8rem; line-height: 1.6; word-break: break-all; color: var(--soft); }
-.genuine code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .8rem; }
-
-footer { border-top: 1px solid var(--line); padding-block: 26px 40px; color: var(--soft); font-size: .9rem; display: flex; gap: 16px; flex-wrap: wrap; justify-content: space-between; }
+section { padding: 56px 0; border-top: 1px solid var(--line); }
+.hero { border-top: 0; padding: 64px 0 32px; max-width: 820px; }
+h1 { font-size: clamp(36px, 7vw, 58px); line-height: 1.08; margin: 0 0 16px; letter-spacing: -.02em; }
+h1 span { color: var(--main-text); }
+h2 { font-size: 28px; margin: 0 0 8px; }
+h3 { font-size: 18px; margin: 0 0 6px; }
+.lead { font-size: 20px; color: var(--soft); margin: 0 0 28px; }
+.sub { color: var(--soft); margin: 0 0 28px; max-width: 640px; }
+.row { display: flex; gap: 12px; flex-wrap: wrap; }
+.chips { display: flex; gap: 8px 20px; flex-wrap: wrap; margin-top: 28px; color: var(--soft); font-size: 15px; }
+.chips span::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--second); margin-right: 8px; vertical-align: middle; }
+.shot { display: block; margin: 0 0 56px; border-radius: 14px; border: 1px solid var(--line); overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,.35); }
+.shot img, .phone img { display: block; width: 100%; height: auto; }
+.phone { display: block; max-width: 280px; width: 100%; justify-self: center; border-radius: 28px; border: 6px solid var(--raised); overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+.grid { display: grid; gap: 16px; grid-template-columns: repeat(4, 1fr); }
+.grid .card { border-top: 3px solid var(--second); }
+.soon { border-style: dashed; }
+.two { display: grid; grid-template-columns: 1fr 280px; gap: 40px; align-items: center; }
+.zh { display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: center; }
+ol.steps { list-style: none; padding: 0; margin: 0 0 20px; counter-reset: s; display: grid; gap: 14px; max-width: 760px; }
+ol.steps li { counter-increment: s; display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 12px; }
+ol.steps li::before { content: counter(s); width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--main); color: var(--on-main); font-weight: 800; }
+ol.steps p { margin: 2px 0 0; color: var(--soft); }
+.cmd { display: flex; border: 1px solid var(--line); border-radius: 10px; background: var(--code); overflow: hidden; max-width: 640px; margin-top: 8px; }
+.cmd code { flex: 1; min-width: 0; font-size: 15px; padding: 12px 14px; color: #f2f2f2; white-space: nowrap; overflow-x: auto; }
+.cmd button { border: 0; background: var(--main); color: var(--on-main); font: 700 16px Inter, system-ui, sans-serif; padding: 0 18px; cursor: pointer; }
+.install .note { max-width: 640px; }
+@media (max-width: 960px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 760px) { .two, .zh { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <span class="logo" aria-hidden="true"></span><span class="brand">Nexternel</span>
-    <nav>
-      <a href="https://github.com/reynsys/nexternel/blob/main/INSTALL.md">Install guide</a>
-      <a href="/guide">Guide</a>
-      <a href="#android">Android</a>
-      <a href="https://github.com/reynsys/nexternel/blob/main/CHANGELOG.md">What's new</a>
-      <a href="https://github.com/reynsys/nexternel">Source code</a>
-    </nav>
-  </header>
+<header class="top"><div class="in">
+  <a class="brand" href="/"><img src="images/nexternel-icon.png" alt=""><span>Nexternel</span></a>
+  <nav><a href="#what">What it does</a><a href="#install">Install</a><a href="/guide">Guide</a><a href="/android/">Android</a><a href="https://github.com/reynsys/Nexternel">GitHub</a></nav>
+</div></header>
 
+<main class="wrap">
   <section class="hero">
-    <h1>Your home, on your own server.</h1>
-    <p>Nexternel brings your sensors, switches, cameras and energy readings together on dashboards you arrange yourself. It runs on a small Linux machine at home. There's no cloud account, and your data stays with you.</p>
-    <div class="cmd">
-      <code id="cmd">curl -fsSL https://www.nexternel.com/install.sh | bash</code>
-      <button type="button" id="copy">Copy</button>
-    </div>
-    <p class="hint">Run it on a 64-bit Ubuntu, Debian or Raspberry Pi OS machine, then open the address it shows.</p>
+    <p class="eyebrow">Self-hosted smart home system</p>
+    <h1>The smart home system that runs on <span>your own server</span>.</h1>
+    <p class="lead">Nexternel puts your lights, switches, sensors, cameras, heating and energy use on dashboards you design yourself. Control everything from a computer, a wall tablet or your phone. It runs on a Raspberry Pi or any small computer on your network. No cloud, no account, free.</p>
+    <div class="row"><a class="btn main" href="#install">Install</a><a class="btn second" href="/guide">Read the guide</a></div>
+    <div class="chips"><span>Free and open source</span><span>Works without the internet</span><span>Your data stays with you</span><span>Daily encrypted backup</span></div>
   </section>
 
-  <div class="shot"><img src="images/dashboard.jpg" width="1600" height="1000" alt="A Nexternel dashboard with clock, calendar, weather, temperature and humidity gauges, power use and a light switch"></div>
+  <!-- Pictures from a made-up demo home, never a real one. -->
+  <picture class="shot">
+    <source srcset="images/dashboard-dark.webp" media="(prefers-color-scheme: dark)">
+    <img src="images/dashboard-light.webp" width="1600" height="2566" alt="A Nexternel dashboard: lights, heating, blinds and sockets; the home's power and solar use; temperature gauges and charts; clock and weather">
+  </picture>
 
-  <h2>What it does</h2>
-  <div class="features">
-    <div class="feature"><h3>Dashboards your way</h3><p>Readings, switches, charts, gauges, cameras, weather, clock and calendar. The layout flows to fit a laptop, a phone or a wall tablet.</p></div>
-    <div class="feature"><h3>Your devices</h3><p>ESP32 boards with ESPHome, built and flashed from the browser. Shelly switches, Octopus Energy and live cameras.</p></div>
-    <div class="feature"><h3>History kept</h3><p>Every reading is stored, so charts show the last hour, day or week at a glance.</p></div>
-    <div class="feature"><h3>Moves house with you</h3><p>An encrypted backup every day. Restore it on a new server and every device, dashboard and account comes back, and the devices reconnect by themselves.</p></div>
-  </div>
-
-  <section class="split">
-    <div>
-      <h2>Made to be looked at</h2>
-      <ul>
-        <li><strong>Light or dark</strong>, with your own accent colour.</li>
-        <li><strong>Soft-glow and gradient backgrounds</strong>, and calm effects like snow, fireflies or aurora.</li>
-        <li><strong>Names and icons you choose</strong> for every panel and every reading.</li>
-        <li><strong>Phones and tablets</strong> get the same dashboards, rearranged to fit.</li>
-      </ul>
+  <section id="what">
+    <p class="eyebrow">Features</p>
+    <h2>What it does</h2>
+    <p class="sub">Everything you need to watch and switch your devices, in one place.</p>
+    <div class="grid">
+      <div class="card"><h3>Dashboards your way</h3><p>Readings, switches, charts, gauges, cameras, weather, clock and calendar. The layout fits a computer, a phone or a wall tablet.</p></div>
+      <div class="card"><h3>Your devices</h3><p>Zherodius boards, Shelly switches, cameras and doorbells, and Octopus Energy readings. Nexternel finds devices on your network.</p></div>
+      <div class="card"><h3>History kept</h3><p>Every reading is stored, so charts show the last hour, day or week.</p></div>
+      <div class="card"><h3>Moves with you</h3><p>An encrypted backup every day. Restore it on a new computer and every device, dashboard and account comes back.</p></div>
+      <div class="card"><h3>Your look</h3><p>Light or dark, your own colours, and a name and icon for every panel.</p></div>
+      <div class="card"><h3>Safe sign-in</h3><p>Accounts for everyone who uses it, with a second check by Authenticator app from outside your network.</p></div>
+      <div class="card"><h3>Extensions</h3><p>Add more to Nexternel from the official list in Settings, free, with one press.</p></div>
+      <div class="card soon"><h3>Automations <span class="tag">Coming soon</span></h3><p>Let things happen by themselves: when something changes, Nexternel switches what you choose. We are working on it now.</p></div>
     </div>
-    <img src="images/phone.jpg" width="600" height="1298" alt="Nexternel on a phone: clock, calendar and weather panels" loading="lazy">
   </section>
 
-  <h2>Getting started</h2>
-  <ol class="steps">
-    <li><div><strong>Run the install command</strong><p>It installs Docker if needed, sets up every service with its own random password, and starts Nexternel. This takes a few minutes the first time.</p></div></li>
-    <li><div><strong>Open the address it shows</strong><p>Choose <em>Start fresh</em> and create your account, or <em>Restore from backup</em> to bring over a home you already have.</p></div></li>
-    <li><div><strong>Reserve the address in your router</strong><p>Your devices find Nexternel by its address, so keep it fixed. The <a href="https://github.com/reynsys/nexternel/blob/main/INSTALL.md">install guide</a> shows how.</p></div></li>
-  </ol>
+  <section>
+    <div class="card zh">
+      <div><h3>Works with Zherodius</h3><p>Custom firmware for ESP32 devices, installed from your browser. Pair a board with Nexternel with one code.</p></div>
+      <a class="btn second" href="https://zherodius.com">zherodius.com</a>
+    </div>
+  </section>
 
-  <section id="android" class="android">
-    <h2>Nexternel for Android</h2>
-    <p class="hint">Your home full screen, with its own icon, and you stay signed in. Android 10 or newer.</p>
-    <a class="download" href="/android/Nexternel.apk" download="Nexternel-1.1.1.apk">Download for Android</a>
+  <section id="android">
+    <div class="two">
+      <div>
+        <p class="eyebrow">Phone and tablet</p>
+        <h2>Nexternel for Android</h2>
+        <p class="sub">Your dashboards full screen, with their own icon, and you stay signed in. Android 10 or newer. On iPhone, add Nexternel to the Home Screen from Safari.</p>
+        <a class="btn" href="/android/">Download for Android</a>
+      </div>
+      <picture class="phone">
+        <source srcset="images/phone-dark.webp" media="(prefers-color-scheme: dark)">
+        <img src="images/phone-light.webp" width="390" height="844" alt="Nexternel on a phone: clock and weather">
+      </picture>
+    </div>
+  </section>
+
+  <section id="install" class="install">
+    <p class="eyebrow">Get started</p>
+    <h2>Install</h2>
+    <p class="sub">You need a 64-bit computer with Ubuntu, Debian or Raspberry Pi OS, on the same network as your devices.</p>
     <ol class="steps">
-      <li><div><strong>Tap Download on your phone</strong><p>Then open the downloaded file.</p></div></li>
-      <li><div><strong>Allow the install</strong><p>Android asks whether to allow installing from this source, because Nexternel is not in the Play Store yet. Switch on <em>Allow from this source</em>, go back, and tap the file again: Android then asks <em>Install</em>.</p></div></li>
-      <li><div><strong>Type your home name</strong><p>The name you picked for Nexternel Anywhere. Without Nexternel Anywhere, type your home address instead; that works on your home Wi-Fi.</p></div></li>
+      <li><div><strong>Run the install command</strong><div class="cmd"><code id="cmd">curl -fsSL https://www.nexternel.com/install.sh | bash</code><button type="button" id="copy">Copy</button></div></div></li>
+      <li><div><strong>Open the address it shows</strong><p>Choose Start fresh, or Restore from a backup.</p></div></li>
+      <li><div><strong>Reserve that address in your router</strong><p>Your devices find Nexternel by it. The <a href="/guide">guide</a> shows the next steps.</p></div></li>
     </ol>
-    <p class="hint">It checks for a newer version once a day and asks before updating; you can also check any time under More → Check for update. iPhone: open Nexternel in Safari, then Share → Add to Home Screen.</p>
-    <details class="genuine">
-      <summary>Is it the genuine app?</summary>
-      <p class="hint">Every genuine Nexternel app is signed by Reynsys, and the signature is the same in every version. Once the app is on your phone, Android only lets an update replace it if it carries this same signature — so a fake cannot install over the real one.</p>
-      <p class="hint">If you want to check a download yourself before installing, its signature should read:</p>
-      <p class="fingerprint">Signed by: CN=Nexternel, O=Reynsys, C=GB<br>SHA-256: 14:7F:C3:15:0D:FF:43:46:8A:B6:D9:01:90:85:A2:C1:73:45:66:84:44:9B:10:10:AC:D8:69:53:9E:0F:5C:BE</p>
-      <p class="hint">(On a computer with the Android tools: <code>apksigner verify --print-certs Nexternel.apk</code>.)</p>
-    </details>
+    <p class="note">Coming: a ready Raspberry Pi card. Write it with Raspberry Pi Imager, plug in, open Nexternel in a browser. No command.</p>
   </section>
+</main>
 
-  <footer>
-    <span>Nexternel · free software under the GNU GPL v3 · © 2026 Rey Osman</span>
-    <span>Help: <a href="mailto:support@nexternel.com">support@nexternel.com</a> · <a href="/privacy">Privacy</a></span>
-    <a href="https://github.com/reynsys/nexternel">github.com/reynsys/nexternel</a>
-  </footer>
-</div>
+<footer class="foot"><div class="in">
+  <span>Free software under the GNU GPL v3</span>
+  <a href="mailto:support@nexternel.com">support@nexternel.com</a>
+  <a href="/privacy">Privacy</a>
+  <span class="c">Made by <a href="https://www.reynsys.com">Reynsys</a> · <a href="https://zherodius.com">Zherodius</a> · <a href="https://github.com/reynsys/Nexternel">GitHub</a></span>
+</div></footer>
 <script>
   document.getElementById("copy").addEventListener("click", async (e) => {
     const text = document.getElementById("cmd").textContent;

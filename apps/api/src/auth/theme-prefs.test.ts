@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { parseThemePrefsInput, themePrefsFromDb } from "./theme-prefs.js";
+import { defaultThemePrefs, parseThemePrefsInput, themePrefsFromDb } from "./theme-prefs.js";
 
 const base = { mode: "dark", primary: "#1A73E8", skinId: "mui-dashboard" };
 
@@ -53,4 +53,23 @@ test("the room menu is one of the offered places, else the dock", () => {
   assert.equal(themePrefsFromDb({ ...base }).roomNav, "dock");
   assert.equal(parseThemePrefsInput({ ...base, roomNav: "rail" })?.roomNav, "rail");
   assert.equal(parseThemePrefsInput({ ...base, roomNav: "x" })?.roomNav, "dock");
+});
+
+test("the colour set and Auto light/dark come back as saved (they were lost on reading back)", () => {
+  const saved = parseThemePrefsInput({ ...base, autoMode: true, harmony: "custom", second: "#22D3EE", third: "#C57BC3", tint: "#7A7A7A" });
+  const back = themePrefsFromDb(JSON.parse(JSON.stringify(saved)));
+  assert.equal(back.autoMode, true);
+  assert.equal(back.harmony, "custom");
+  assert.equal(back.second, "#22D3EE");
+  assert.equal(back.third, "#C57BC3");
+  assert.equal(back.tint, "#7A7A7A");
+});
+
+test("new accounts and accounts without a main colour get Nexternel's own theme as a whole", () => {
+  for (const p of [defaultThemePrefs(), themePrefsFromDb({ mode: "light" })]) {
+    assert.equal(p.primary, "#0EA5A0");
+    assert.equal(p.harmony, "custom");
+    assert.equal(p.second, "#BAE6FD");
+    assert.equal(p.tint, "#7A7A7A");
+  }
 });

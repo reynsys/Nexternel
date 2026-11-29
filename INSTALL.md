@@ -8,7 +8,7 @@
   - 8 GB of free disk space or more (sensor history grows over time)
 - **Ubuntu** (22.04 or newer), **Debian** (12 or newer) or **Raspberry Pi OS 64-bit**.
   Nexternel is tested on Ubuntu; the others use the same installer but are tested less.
-- A connection to your home network. A network cable is best; Wi-Fi works, but can make pages feel
+- A connection to your network. A network cable is best; Wi-Fi works, but can make pages feel
   slow at times.
 - A normal user account on it that can use `sudo`. Don't install as `root`.
 
@@ -33,17 +33,23 @@ The first start takes a few minutes while the services are built. When it's done
 something like:
 
 ```
-   Open this address in a browser on any device at home:
+  Nexternel is running. Open it in a browser on any device on the same network:
 
-      http://nexternel.local      (or http://192.168.1.20)
+    +--------------------------+
+    |  http://nexternel.local  |
+    +--------------------------+
+    If that one does not open, use this one instead:
+    +--------------------------+
+    |  http://192.168.1.20     |
+    +--------------------------+
 ```
 
-`nexternel.local` works on phones, tablets and computers on your home network. If a device
+`nexternel.local` works on phones, tablets and computers on the same network. If a device
 can't find it, use the number address.
 
 ## 2. Start fresh, or restore your home
 
-Open that address on any phone, tablet or computer at home. The welcome screen offers:
+Open that address on any phone, tablet or computer on the same network. The welcome screen offers:
 
 - **Start fresh:** choose the username and password you'll sign in with. You start with a Home
   dashboard (clock, calendar, devices and server information). Then add your rooms under
@@ -100,13 +106,13 @@ Nexternel makes an encrypted backup every day (03:00 by default) and keeps the l
 
 | Port | Used by | Open to |
 |------|---------|---------|
-| 80, 8080 | Nexternel in your browser | your home network |
-| 443 | Secure address (https), when one is set up | your home network |
-| 5353 (UDP) | Announces the name nexternel.local | your home network |
-| 4000 | Nexternel's server (API) | your home network |
-| 1883 | MQTT: devices send readings here | your home network |
-| 6052 | ESPHome dashboard (device firmware) | your home network |
-| 1984 | Camera streams (go2rtc) | your home network |
+| 80, 8080 | Nexternel in your browser | your network |
+| 443 | Secure address (https), when one is set up | your network |
+| 5353 (UDP) | Announces the name nexternel.local | your network |
+| 4000 | Nexternel's server (API) | your network |
+| 1883 | MQTT: devices send readings here | your network |
+| 6052 | ESPHome dashboard (device firmware) | your network |
+| 1984 | Camera streams (go2rtc) | your network |
 | 5432, 8086 | Database and sensor history | this machine only |
 
 Don't open any of these on your router to the internet. To reach Nexternel from outside, use a

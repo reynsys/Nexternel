@@ -138,7 +138,7 @@ ADDR2="http://${SERVER_IP:-this-machine}"
 WIDTH=$(( ${#ADDR2} > ${#ADDR1} ? ${#ADDR2} : ${#ADDR1} ))
 line=$(printf '%*s' $((WIDTH + 4)) '' | tr ' ' '-')
 echo
-printf '  \033[1mNexternel is running. Open it in a browser on any device at home:\033[0m\n\n'
+printf '  \033[1mNexternel is running. Open it in a browser on any device on the same network:\033[0m\n\n'
 printf '    +%s+\n' "$line"
 printf '    |  \033[1m%-*s\033[0m  |\n' "$WIDTH" "$ADDR1"
 printf '    +%s+\n' "$line"

@@ -3,27 +3,31 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Guide — Nexternel</title>
+<title>Guide | Nexternel</title>
 <meta name="description" content="How to set up and use Nexternel.">
+<link rel="canonical" href="https://www.nexternel.com/guide">
+<link rel="icon" type="image/png" href="/images/nexternel-icon.png">
+<link rel="stylesheet" href="/site.css">
 <style>
-:root { color-scheme: dark; }
-html, body { margin: 0; background: #050b16; color: #e8edf6; }
-body { font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 17px; line-height: 1.55; }
-main { max-width: 640px; margin: 0 auto; padding: 48px 16px; }
-h1 { font-size: 32px; margin: 0 0 24px; }
-h2 { font-size: 24px; margin: 48px 0 12px; padding-top: 8px; border-top: 1px solid #1c2a40; }
+main { max-width: 680px; margin: 0 auto; padding: 56px 16px 24px; }
+h1 { font-size: clamp(32px, 6vw, 44px); margin: 0 0 24px; letter-spacing: -.02em; }
+h2 { font-size: 24px; margin: 48px 0 12px; padding-top: 20px; border-top: 1px solid var(--line); }
 h3 { font-size: 18px; margin: 28px 0 8px; }
-a { color: #4f97f2; }
 ol, ul { padding-left: 24px; }
 li { margin: 4px 0; }
-nav ol { columns: 2; column-gap: 32px; }
-@media (max-width: 520px) { nav ol { columns: 1; } }
+main > nav { background: var(--card); border: 1px solid var(--line); border-top: 3px solid var(--second); border-radius: 14px; padding: 12px 20px; }
+main > nav ol { columns: 2; column-gap: 32px; }
+@media (max-width: 520px) { main > nav ol { columns: 1; } }
 .screen { font-weight: 600; }
-.note { border-left: 3px solid #4f97f2; padding: 4px 0 4px 14px; margin: 16px 0; color: #c4cede; }
 </style>
 </head>
 <body>
+<header class="top"><div class="in">
+  <a class="brand" href="/"><img src="/images/nexternel-icon.png" alt=""><span>Nexternel</span></a>
+  <nav><a href="/#what">What it does</a><a href="/#install">Install</a><a href="/guide" aria-current="page">Guide</a><a href="/android/">Android</a><a href="https://github.com/reynsys/Nexternel">GitHub</a></nav>
+</div></header>
 <main>
+  <p class="eyebrow">Guide</p>
   <h1>Nexternel guide</h1>
   <p>Words in <span class="screen">bold</span> are the words on the screen.</p>
 
@@ -283,7 +287,7 @@ nav ol { columns: 2; column-gap: 32px; }
   <h2 id="android">11. Nexternel for Android</h2>
   <p>Nexternel full screen on Android 10 or newer, with its own icon.</p>
   <ol>
-    <li>On the phone or tablet, open <a href="/#android">www.nexternel.com</a> and tap <strong>Download for Android</strong>. Open the downloaded file.</li>
+    <li>On the phone or tablet, open <a href="/android/">www.nexternel.com/android</a> and tap <strong>Download for Android</strong>. Open the downloaded file.</li>
     <li>Android asks whether to allow installing from this source. Switch on <strong>Allow from this source</strong>, go back, and tap the file again. Tap <strong>Install</strong>.</li>
     <li>Open the app. <span class="screen">Welcome</span>: type your <span class="screen">Nexternel Anywhere name</span>. Tap <span class="screen">Open</span>.</li>
     <li>Without Nexternel Anywhere: tap <span class="screen">Use a local address</span> and type the address, for example <span class="screen">nexternel.local</span>. <span class="screen">Works only on Nexternel's network.</span></li>
@@ -293,7 +297,13 @@ nav ol { columns: 2; column-gap: 32px; }
 
   <h2 id="help">12. Help</h2>
   <p>Email <a href="mailto:support@nexternel.com">support@nexternel.com</a>.</p>
-  <p><a href="/">Back to Nexternel</a></p>
 </main>
+
+<footer class="foot"><div class="in">
+  <span>Free software under the GNU GPL v3</span>
+  <a href="mailto:support@nexternel.com">support@nexternel.com</a>
+  <a href="/privacy">Privacy</a>
+  <span class="c">Made by <a href="https://www.reynsys.com">Reynsys</a> · <a href="https://zherodius.com">Zherodius</a> · <a href="https://github.com/reynsys/Nexternel">GitHub</a></span>
+</div></footer>
 </body>
 </html>

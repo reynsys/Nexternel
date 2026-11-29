@@ -78,14 +78,19 @@ export function buildScale(seed: string, mode: Mode, opts: { chroma?: number; sh
  * less to show the same hint. Text greys carry less, so they still read as grey.
  */
 const NEUTRAL_TINT: Record<Mode, number> = { light: 0.012, dark: 0.024 };
+/** Below this colourfulness a colour counts as pure grey (screen rounding leaves a trace, never more). */
+const NO_HUE = 0.002;
 const NEUTRAL_SHARE = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0.6, 0.35];
 
 /** The greys of a scheme: tinted with the main colour, so each theme has its own background. */
 export function buildNeutralScale(main: string, mode: Mode, tint = NEUTRAL_TINT[mode]): Scale {
-  const { h } = hexToOklch(main);
-  const grey = oklchToHex({ l: 0.6, c: tint, h });
+  const { h, c } = hexToOklch(main);
+  // A colour without any hue (a pure grey) has no direction to tint towards: its hue reads as 0, which
+  // is red. Its backgrounds stay pure grey instead.
+  const chroma = c < NO_HUE ? 0 : tint;
+  const grey = oklchToHex({ l: 0.6, c: chroma, h });
   // The same small colourfulness on every background and line shade (not cut down on the darkest).
-  return buildScale(grey, mode, { chroma: tint, share: NEUTRAL_SHARE });
+  return buildScale(grey, mode, { chroma, share: NEUTRAL_SHARE });
 }
 
 /** How the second and third colours are found from the main one, on the colour wheel. */

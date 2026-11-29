@@ -18,6 +18,7 @@ import { resolveLook } from "./looks/registry";
 import { normalizeWallPrefs, type WallPrefs } from "../lib/display-mode";
 import { normalizeRoomNav, type PhoneRoomNav, type RoomNav } from "../lib/room-nav";
 import { HARMONIES, type Harmony } from "../lib/appearance/scale";
+import { THEME_PRESETS } from "../lib/appearance/presets";
 
 export function normalizeHarmony(raw: unknown): Harmony {
   return HARMONIES.some((h) => h.id === raw) ? (raw as Harmony) : "split";
@@ -154,9 +155,16 @@ export const PRIMARY_SWATCHES: { id: string; label: string; color: string }[] = 
   { id: "gold", label: "Gold", color: "#C9A227" },
 ];
 
+/** New homes and new accounts start with Nexternel's own theme. */
+const NEXTERNEL_THEME = THEME_PRESETS.find((p) => p.id === "nexternel")!;
+
 export const DEFAULT_THEME_PREFS: ThemePrefs = {
   mode: "dark",
-  primary: PRIMARY_SWATCHES[0]!.color,
+  primary: NEXTERNEL_THEME.primary,
+  harmony: NEXTERNEL_THEME.harmony,
+  second: NEXTERNEL_THEME.second,
+  third: NEXTERNEL_THEME.third,
+  tint: NEXTERNEL_THEME.tint,
   skinId: "mui-dashboard",
   lookId: "standard",
   motion: true,
@@ -231,11 +239,22 @@ export function normalizeThemePrefs(raw: unknown): ThemePrefs {
   return {
     mode: parsed.mode === "light" ? "light" : "dark",
     ...(parsed.autoMode === true ? { autoMode: true } : {}),
-    primary: primaryRaw ?? DEFAULT_THEME_PREFS.primary,
-    harmony: normalizeHarmony(parsed.harmony),
-    ...(second ? { second } : {}),
-    ...(third ? { third } : {}),
-    ...(tint ? { tint } : {}),
+    // No main colour saved: the whole default colour set (main, harmony, second, third, tint) together.
+    ...(primaryRaw
+      ? {
+          primary: primaryRaw,
+          harmony: normalizeHarmony(parsed.harmony),
+          ...(second ? { second } : {}),
+          ...(third ? { third } : {}),
+          ...(tint ? { tint } : {}),
+        }
+      : {
+          primary: DEFAULT_THEME_PREFS.primary,
+          harmony: DEFAULT_THEME_PREFS.harmony!,
+          second: DEFAULT_THEME_PREFS.second,
+          third: DEFAULT_THEME_PREFS.third,
+          tint: DEFAULT_THEME_PREFS.tint,
+        }),
     skinId:
       typeof parsed.skinId === "string" && parsed.skinId.trim()
         ? parsed.skinId.trim()

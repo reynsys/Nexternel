@@ -94,9 +94,14 @@ function statusLightField(raw: unknown): StatusLightPrefs {
   };
 }
 
+/** New accounts start with Nexternel's own theme (the UI's "Nexternel" ready-made theme, lib/appearance/presets.ts). */
 const DEFAULT: ThemePrefsDto = {
   mode: "dark",
-  primary: "#1A73E8",
+  primary: "#0EA5A0",
+  harmony: "custom",
+  second: "#BAE6FD",
+  third: "#5FB3AE",
+  tint: "#7A7A7A",
   skinId: "mui-dashboard",
   lookId: "standard",
   motion: true,
@@ -239,6 +244,19 @@ function normalizeGradientId(raw: unknown): string {
 }
 
 /** Accept unknown JSON from DB or request body; return normalized prefs or null if invalid body. */
+const HARMONIES = ["split", "analogous", "triadic", "complementary", "custom"] as const;
+
+/** Light/Dark following the device, and the colour set (how colours are found, second, third, tint). */
+function colourFields(o: Record<string, unknown>) {
+  return {
+    ...(o.autoMode === true ? { autoMode: true } : {}),
+    harmony: HARMONIES.includes(o.harmony as (typeof HARMONIES)[number]) ? (o.harmony as ThemePrefsDto["harmony"]) : "split",
+    ...(typeof o.second === "string" && HEX.test(o.second) ? { second: o.second } : {}),
+    ...(typeof o.third === "string" && HEX.test(o.third) ? { third: o.third } : {}),
+    ...(typeof o.tint === "string" && HEX.test(o.tint) ? { tint: o.tint } : {}),
+  };
+}
+
 export function parseThemePrefsInput(
   raw: unknown
 ): ThemePrefsDto | null | undefined {
@@ -254,15 +272,10 @@ export function parseThemePrefsInput(
       ? o.skinId.trim()
       : null;
   if (!mode || !primary || !skinId) return null;
-  const harmonies = ["split", "analogous", "triadic", "complementary", "custom"] as const;
   return {
     mode,
-    ...(o.autoMode === true ? { autoMode: true } : {}),
     primary,
-    harmony: harmonies.includes(o.harmony as (typeof harmonies)[number]) ? (o.harmony as ThemePrefsDto["harmony"]) : "split",
-    ...(typeof o.second === "string" && HEX.test(o.second) ? { second: o.second } : {}),
-    ...(typeof o.third === "string" && HEX.test(o.third) ? { third: o.third } : {}),
-    ...(typeof o.tint === "string" && HEX.test(o.tint) ? { tint: o.tint } : {}),
+    ...colourFields(o),
     skinId,
     lookId: lookField(o),
     motion: o.motion !== false,
@@ -285,10 +298,10 @@ export function themePrefsFromDb(raw: unknown): ThemePrefsDto {
   const o = raw as Record<string, unknown>;
   return {
     mode: o.mode === "light" ? "light" : "dark",
-    primary:
-      typeof o.primary === "string" && HEX.test(o.primary)
-        ? o.primary
-        : DEFAULT.primary,
+    // No main colour saved: the whole default colour set together.
+    ...(typeof o.primary === "string" && HEX.test(o.primary)
+      ? { primary: o.primary, ...colourFields(o) }
+      : { primary: DEFAULT.primary, ...colourFields({ ...DEFAULT, autoMode: o.autoMode }) }),
     skinId:
       typeof o.skinId === "string" && o.skinId.trim()
         ? o.skinId.trim()

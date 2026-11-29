@@ -112,3 +112,10 @@ test("ready-made themes: readable in Light and Dark, clear of OK/Attention/Alarm
       assert.ok(apart(readings[i], readings[j]) >= 0.035, `${THEME_PRESETS[i].label} and ${THEME_PRESETS[j].label} readings look alike`);
     }
 });
+
+test("a pure grey tint gives pure grey backgrounds (its hue would read as red)", () => {
+  for (const mode of ["light", "dark"] as const) {
+    const s = buildScheme({ mode, surfaces: "solid", main: "#0EA5A0", harmony: "custom", second: "#BAE6FD", third: "#5FB3AE", tint: "#7A7A7A" });
+    for (const shade of Object.values(s.scales.neutral)) assert.ok(hexToOklch(shade).c < 0.004, `${mode} ${shade} is not grey`);
+  }
+});

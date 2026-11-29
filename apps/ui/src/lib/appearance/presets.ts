@@ -22,6 +22,8 @@ export type ThemePreset = {
 };
 
 /*
+ * Nexternel (Rey 29/11/2026): Nexternel's own teal, the colour of its icon and website. Orange (the icon's
+ * other colour) cannot be a theme colour: it looks like Attention. It is the default for new homes.
  * Themes from the colour wheel (blue, purple, green, teal, orange, red, pink-purple, olive) and one
  * without colour (Mono).
  * Green, amber and red mean OK, Attention and Alarm everywhere, so:
@@ -31,10 +33,11 @@ export type ThemePreset = {
  * - the third colour is a calmer neighbour of the main colour, for small touches.
  */
 export const THEME_PRESETS: ThemePreset[] = [
-  { id: "nexternel", label: "Midnight Blue", description: "Clean blue on deep night.", lookId: "standard", primary: "#2F7BFF", harmony: "custom", second: "#E879F9", third: "#A38BE1", gradientId: "none", font: "inter" },
+  { id: "nexternel", label: "Nexternel", description: "Nexternel's own teal on graphite.", lookId: "standard", primary: "#0EA5A0", harmony: "custom", second: "#BAE6FD", third: "#5FB3AE", tint: "#7A7A7A", gradientId: "none", font: "inter" },
+  { id: "midnight-blue", label: "Midnight Blue", description: "Clean blue on deep night.", lookId: "standard", primary: "#2F7BFF", harmony: "custom", second: "#E879F9", third: "#A38BE1", gradientId: "none", font: "inter" },
   { id: "aurora", label: "Aurora", description: "Purple for new ideas, behind frosted glass.", lookId: "glass", primary: "#8B5CF6", harmony: "custom", second: "#22D3EE", third: "#C57BC3", gradientId: "glow-aurora", font: "space-grotesk" },
   { id: "emerald", label: "Emerald", description: "Deep green, friendly letters.", lookId: "standard", primary: "#0F9D6B", harmony: "custom", second: "#60A5FA", third: "#5BADAE", gradientId: "none", font: "nunito" },
-  { id: "ocean-glass", label: "Ocean", description: "Calm teal through glass.", lookId: "glass", primary: "#0EA5B7", harmony: "custom", second: "#818CF8", third: "#87B1D3", gradientId: "mine-glow", font: "manrope" },
+  { id: "ocean-glass", label: "Ocean", description: "Calm teal through glass.", lookId: "glass", primary: "#0891B2", harmony: "custom", second: "#818CF8", third: "#87B1D3", gradientId: "mine-glow", font: "manrope" },
   { id: "ember", label: "Ember", description: "Deep copper glow.", lookId: "standard", primary: "#B45309", harmony: "custom", second: "#C084FC", third: "#F9A8D4", gradientId: "mine-glow", font: "lexend" },
   { id: "ruby", label: "Ruby", description: "Rich raspberry red.", lookId: "standard", primary: "#C2185B", harmony: "custom", second: "#DDD6FE", third: "#AC67A5", gradientId: "mine-gradient", font: "poppins" },
   { id: "fuchsia", label: "Fuchsia", description: "Bold pink-purple through glass.", lookId: "glass", primary: "#C026D3", harmony: "custom", second: "#0EA5E9", third: "#9283EE", gradientId: "mine-glow", font: "exo-2" },

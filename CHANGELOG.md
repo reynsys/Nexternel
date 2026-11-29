@@ -2,6 +2,14 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.6.3 — 29/11/2026
+
+- **Nexternel's own theme:** a new ready-made theme, "Nexternel", in teal on graphite grey. New homes and new accounts start with it; your own colours stay as they are. The blue one is still there as "Midnight Blue".
+- **New icon** in the browser tab and on phone and computer shortcuts.
+- **Colours kept everywhere:** a ready-made theme's second colour, background tint and "Auto" light/dark now come back in full on another device and after signing in again.
+- **Grey backgrounds stay grey:** a theme with a grey background tint no longer turns the backgrounds reddish.
+- **New website** at www.nexternel.com, with its own Android page.
+
 ## V5.6.2 — 28/11/2026
 
 - **Board updates on the Devices page:** each board that needs an update gets one short line ("CO2 Monitor: Zherodius 2.7.2 is ready (it runs 2.3.9)."). What is new in that version shows on the board's own Firmware box.

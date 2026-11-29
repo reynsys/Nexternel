@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nexternel for Android</title>
+<meta name="description" content="Nexternel for Android: your dashboards full screen, with their own icon, and you stay signed in. Android 10 or newer.">
+<link rel="canonical" href="https://www.nexternel.com/android/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Nexternel">
+<meta property="og:title" content="Nexternel for Android">
+<meta property="og:description" content="Your dashboards full screen, with their own icon, and you stay signed in.">
+<meta property="og:url" content="https://www.nexternel.com/android/">
+<meta property="og:image" content="https://www.nexternel.com/images/preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="/images/nexternel-icon.png">
+<link rel="stylesheet" href="/site.css">
+<style>
+main { max-width: 760px; margin: 0 auto; padding: 56px 16px 24px; }
+h1 { font-size: clamp(32px, 6vw, 46px); line-height: 1.1; margin: 0 0 14px; letter-spacing: -.02em; }
+h2 { font-size: 24px; margin: 40px 0 12px; }
+.lead { font-size: 19px; color: var(--soft); margin: 0 0 24px; }
+.top-row { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 36px; align-items: center; }
+.phone { display: block; width: 100%; border-radius: 26px; border: 6px solid var(--raised); overflow: hidden; }
+.phone img { display: block; width: 100%; height: auto; }
+ol.steps { list-style: none; padding: 0; margin: 0; counter-reset: s; display: grid; gap: 14px; }
+ol.steps li { counter-increment: s; display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 12px; }
+ol.steps li::before { content: counter(s); width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--main); color: var(--on-main); font-weight: 800; }
+ol.steps p { margin: 2px 0 0; color: var(--soft); }
+details { margin-top: 12px; }
+summary { cursor: pointer; font-weight: 700; }
+.fingerprint { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; line-height: 1.6; word-break: break-all; color: var(--soft); }
+@media (max-width: 640px) { .top-row { grid-template-columns: minmax(0, 1fr); } .phone { max-width: 220px; } }
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+  <a class="brand" href="/"><img src="/images/nexternel-icon.png" alt=""><span>Nexternel</span></a>
+  <nav><a href="/#what">What it does</a><a href="/#install">Install</a><a href="/guide">Guide</a><a href="/android/" aria-current="page">Android</a><a href="https://github.com/reynsys/Nexternel">GitHub</a></nav>
+</div></header>
+
+<main>
+  <div class="top-row">
+    <div>
+      <p class="eyebrow">Phone and tablet</p>
+      <h1>Nexternel for Android</h1>
+      <p class="lead">Your dashboards full screen, with their own icon, and you stay signed in. Android 10 or newer.</p>
+      <a class="btn main" href="/android/Nexternel.apk" download="Nexternel-1.1.1.apk">Download for Android</a>
+    </div>
+    <picture class="phone">
+      <source srcset="/images/phone-dark.webp" media="(prefers-color-scheme: dark)">
+      <img src="/images/phone-light.webp" width="390" height="844" alt="Nexternel on a phone: clock and weather">
+    </picture>
+  </div>
+
+  <h2>Install</h2>
+  <ol class="steps">
+    <li><div><strong>Tap Download on your phone</strong><p>Then open the downloaded file.</p></div></li>
+    <li><div><strong>Allow the install</strong><p>Nexternel is not in the Play Store yet, so Android asks whether to allow installing from this source. Switch on <em>Allow from this source</em>, go back, and tap the file again. Android then asks <em>Install</em>.</p></div></li>
+    <li><div><strong>Open Nexternel</strong><p>Type your Nexternel Anywhere name and press <em>Open</em>. Without Nexternel Anywhere, press <em>Use a local address</em> and type your Nexternel's address, for example <em>nexternel.local</em>. A local address works only on Nexternel's network.</p></div></li>
+  </ol>
+
+  <h2>Updates</h2>
+  <p>The app checks for a newer version once a day and asks before updating. You can also check any time: <em>App settings</em> (at the bottom of the menu) → <em>Check for update</em>.</p>
+
+  <h2>iPhone and iPad</h2>
+  <p>Open Nexternel in Safari, then Share → <em>Add to Home Screen</em>.</p>
+
+  <h2>Is it the genuine app?</h2>
+  <p>Every genuine Nexternel app is signed by Reynsys, and the signature is the same in every version. Once the app is on your phone, Android only lets an update replace it if it carries this same signature, so a fake cannot install over the real one.</p>
+  <details>
+    <summary>Check a download yourself</summary>
+    <p>Its signature should read:</p>
+    <p class="fingerprint">Signed by: CN=Nexternel, O=Reynsys, C=GB<br>SHA-256: 14:7F:C3:15:0D:FF:43:46:8A:B6:D9:01:90:85:A2:C1:73:45:66:84:44:9B:10:10:AC:D8:69:53:9E:0F:5C:BE</p>
+    <p>On a computer with the Android tools: <code>apksigner verify --print-certs Nexternel.apk</code></p>
+  </details>
+</main>
+
+<footer class="foot"><div class="in">
+  <span>Free software under the GNU GPL v3</span>
+  <a href="mailto:support@nexternel.com">support@nexternel.com</a>
+  <a href="/privacy">Privacy</a>
+  <span class="c">Made by <a href="https://www.reynsys.com">Reynsys</a> · <a href="https://zherodius.com">Zherodius</a> · <a href="https://github.com/reynsys/Nexternel">GitHub</a></span>
+</div></footer>
+</body>
+</html>

@@ -3,26 +3,37 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Privacy — Nexternel</title>
+<title>Privacy | Nexternel</title>
 <meta name="description" content="How Nexternel treats your data.">
+<link rel="canonical" href="https://www.nexternel.com/privacy">
+<link rel="icon" type="image/png" href="/images/nexternel-icon.png">
+<link rel="stylesheet" href="/site.css">
 <style>
-:root { color-scheme: dark; }
-html, body { margin: 0; background: #050b16; color: #e8edf6; }
-body { font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 17px; line-height: 1.55; }
-main { max-width: 640px; margin: 0 auto; padding: 48px 16px; }
-h1 { font-size: 32px; margin: 0 0 24px; }
-a { color: #4f97f2; }
+main { max-width: 680px; margin: 0 auto; padding: 56px 16px 24px; }
+h1 { font-size: clamp(32px, 6vw, 44px); margin: 0 0 24px; letter-spacing: -.02em; }
 </style>
 </head>
 <body>
+<header class="top"><div class="in">
+  <a class="brand" href="/"><img src="/images/nexternel-icon.png" alt=""><span>Nexternel</span></a>
+  <nav><a href="/#what">What it does</a><a href="/#install">Install</a><a href="/guide">Guide</a><a href="/android/">Android</a><a href="https://github.com/reynsys/Nexternel">GitHub</a></nav>
+</div></header>
+
 <main>
-  <h1>Privacy</h1>
-  <p>Nexternel runs on your own equipment at home. We do not collect or receive your data.</p>
+  <p class="eyebrow">Privacy</p>
+  <h1>Your data stays with you</h1>
+  <p>Nexternel runs on your own equipment. We do not collect or receive your data.</p>
   <p>Anything you connect, such as a Google Nest thermostat, talks directly between your Nexternel and that company, and its sign-in details stay on your own Nexternel. That company's own privacy policy applies to what it receives.</p>
-  <p>The one exception is paid add-ons: to unlock one, your Nexternel contacts our licence service with your licence key.</p>
-  <p>Nexternel for Android opens only your own home. Once a day it asks GitHub whether a newer version exists; GitHub sees that request like any visit to a web page. It collects nothing else.</p>
+  <p>The one exception is paid extensions: to unlock one, your Nexternel contacts our licence service with your licence key.</p>
+  <p>Nexternel for Android opens only your own Nexternel. Once a day it asks GitHub whether a newer version exists; GitHub sees that request like any visit to a web page. It collects nothing else.</p>
   <p>Contact: <a href="mailto:support@nexternel.com">support@nexternel.com</a></p>
-  <p><a href="/">Back to Nexternel</a></p>
 </main>
+
+<footer class="foot"><div class="in">
+  <span>Free software under the GNU GPL v3</span>
+  <a href="mailto:support@nexternel.com">support@nexternel.com</a>
+  <a href="/privacy" aria-current="page">Privacy</a>
+  <span class="c">Made by <a href="https://www.reynsys.com">Reynsys</a> · <a href="https://zherodius.com">Zherodius</a> · <a href="https://github.com/reynsys/Nexternel">GitHub</a></span>
+</div></footer>
 </body>
 </html>
