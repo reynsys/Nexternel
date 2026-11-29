@@ -256,28 +256,28 @@ export function AnywhereCard() {
     <Card id="nexternel-anywhere" sx={{ ...surfaceSx, scrollMarginTop: 80 }}>
       <CardContent>
         <Stack spacing={2}>
-          <Stack direction="row" spacing={1.5} alignItems="center" justifyContent="space-between">
-            <Typography variant="h6">Nexternel Anywhere</Typography>
-            {view?.setUp ? (
-              <Switch
-                checked={view.enabled}
-                disabled={busy}
-                onChange={(e) => void toggle(e.target.checked)}
-                inputProps={{ "aria-label": "Nexternel Anywhere on or off" }}
-              />
-            ) : null}
-          </Stack>
           {err ? <Alert severity="error">{err}</Alert> : null}
 
+          {/* The page title already says Nexternel Anywhere: the box starts with the light and the switch. */}
           {view ? (
-            <Stack direction="row" spacing={1.25} alignItems="center">
-              <Box
-                aria-hidden
-                sx={{ width: 12, height: 12, borderRadius: "50%", flexShrink: 0, bgcolor: LIGHT_COLOUR[view.light] }}
-              />
-              <Typography variant="body2" fontWeight="fontWeightMedium">
-                {view.text}
-              </Typography>
+            <Stack direction="row" spacing={1.5} alignItems="center" justifyContent="space-between">
+              <Stack direction="row" spacing={1.25} alignItems="center" sx={{ minWidth: 0 }}>
+                <Box
+                  aria-hidden
+                  sx={{ width: 12, height: 12, borderRadius: "50%", flexShrink: 0, bgcolor: LIGHT_COLOUR[view.light] }}
+                />
+                <Typography variant="body2" fontWeight="fontWeightMedium">
+                  {view.text}
+                </Typography>
+              </Stack>
+              {view.setUp ? (
+                <Switch
+                  checked={view.enabled}
+                  disabled={busy}
+                  onChange={(e) => void toggle(e.target.checked)}
+                  inputProps={{ "aria-label": "Nexternel Anywhere on or off" }}
+                />
+              ) : null}
             </Stack>
           ) : null}
 

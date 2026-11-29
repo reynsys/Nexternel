@@ -30,9 +30,8 @@ export function formatLastSeen(iso: string | Date | null | undefined): string {
   if (ageMs < 60_000) return "Just now";
   const mins = Math.floor(ageMs / 60_000);
   if (mins < 60) return `${mins} min ago`;
-  const hours = Math.floor(mins / 60);
-  if (hours < 48) return `${hours}h ago`;
-  return new Date(iso).toLocaleDateString();
+  // An hour or more: the date and time itself (e.g. 28 Nov 2026, 14:49), never "26h ago".
+  return new Date(iso).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
 export function esphomeDashboardUrl(hostname: string, esphomeName?: string | null): string {

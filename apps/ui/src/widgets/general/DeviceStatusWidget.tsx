@@ -7,7 +7,7 @@ import { genericTileLinesQuerySx } from "./tile-type";
 import { usePanelPoll } from "../../lib/usePanelPoll";
 import { PanelNotice } from "../../components/PanelNotice";
 import { useWidgetBodyHeading } from "./heading";
-import { formatLastSeen, connectivityChipColor, deviceConnectivityState } from "../../lib/device-utils";
+import { formatLastSeen, connectivityChipColor, connectivityLabel, deviceConnectivityState } from "../../lib/device-utils";
 
 export function DeviceStatusWidget({ widget }: { widget: WidgetInstance }) {
   const { offlineOnly } = parseDeviceStatusConfig(widget.config);
@@ -58,14 +58,17 @@ export function DeviceStatusWidget({ widget }: { widget: WidgetInstance }) {
         </Typography>
       )}
       <Box sx={panelContentRootSx(genericTileLinesQuerySx)}>
-      <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap sx={{ mb: 0.75, flexShrink: 0, p: 1 }}>
-        <Chip size="small" color="success" label={`${online} online`} />
-        {noRecent > 0 && (
-          <Chip size="small" label={`${noRecent} no recent data`} />
-        )}
-        <Chip size="small" color={offline ? "warning" : "default"} label={`${offline} offline`} />
-        {disabled > 0 && <Chip size="small" label={`${disabled} disabled`} />}
-      </Stack>
+      {/* Totals as one line of words; it wraps only when the numbers are very long. */}
+      <Typography variant="body2" fontWeight="fontWeightMedium" sx={{ mb: 0.75, flexShrink: 0, p: 1 }}>
+        {[
+          `${online} online`,
+          noRecent > 0 ? `${noRecent} no recent data` : null,
+          `${offline} offline`,
+          disabled > 0 ? `${disabled} switched off` : null,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+      </Typography>
       {error && <PanelNotice>{error}</PanelNotice>}
       <Box sx={{ flex: 1, minHeight: 0, ...panelScrollSx }}>
         {list.length === 0 ? (
@@ -77,44 +80,23 @@ export function DeviceStatusWidget({ widget }: { widget: WidgetInstance }) {
             {list.map((d) => {
               const connectivity = deviceConnectivityState(d);
               return (
-              <Stack
-                key={d.id}
-                direction="row"
-                alignItems="center"
-                justifyContent="space-between"
-                spacing={1}
-                sx={{
-                  px: 1,
-                  py: 0.35,
-                }}
-              >
-                <Box sx={{ minWidth: 0 }}>
-                  <Typography variant="subtitle2" noWrap display="block">
+              <Box key={d.id} sx={{ px: 1, py: 0.35, minWidth: 0 }}>
+                {/* The state sits on the name line, so the area and date below get the whole width. */}
+                <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={1}>
+                  <Typography variant="subtitle2" noWrap sx={{ minWidth: 0 }}>
                     {d.name}
                   </Typography>
-                  <Typography variant="caption" color="text.secondary" noWrap display="block">
-                    {d.roomName ?? "No area"} · {formatLastSeen(d.lastSeenAt)}
-                  </Typography>
-                </Box>
-                <Chip
-                  size="small"
-                  label={
-                    !d.isEnabled
-                      ? "off"
-                      : connectivity === "online"
-                        ? "on"
-                        : connectivity === "no_recent_data"
-                          ? "no data"
-                          : "out"
-                  }
-                  color={
-                    !d.isEnabled
-                      ? "default"
-                      : connectivityChipColor(connectivity)
-                  }
-                  sx={{ height: 24 }}
-                />
-              </Stack>
+                  <Chip
+                    size="small"
+                    label={!d.isEnabled ? "Switched off" : connectivityLabel(connectivity)}
+                    color={!d.isEnabled ? "default" : connectivityChipColor(connectivity)}
+                    sx={{ height: 24, flexShrink: 0 }}
+                  />
+                </Stack>
+                <Typography variant="caption" color="text.secondary" noWrap display="block">
+                  {d.roomName ?? "No area"} · {formatLastSeen(d.lastSeenAt)}
+                </Typography>
+              </Box>
             );
             })}
           </Stack>
