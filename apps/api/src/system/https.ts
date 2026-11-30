@@ -63,9 +63,9 @@ function ports() {
   };
 }
 
-/** Names the home certificate covers: the server's address, nexternel.local, localhost, and extras. */
-export function homeNames(settings: HttpsSettings, serverIp: string | null): string[] {
-  const names = [serverIp, "nexternel.local", "localhost", ...settings.extraNames].filter(
+/** Names the home certificate covers: the server's address, its local name (nexternel.local), localhost, and extras. */
+export function homeNames(settings: HttpsSettings, serverIp: string | null, localName = localHostName()): string[] {
+  const names = [serverIp, localName, "localhost", ...settings.extraNames].filter(
     (n): n is string => Boolean(n && validName(n))
   );
   return [...new Set(names.map((n) => n.toLowerCase()))];

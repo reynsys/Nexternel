@@ -2,6 +2,10 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.6.9 — 30/11/2026
+
+- **Address:** when another Nexternel on the network already uses nexternel.local, Nexternel now shows the name it got (for example nexternel-2.local) in setup and Settings.
+
 ## V5.6.8 — 30/11/2026
 
 - **Manage extensions:** the Looks filter and Enter licence key show only once something paid is installed (paid parts are not on sale yet).

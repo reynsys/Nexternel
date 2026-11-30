@@ -43,8 +43,8 @@ with you.
 
 ## Install
 
-You need a 64-bit computer with Ubuntu, Debian or Raspberry Pi OS, on the same network as your
-devices. Run:
+On a 64-bit computer with Ubuntu, Debian or Raspberry Pi OS, on the same network as your devices,
+run:
 
 ```bash
 curl -fsSL https://www.nexternel.com/install.sh | bash
@@ -53,7 +53,9 @@ curl -fsSL https://www.nexternel.com/install.sh | bash
 Then open the address it shows (`http://nexternel.local`, or for example `http://192.168.1.20`) and
 choose **Start fresh** or **Restore from a backup**.
 
-A ready Raspberry Pi card, with no command to type, is coming.
+On a Raspberry Pi 4 or 5 there is a ready image instead, with no command to type: download
+[nexternel-pi.img.xz](https://github.com/reynsys/nexternel/releases/latest/download/nexternel-pi.img.xz), write it to a microSD card with Raspberry Pi Imager (Use custom), put the card in the Pi, plug in the
+network cable and power, wait 10 minutes and open `http://nexternel.local`.
 
 The full steps cover what you need, giving the computer a fixed address, moving to a new computer,
 updating, and backups: **[INSTALL.md](INSTALL.md)**.

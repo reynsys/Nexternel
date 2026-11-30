@@ -12,12 +12,17 @@ import { askLocalName, LocalNameUnavailable } from "../home-network/local-name.j
 const IPV4 = /^(?:\d{1,3}\.){3}\d{1,3}$/;
 const EVERY_MS = 5 * 60 * 1000;
 
-/** The name the home network knows this machine by ("nexternel.local"; LOCAL_NAME in .env). */
-export function localHostName(): string {
-  return `${(process.env.LOCAL_NAME || "nexternel").toLowerCase()}.local`;
-}
+const LOCAL_NAME = /^[a-z0-9-]+\.local$/;
 
 let detected: string | null = null;
+/** The name the local-name service answers to; it adds "-2" if another machine already had the name. */
+let detectedName: string | null = null;
+
+/** The name the home network knows this machine by ("nexternel.local"; LOCAL_NAME in .env). */
+export function localHostName(): string {
+  return detectedName ?? `${(process.env.LOCAL_NAME || "nexternel").toLowerCase()}.local`;
+}
+
 /** The local-name service is still starting — worth asking again. */
 let retryable = false;
 
@@ -28,8 +33,9 @@ export function detectedHostIp(): string | null {
 
 export async function refreshHostIp(): Promise<string | null> {
   try {
-    const { address } = await askLocalName<{ address: string | null }>("/address", 3_000);
+    const { address, name } = await askLocalName<{ address: string | null; name?: string | null }>("/address", 3_000);
     if (address && IPV4.test(address) && !address.startsWith("127.")) detected = address;
+    if (typeof name === "string" && LOCAL_NAME.test(name.toLowerCase())) detectedName = name.toLowerCase();
     retryable = false;
   } catch (err) {
     // Keep the previous value. Only a starting service is worth waiting for.

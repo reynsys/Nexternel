@@ -190,7 +190,7 @@ async function search(socket, port, group, waitMs) {
 }
 
 /** Answer the Nexternel server through a socket file shared with it (not open on the network). */
-export function startSearchService({ socket, port, group, homeAddress }) {
+export function startSearchService({ socket, port, group, homeAddress, localName }) {
   const socketPath = process.env.NEXTERNEL_HOME_NETWORK_SOCKET || "/run/home-network/search.sock";
   try {
     fs.mkdirSync(path.dirname(socketPath), { recursive: true });
@@ -202,8 +202,11 @@ export function startSearchService({ socket, port, group, homeAddress }) {
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url ?? "/", "http://local");
     if (req.method === "GET" && url.pathname === "/address") {
-      // The server's own address on the home network (the one devices must use to reach it).
-      res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ address: homeAddress?.() ?? null }));
+      // The server's own address on the home network (the one devices must use to reach it), and the
+      // name it answers to there ("nexternel-2.local" when another machine already had "nexternel.local").
+      res
+        .writeHead(200, { "content-type": "application/json" })
+        .end(JSON.stringify({ address: homeAddress?.() ?? null, name: localName?.() ?? null }));
       return;
     }
     if (req.method === "GET" && url.pathname === "/health") {

@@ -110,13 +110,19 @@ ol.steps p { margin: 2px 0 0; color: var(--soft); }
   <section id="install" class="install">
     <p class="eyebrow">Get started</p>
     <h2>Install</h2>
-    <p class="sub">You need a 64-bit computer with Ubuntu, Debian or Raspberry Pi OS, on the same network as your devices.</p>
+    <p class="sub">On a Raspberry Pi, or any 64-bit computer with Ubuntu, Debian or Raspberry Pi OS. On the same network as your devices.</p>
+    <h3>Raspberry Pi 4 or 5: ready image</h3>
+    <ol class="steps">
+      <li><div><strong>Download the Nexternel image</strong><p><a href="https://github.com/reynsys/nexternel/releases/latest/download/nexternel-pi.img.xz">nexternel-pi.img.xz</a> (1.7 GB)</p></div></li>
+      <li><div><strong>Write it to a microSD card with Raspberry Pi Imager</strong><p>Choose Use custom, then the image file.</p></div></li>
+      <li><div><strong>Put the card in the Pi. Plug in the network cable, then the power</strong><p>Wait 10 minutes, then open http://nexternel.local.</p></div></li>
+    </ol>
+    <h3>Other computer</h3>
     <ol class="steps">
       <li><div><strong>Run the install command</strong><div class="cmd"><code id="cmd">curl -fsSL https://www.nexternel.com/install.sh | bash</code><button type="button" id="copy">Copy</button></div></div></li>
       <li><div><strong>Open the address it shows</strong><p>Choose Start fresh, or Restore from a backup.</p></div></li>
       <li><div><strong>Reserve that address in your router</strong><p>Your devices find Nexternel by it. The <a href="/guide">guide</a> shows the next steps.</p></div></li>
     </ol>
-    <p class="note">Not yet tested on a Raspberry Pi. Coming: a ready Raspberry Pi card. Write it with Raspberry Pi Imager, plug in, open Nexternel in a browser. No command.</p>
   </section>
 </main>
 

@@ -1,5 +1,27 @@
 # Installing Nexternel
 
+## Raspberry Pi: the ready image
+
+The easiest way on a Raspberry Pi 4 or 5 (2 GB of memory or more). No command to type, no screen or
+keyboard needed.
+
+You need the Pi with its own power supply, a microSD card of 32 GB or more, a network cable to your
+router, and a computer with a card reader.
+
+1. Download [nexternel-pi.img.xz](https://github.com/reynsys/nexternel/releases/latest/download/nexternel-pi.img.xz)
+   (1.7 GB).
+2. Install [Raspberry Pi Imager](https://www.raspberrypi.com/software/). Choose your Pi, then
+   **Use custom** and the image file, then your microSD card. Skip the extra settings. Press **Write**.
+3. Put the card in the Pi. Plug in the network cable, then the power.
+4. Wait 10 minutes, then open `http://nexternel.local` and choose **Start fresh** or
+   **Restore from a backup**.
+
+Each Pi makes its own passwords at its first start. To update, open Nexternel and go to
+**Settings → System → Overview → Updates** and press **Update to …** (it takes about 7 minutes on a Pi). If another Nexternel already uses the name on your network, it shows the name
+it got instead, for example `http://nexternel-2.local`.
+
+The rest of this page is for installing on another computer.
+
 ## What you need
 
 - A small computer that stays on: a mini PC, an old laptop or a Raspberry Pi 4 or 5.

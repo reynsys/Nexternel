@@ -147,7 +147,7 @@ socket.bind(PORT, async () => {
     }
     console.log(`${candidate} is already used by another machine on the network.`);
   }
-  startSearchService({ socket, port: PORT, group: GROUP, homeAddress });
+  startSearchService({ socket, port: PORT, group: GROUP, homeAddress, localName: () => NAME });
   const ip = homeAddress();
   console.log(`Answering ${NAME} → ${ip ?? "(no home address yet)"}`);
   // Tell the network straight away (twice, as the standard suggests).

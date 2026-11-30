@@ -49,13 +49,35 @@ main > nav ol { columns: 2; column-gap: 32px; }
   </nav>
 
   <h2 id="need">1. What you need</h2>
+  <p>Either a Raspberry Pi, or any other 64-bit computer.</p>
+  <h3>On a Raspberry Pi</h3>
   <ul>
-    <li>A 64-bit computer with Ubuntu, Debian or Raspberry Pi OS. At least 2 GB of memory and 10 GB of free space. Not yet tested on a Raspberry Pi.</li>
-    <li>The computer on the same network as your devices, by cable or Wi-Fi.</li>
+    <li>Raspberry Pi 4 or 5, 2 GB of memory or more.</li>
+    <li>Its own power supply.</li>
+    <li>A microSD card, 32 GB or more.</li>
+    <li>A network cable to your router.</li>
+    <li>A computer with a card reader, to write the card.</li>
+  </ul>
+  <h3>Install on a Raspberry Pi</h3>
+  <ol>
+    <li>Download the <a href="https://github.com/reynsys/nexternel/releases/latest/download/nexternel-pi.img.xz">Nexternel image</a> (1.7 GB).</li>
+    <li>Install <a href="https://www.raspberrypi.com/software/" target="_blank" rel="noopener">Raspberry Pi Imager</a>.</li>
+    <li>In Imager: Device <b>Raspberry Pi 4</b> or <b>5</b>, OS <b>Use custom</b> (the Nexternel image), Storage your microSD card. Press <b>Write</b>.</li>
+    <li>Put the card in the Pi. Plug in the network cable, then the power.</li>
+    <li>Wait 10 minutes. Then open <b>http://nexternel.local</b>.</li>
+  </ol>
+  <h3>On another computer</h3>
+  <ul>
+    <li>64-bit, with Ubuntu, Debian or Raspberry Pi OS.</li>
+    <li>2 GB of memory or more, 10 GB of free space.</li>
+    <li>On the same network as your devices, by cable or Wi-Fi.</li>
+  </ul>
+  <h3>For both</h3>
+  <ul>
     <li>A browser on a computer, tablet or phone.</li>
     <li>For the second check: an Authenticator app (Google or Microsoft, free).</li>
   </ul>
-  <h3>Install</h3>
+  <h3>Install on another computer</h3>
   <ol>
     <li>Copy the install command from <a href="/">www.nexternel.com</a>.</li>
     <li>Run it on the computer. It takes a few minutes the first time.</li>

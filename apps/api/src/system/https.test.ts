@@ -13,6 +13,10 @@ test("home certificate covers the server address, nexternel.local and localhost"
   ]);
 });
 
+test("home certificate uses the name the network gave this server (nexternel-2.local)", () => {
+  assert.deepEqual(homeNames(base, "192.0.2.10", "nexternel-2.local"), ["192.0.2.10", "nexternel-2.local", "localhost"]);
+});
+
 test("plain http is the normal address; the home certificate is offered but never forced", () => {
   const c = buildCaddyfile(base, "192.0.2.10", false);
   assert.match(c, /default_sni 192\.0\.2\.10/);
