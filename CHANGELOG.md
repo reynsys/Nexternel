@@ -2,6 +2,10 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.6.8 — 30/11/2026
+
+- **Manage extensions:** the Looks filter and Enter licence key show only once something paid is installed (paid parts are not on sale yet).
+
 ## V5.6.7 — 30/11/2026
 
 - **Manage extensions:** each extension shows one status: Running, Warning or Problem, with its message below.

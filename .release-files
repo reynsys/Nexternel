@@ -478,6 +478,7 @@ apps/ui/src/lib/map-panel-content.ts
 apps/ui/src/lib/motion.test.ts
 apps/ui/src/lib/motion.ts
 apps/ui/src/lib/number-scale.ts
+apps/ui/src/lib/paid-on-sale.ts
 apps/ui/src/lib/panel-appearance.ts
 apps/ui/src/lib/panel-cameras.test.ts
 apps/ui/src/lib/panel-cameras.ts

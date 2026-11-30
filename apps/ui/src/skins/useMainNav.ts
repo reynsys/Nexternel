@@ -5,17 +5,18 @@ import TuneOutlinedIcon from "@mui/icons-material/TuneOutlined";
 import PublicRoundedIcon from "@mui/icons-material/PublicRounded";
 import { usePluginHostOptional } from "../plugins/PluginHostContext";
 import { useAnywhereView } from "../lib/use-anywhere-view";
-import { ANYWHERE_ON_SALE, ANYWHERE_PATH, MAIN_NAV, MANAGE_EXTENSIONS_PATH, type NavItem } from "./nav";
+import { PAID_ON_SALE } from "../lib/paid-on-sale";
+import { ANYWHERE_PATH, MAIN_NAV, MANAGE_EXTENSIONS_PATH, type NavItem } from "./nav";
 
 /**
  * The main menu, with one Extensions group just above Settings: the page of each switched-on
- * extension, Nexternel Anywhere (see ANYWHERE_ON_SALE), then Manage extensions. It stays one button however many are added.
+ * extension, Nexternel Anywhere (see PAID_ON_SALE), then Manage extensions. It stays one button however many are added.
  * `canSeeSystem`: the person may see system settings (only they see Anywhere).
  */
 export function useMainNav(canSeeSystem: boolean): NavItem[] {
   const plugins = usePluginHostOptional()?.plugins;
-  const anywhere = useAnywhereView(canSeeSystem && !ANYWHERE_ON_SALE);
-  const showAnywhere = ANYWHERE_ON_SALE || Boolean(anywhere?.licensed || anywhere?.setUp);
+  const anywhere = useAnywhereView(canSeeSystem && !PAID_ON_SALE);
+  const showAnywhere = PAID_ON_SALE || Boolean(anywhere?.licensed || anywhere?.setUp);
   return useMemo(() => {
     const pages: NavItem[] = (plugins ?? [])
       .filter((p) => p.enabled)

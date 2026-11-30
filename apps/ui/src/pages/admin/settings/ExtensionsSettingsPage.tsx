@@ -11,6 +11,7 @@ import { useContentSurfaceSx } from "../../../skins/useSurfaceStyles";
 import { loadAddons } from "../../../skins/looks/addon-loader";
 import { describeExtensionCheck } from "../../../lib/addon-check";
 import { ButtonRow } from "../../../components/ButtonRow";
+import { PAID_ON_SALE } from "../../../lib/paid-on-sale";
 import { useLiveChanges } from "../../../lib/live-changes";
 import { InstallDialog, InstalledPlugin, type InstallTarget } from "./plugins/PluginRow";
 import { ADDON_STATUS, day } from "./addon-status";
@@ -123,6 +124,8 @@ export function ExtensionsSettingsPage() {
   const available = (catalog ?? []).filter((e) => !installedIds.has(e.id));
   const updates = new Map((catalog ?? []).filter((e) => e.updateAvailable).map((e) => [e.id, e]));
   const styles = addons?.addons ?? [];
+  // Until paid parts are on sale, the Looks filter and licence key show only where something paid is installed.
+  const paidShown = PAID_ON_SALE || styles.length > 0;
   const nothingInstalled = (!show("feature") || installedPlugins.length === 0) && (!show("style") || styles.length === 0);
 
   const addonRow = (a: AddonInfo): ReactNode => (
@@ -171,9 +174,12 @@ export function ExtensionsSettingsPage() {
   return (
     <Stack spacing={3}>
       <PageHeader title="Manage extensions" />
+      {/* The filter and licence key only while paid parts can be had here (PAID_ON_SALE); otherwise the box only holds messages. */}
+      {paidShown || (plugins && !plugins.host.connected) || notice ? (
       <Card sx={surfaceSx}>
         <CardContent>
           <Stack spacing={2}>
+            {paidShown ? (
             <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} alignItems={{ sm: "center" }}>
               <Box sx={{ flex: 1 }}>
                 {/* A filter, so round pills like Activity and Devices. */}
@@ -195,6 +201,7 @@ export function ExtensionsSettingsPage() {
                 </Button>
               ) : null}
             </Stack>
+            ) : null}
             <Collapse in={keyOpen} unmountOnExit>
               <Box
                 component="form"
@@ -241,6 +248,7 @@ export function ExtensionsSettingsPage() {
           </Stack>
         </CardContent>
       </Card>
+      ) : null}
 
       <Card sx={surfaceSx}>
         <CardContent>
@@ -334,7 +342,7 @@ export function ExtensionsSettingsPage() {
                   ) : null}
                 </>
               ) : null}
-              {show("style") ? (
+              {show("style") && paidShown ? (
                 !addons?.available ? (
                   <Typography variant="body2" color="text.secondary">
                     Paid Looks: coming soon.
