@@ -17,17 +17,9 @@ import { useOptionalSkin } from "../skins/SkinProvider";
 import { normalizeBellPrefs } from "../skins/themePrefs";
 import { useStatusLightPrefs } from "./status-light/StatusLight";
 import { useLiveChanges } from "../lib/live-changes";
+import { sinceText } from "../lib/full-date";
 
 const POLL_MS = 60_000;
-
-function ago(iso: string): string {
-  const mins = Math.round((Date.now() - Date.parse(iso)) / 60_000);
-  if (mins < 1) return "just now";
-  if (mins < 60) return `${mins} min ago`;
-  const hours = Math.round(mins / 60);
-  if (hours < 24) return `${hours} h ago`;
-  return new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" });
-}
 
 /** Pages that show the dashboard tabs (and the Dashboard Options cog). */
 export function isDashboardRoute(pathname: string): boolean {
@@ -213,7 +205,7 @@ export function NotificationBell({
                   </Typography>
                 ) : null}
                 <Typography variant="caption" color="text.secondary">
-                  {n.sourceName} · {ago(n.createdAt)}
+                  {n.sourceName} · {sinceText(n.createdAt)}
                 </Typography>
               </Box>
             ))}

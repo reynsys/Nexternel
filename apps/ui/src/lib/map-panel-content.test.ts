@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { mapIsDark, parseMapContent, timeAgo } from "./map-panel-content.ts";
+import { mapIsDark, parseMapContent } from "./map-panel-content.ts";
 
 test("bad JSON gives an empty map", () => {
   assert.deepEqual(parseMapContent("not json"), { markers: [], trail: [], note: "", look: "auto" });
@@ -29,14 +29,6 @@ test("places outside the world are left out", () => {
 test("a bad time is dropped, the place is kept", () => {
   const c = parseMapContent(JSON.stringify({ markers: [{ lat: 1, lon: 2, at: "soon" }] }));
   assert.equal(c.markers[0].at, null);
-});
-
-test("time ago reads naturally", () => {
-  const now = Date.parse("2026-11-06T12:00:00Z");
-  assert.equal(timeAgo("2026-11-06T11:59:40Z", now), "just now");
-  assert.equal(timeAgo("2026-11-06T11:55:00Z", now), "5 min ago");
-  assert.equal(timeAgo("2026-11-06T09:00:00Z", now), "3 h ago");
-  assert.equal(timeAgo("2026-11-03T12:00:00Z", now), "3 days ago");
 });
 
 test("moving and map colours are read safely", () => {

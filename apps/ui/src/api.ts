@@ -1978,6 +1978,8 @@ export type PluginInfo = {
   source: "catalog" | "file";
   enabled: boolean;
   status: PluginRunState;
+  /** The extension's own report while it runs: ok, warning or error (null until it reports). */
+  statusLevel: "ok" | "warning" | "error" | null;
   statusMessage: string | null;
   statusAt: string | null;
   permissions: Partial<Record<PluginPermissionKey, string>>;

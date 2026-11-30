@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
 import { Box, Tooltip, Typography, useTheme } from "@mui/material";
 import { BrandMark } from "./BrandMark";
-import { api, type AnywhereView } from "../api";
+import type { AnywhereView } from "../api";
+import { useAnywhereView } from "../lib/use-anywhere-view";
 import { hasPermission, type RolePermissions } from "../lib/permissions";
 
 const SHORT: Record<AnywhereView["light"], string> = {
@@ -27,24 +27,7 @@ export function AnywhereStatus({
 }) {
   const theme = useTheme();
   const allowed = hasPermission(permissions ?? null, "viewSystem", isAdmin);
-  const [view, setView] = useState<AnywhereView | null>(null);
-  useEffect(() => {
-    if (!allowed) return;
-    let gone = false;
-    const load = () => {
-      if (document.visibilityState !== "visible") return;
-      void api
-        .anywhere()
-        .then((v) => !gone && setView(v))
-        .catch(() => {});
-    };
-    load();
-    const t = setInterval(load, 60_000);
-    return () => {
-      gone = true;
-      clearInterval(t);
-    };
-  }, [allowed]);
+  const view = useAnywhereView(allowed);
   const setUp = allowed && Boolean(view?.setUp);
   if (!setUp || !view) return null;
   const light = view.light;

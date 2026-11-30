@@ -19,3 +19,21 @@ export function fullDate(when: string | number | Date, locale?: string): string 
 export function clockTime(when: string | number | Date, locale?: string): string {
   return new Date(when).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
 }
+
+/** "18 Nov 2026, 10:37": the short form, where a line has little room. */
+export function shortDateTime(when: string | number | Date, locale?: string): string {
+  const parts = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric" }).formatToParts(new Date(when));
+  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? "";
+  return `${part("day")} ${part("month")} ${part("year")}, ${clockTime(when, locale)}`;
+}
+
+/**
+ * The one way Nexternel says when something last happened: "Just now", "5 min ago", and from one hour on
+ * the moment itself ("18 Nov 2026, 10:37"), never "3 h ago" or "2 days ago".
+ */
+export function sinceText(when: string | number | Date, now: number = Date.now(), locale?: string): string {
+  const minutes = Math.floor((now - new Date(when).getTime()) / 60_000);
+  if (minutes < 1) return "Just now";
+  if (minutes < 60) return `${minutes} min ago`;
+  return shortDateTime(when, locale);
+}

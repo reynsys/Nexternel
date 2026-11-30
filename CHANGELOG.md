@@ -2,6 +2,12 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.6.7 — 30/11/2026
+
+- **Manage extensions:** each extension shows one status: Running, Warning or Problem, with its message below.
+- **Menu:** Nexternel Anywhere is listed only once it has a licence or is set up (licences are not on sale yet).
+- **Times:** the notification bell, the GPS map and the Devices panel say "5 min ago" for under an hour, then the date and time.
+
 ## V5.6.6 — 29/11/2026
 
 - **Nexternel Anywhere page:** the name is shown once, as the page title.

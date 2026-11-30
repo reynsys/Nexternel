@@ -34,6 +34,12 @@ export function navItemActive(item: NavItem, pathname: string): boolean {
 /** Adding, updating and removing extensions (the last page of the Extensions group). */
 export const MANAGE_EXTENSIONS_PATH = "/extensions";
 export const ANYWHERE_PATH = "/anywhere";
+/**
+ * Nexternel Anywhere licences cannot be bought yet (Rey 30/11: until the company and payments are ready).
+ * Until then the menu lists Anywhere only on a server that already has a licence or has set it up.
+ * Set to true when licences are on sale: then every owner sees it, so it can be found and bought.
+ */
+export const ANYWHERE_ON_SALE = false;
 
 export const MAIN_NAV: NavItem[] = [
   {

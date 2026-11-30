@@ -5,9 +5,10 @@ import MyLocationIcon from "@mui/icons-material/MyLocation";
 import L from "leaflet";
 import { createMap, mapSx } from "./map-base";
 import { usePanelContent } from "./use-panel-content";
-import { mapIsDark, parseMapContent, timeAgo, type MapMarker } from "../../lib/map-panel-content";
+import { mapIsDark, parseMapContent, type MapMarker } from "../../lib/map-panel-content";
+import { sinceText } from "../../lib/full-date";
 
-/** How often the "minutes ago" text moves on (new positions arrive by themselves). */
+/** How often the "min ago" text moves on (new positions arrive by themselves). */
 const CLOCK_MS = 30_000;
 const CLOSE_ZOOM = 15;
 /** Plugins resend at least every 5 minutes, so anything older means the plugin has stopped. */
@@ -156,12 +157,12 @@ export function MapPanel({ pluginId, panelId, extensionName }: { pluginId: strin
       >
         {content.markers.map((place) => (
           <Box key={place.id} sx={{ px: 1, py: 0.25, bgcolor: (t) => alpha(t.palette.background.paper, 0.85), borderTop: 1, borderColor: "divider" }}>
-            <Typography variant="caption" component="div" noWrap title={[place.label, place.detail, place.at ? `Last report ${timeAgo(place.at, now)}` : ""].filter(Boolean).join(" · ")}>
+            <Typography variant="caption" component="div" noWrap title={[place.label, place.detail, place.at ? `Last report: ${sinceText(place.at, now)}` : ""].filter(Boolean).join(" · ")}>
               <Box component="span" sx={{ fontWeight: "fontWeightBold" }}>
                 {place.label}
               </Box>
               <Box component="span" sx={{ color: "text.secondary" }}>
-                {[place.detail, place.at ? timeAgo(place.at, now) : ""].filter(Boolean).map((part) => ` · ${part}`).join("")}
+                {[place.detail, place.at ? sinceText(place.at, now) : ""].filter(Boolean).map((part) => ` · ${part}`).join("")}
               </Box>
             </Typography>
           </Box>

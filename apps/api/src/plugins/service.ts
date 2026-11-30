@@ -33,6 +33,8 @@ export function pluginPanelType(pluginId: string, panelId: string): string {
 /** What the plugin container says about the plugin's process. */
 export type PluginRunState = "running" | "starting" | "stopped" | "crashed" | "waiting";
 
+export type PluginStatusLevel = "ok" | "warning" | "error";
+
 export type PluginSettingValue =
   | { type: "secret"; isSet: boolean; unreadable?: boolean }
   | { type: Exclude<PluginSettingField["type"], "secret">; value: string | number | boolean | null };
@@ -46,6 +48,8 @@ export type PluginRecord = {
   source: PluginSource;
   enabled: boolean;
   status: PluginRunState;
+  /** The extension's own report while it runs: ok, warning or error (null until it reports). */
+  statusLevel: PluginStatusLevel | null;
   statusMessage: string | null;
   statusAt: string | null;
   permissions: PluginPermissionRequests;
@@ -72,6 +76,7 @@ type DbRow = {
   token_hash: string | null;
   config_rev: number;
   status: string;
+  status_level: string | null;
   status_message: string | null;
   status_at: Date | null;
   installed_at: Date;
@@ -79,7 +84,7 @@ type DbRow = {
   bell: string;
 };
 
-const COLUMNS = `id, enabled, source, manifest, grants, settings, token_hash, config_rev, status, status_message,
+const COLUMNS = `id, enabled, source, manifest, grants, settings, token_hash, config_rev, status, status_level, status_message,
   status_at, installed_at, package_sha256, bell`;
 
 export function normalizeGrants(raw: Partial<PluginGrants> | undefined, requested: PluginPermissionRequests): PluginGrants {
@@ -134,6 +139,7 @@ function rowToRecord(row: DbRow): PluginRecord {
     source: row.source === "file" ? "file" : "catalog",
     enabled: row.enabled,
     status: (["running", "starting", "stopped", "crashed", "waiting"].includes(row.status) ? row.status : "stopped") as PluginRunState,
+    statusLevel: row.status_level === "ok" || row.status_level === "warning" || row.status_level === "error" ? row.status_level : null,
     statusMessage: row.status_message,
     statusAt: row.status_at ? row.status_at.toISOString() : null,
     permissions: m.permissions ?? {},
@@ -438,8 +444,8 @@ export async function startPluginSession(id: string): Promise<string | null> {
 
 export async function setRunState(id: string, state: PluginRunState, message: string | null): Promise<void> {
   await getPool().query(
-    `UPDATE installed_plugins SET status = $2, status_message = $3, status_at = NOW()
-     WHERE id = $1 AND (status IS DISTINCT FROM $2 OR status_message IS DISTINCT FROM $3)`,
+    `UPDATE installed_plugins SET status = $2, status_level = NULL, status_message = $3, status_at = NOW()
+     WHERE id = $1 AND (status IS DISTINCT FROM $2 OR status_message IS DISTINCT FROM $3 OR status_level IS NOT NULL)`,
     [id, state, message]
   );
   if (state === "crashed" || state === "stopped") await pluginDevicesOffline(id);

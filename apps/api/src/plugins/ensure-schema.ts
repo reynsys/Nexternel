@@ -21,6 +21,11 @@ ALTER TABLE installed_plugins ADD COLUMN IF NOT EXISTS config_rev INTEGER NOT NU
 ALTER TABLE installed_plugins ADD COLUMN IF NOT EXISTS status VARCHAR(20) NOT NULL DEFAULT 'stopped';
 ALTER TABLE installed_plugins ADD COLUMN IF NOT EXISTS status_message TEXT;
 ALTER TABLE installed_plugins ADD COLUMN IF NOT EXISTS status_at TIMESTAMPTZ;
+-- The extension's own report (ok, warning or error), kept apart from its message so the screen shows it once.
+ALTER TABLE installed_plugins ADD COLUMN IF NOT EXISTS status_level VARCHAR(10);
+-- Before V5.6.7 the level was written into the message ("Problem: …", "Warning: …").
+UPDATE installed_plugins SET status_level = 'error', status_message = substr(status_message, 10) WHERE status_level IS NULL AND status_message LIKE 'Problem: %';
+UPDATE installed_plugins SET status_level = 'warning', status_message = substr(status_message, 10) WHERE status_level IS NULL AND status_message LIKE 'Warning: %';
 ALTER TABLE installed_plugins ADD COLUMN IF NOT EXISTS package_sha256 VARCHAR(64);
 -- Which of the plugin's messages reach the bell: all, important (keep an eye on it) or none.
 ALTER TABLE installed_plugins ADD COLUMN IF NOT EXISTS bell VARCHAR(20) NOT NULL DEFAULT 'important';

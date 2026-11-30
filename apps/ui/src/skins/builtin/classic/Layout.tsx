@@ -24,7 +24,7 @@ export function ClassicLayout() {
   const { themePrefs } = useSkin();
   const { pathname } = useLocation();
   const hasGradient = isGradientActive(themePrefs);
-  const mainNav = useMainNav();
+  const mainNav = useMainNav(hasPermission(permissions ?? null, "viewSystem", isAdmin));
   const main = filterNav(mainNav, { signedIn, isAdmin, permissions, authLoading });
   const secondary = filterNav(SECONDARY_NAV, { signedIn, isAdmin, permissions, authLoading });
 

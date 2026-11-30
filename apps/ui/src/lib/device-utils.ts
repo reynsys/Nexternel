@@ -1,5 +1,7 @@
 /** Client-safe device helpers. */
 
+import { sinceText } from "./full-date";
+
 export type DeviceConnectivityState = "online" | "no_recent_data" | "offline";
 
 export function deviceConnectivityState(device: {
@@ -25,13 +27,7 @@ export function connectivityChipColor(
 }
 
 export function formatLastSeen(iso: string | Date | null | undefined): string {
-  if (!iso) return "Never";
-  const ageMs = Date.now() - new Date(iso).getTime();
-  if (ageMs < 60_000) return "Just now";
-  const mins = Math.floor(ageMs / 60_000);
-  if (mins < 60) return `${mins} min ago`;
-  // An hour or more: the date and time itself (e.g. 28 Nov 2026, 14:49), never "26h ago".
-  return new Date(iso).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  return iso ? sinceText(iso) : "Never";
 }
 
 export function esphomeDashboardUrl(hostname: string, esphomeName?: string | null): string {

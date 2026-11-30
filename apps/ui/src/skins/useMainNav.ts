@@ -4,14 +4,18 @@ import PlaceOutlinedIcon from "@mui/icons-material/PlaceOutlined";
 import TuneOutlinedIcon from "@mui/icons-material/TuneOutlined";
 import PublicRoundedIcon from "@mui/icons-material/PublicRounded";
 import { usePluginHostOptional } from "../plugins/PluginHostContext";
-import { ANYWHERE_PATH, MAIN_NAV, MANAGE_EXTENSIONS_PATH, type NavItem } from "./nav";
+import { useAnywhereView } from "../lib/use-anywhere-view";
+import { ANYWHERE_ON_SALE, ANYWHERE_PATH, MAIN_NAV, MANAGE_EXTENSIONS_PATH, type NavItem } from "./nav";
 
 /**
  * The main menu, with one Extensions group just above Settings: the page of each switched-on
- * extension, Nexternel Anywhere (always listed, so it can be found and bought), then Manage extensions. It stays one button however many are added.
+ * extension, Nexternel Anywhere (see ANYWHERE_ON_SALE), then Manage extensions. It stays one button however many are added.
+ * `canSeeSystem`: the person may see system settings (only they see Anywhere).
  */
-export function useMainNav(): NavItem[] {
+export function useMainNav(canSeeSystem: boolean): NavItem[] {
   const plugins = usePluginHostOptional()?.plugins;
+  const anywhere = useAnywhereView(canSeeSystem && !ANYWHERE_ON_SALE);
+  const showAnywhere = ANYWHERE_ON_SALE || Boolean(anywhere?.licensed || anywhere?.setUp);
   return useMemo(() => {
     const pages: NavItem[] = (plugins ?? [])
       .filter((p) => p.enabled)
@@ -30,14 +34,14 @@ export function useMainNav(): NavItem[] {
       auth: true,
       permission: "viewSystem",
     };
-    const anywhere: NavItem = {
+    const anywhereLine: NavItem = {
       label: "Nexternel Anywhere",
       to: ANYWHERE_PATH,
       icon: PublicRoundedIcon,
       auth: true,
       permission: "viewSystem",
     };
-    const children = [...pages, anywhere, manage];
+    const children = [...pages, ...(showAnywhere ? [anywhereLine] : []), manage];
     const group: NavItem = {
       label: "Extensions",
       to: children[0]!.to,
@@ -48,5 +52,5 @@ export function useMainNav(): NavItem[] {
     };
     const settings = MAIN_NAV.findIndex((item) => item.to === "/admin/settings");
     return [...MAIN_NAV.slice(0, settings), group, ...MAIN_NAV.slice(settings)];
-  }, [plugins]);
+  }, [plugins, showAnywhere]);
 }

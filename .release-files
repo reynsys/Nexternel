@@ -534,6 +534,7 @@ apps/ui/src/lib/switch-styles.test.ts
 apps/ui/src/lib/switch-styles.ts
 apps/ui/src/lib/tracking-format.test.ts
 apps/ui/src/lib/tracking-format.ts
+apps/ui/src/lib/use-anywhere-view.ts
 apps/ui/src/lib/use-arrange-dashboards.ts
 apps/ui/src/lib/use-dashboard-swipe.ts
 apps/ui/src/lib/use-fit-text.ts

@@ -19,7 +19,7 @@ import {
   type NavItem,
 } from "../../nav";
 import { useMainNav } from "../../useMainNav";
-import type { RolePermissions } from "../../../lib/permissions";
+import { hasPermission, type RolePermissions } from "../../../lib/permissions";
 
 type Props = {
   signedIn: boolean;
@@ -219,7 +219,7 @@ export function MenuContent({
   unfold,
 }: Props) {
   const { pathname } = useLocation();
-  const mainNav = useMainNav();
+  const mainNav = useMainNav(hasPermission(permissions ?? null, "viewSystem", isAdmin));
   const main = filterNav(mainNav, { signedIn, isAdmin, permissions, authLoading });
   const secondary = filterNav(SECONDARY_NAV, { signedIn, isAdmin, permissions, authLoading });
 

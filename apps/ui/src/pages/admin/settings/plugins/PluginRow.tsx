@@ -16,6 +16,14 @@ export const PLUGIN_STATUS: Record<PluginInfo["status"], { label: string; color:
   stopped: { label: "Off", color: "default" },
 };
 
+/** The chip for one extension: what its own report says while it runs, otherwise what the container says. */
+export function pluginStatusChip(p: Pick<PluginInfo, "enabled" | "status" | "statusLevel">): { label: string; color: "success" | "warning" | "error" | "default" | "info" } {
+  if (!p.enabled) return PLUGIN_STATUS.stopped;
+  if (p.status === "running" && p.statusLevel === "error") return { label: "Problem", color: "error" };
+  if (p.status === "running" && p.statusLevel === "warning") return { label: "Warning", color: "warning" };
+  return PLUGIN_STATUS[p.status];
+}
+
 type RowTab = "settings" | "permissions" | "activity";
 
 export type InstallTarget =
@@ -50,7 +58,7 @@ export function InstalledPlugin({
   const page = p.pages?.[0];
   const [tab, setTab] = useState<RowTab | null>(p.missingSettings.length > 0 && !page ? "settings" : null);
   const [grants, setGrants] = useState<PluginGrants>(p.grants);
-  const status = p.enabled ? PLUGIN_STATUS[p.status] : PLUGIN_STATUS.stopped;
+  const status = pluginStatusChip(p);
   const grantsChanged = JSON.stringify(grants) !== JSON.stringify(p.grants);
   const tabButton = (value: RowTab, label: string) => (
     <Button

@@ -83,12 +83,3 @@ export function parseMapContent(body: string): MapContent {
   return { markers: parsed, trail: line, note: shortText(note, 200), look: parseMapLook(look) };
 }
 
-/** "just now", "5 min ago", "3 h ago", "2 days ago". */
-export function timeAgo(at: string, now: number): string {
-  const minutes = Math.floor((now - Date.parse(at)) / 60_000);
-  if (minutes < 1) return "just now";
-  if (minutes < 60) return `${minutes} min ago`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 48) return `${hours} h ago`;
-  return `${Math.floor(hours / 24)} days ago`;
-}
