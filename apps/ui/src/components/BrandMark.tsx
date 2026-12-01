@@ -18,9 +18,20 @@ const N = "M29.1 35.44V28.56L34.9 35.44V28.56";
 const ORBIT = "M1.6 30.8A30.4 9.15 0 1 0 62.4 30.8A30.4 9.15 0 1 0 1.6 30.8Z";
 const SATELLITE = { cx: 58.6, cy: 21.2, r: 4.1, gap: 6.4 };
 
+/** Red to violet in 13 steps (hue 0 to 280): bright for dark backgrounds, deeper for light ones. */
+const rainbow = (s: number, l: number) =>
+  Array.from({ length: 13 }, (_, i) => `hsl(${(280 * i) / 12} ${s}% ${l}%)`);
+const LOGO = {
+  dark: { stops: rainbow(95, 58), middle: "#E4E4E7" },
+  light: { stops: rainbow(90, 42), middle: "#27272A" },
+};
+
 /**
- * The Nexternel logo at the top of the menu, the phone bar and the sign-in page. The ring and core
- * take the Look's main colour, the outer hexagon its quiet text colour, so it suits every Look.
+ * The Nexternel logo at the top of the menu, the phone bar and the sign-in page. Its own fixed colours
+ * (Rey's pick, 01/12/2026), the same in every theme: the ring and the outer hexagon run through the
+ * rainbow from red to violet, left to right; the middle is light. In Light mode the rainbow is deeper
+ * and the middle dark, so it stays clear on white. The same colours are in public/favicon.svg and the
+ * app icons (made by design/logos/make-logos.mjs).
  * With `colour` the whole logo is drawn in that one colour. `anywhere`: Nexternel Anywhere's logo
  * (the same planet with a thin orbit and a satellite).
  */
@@ -28,11 +39,21 @@ export function BrandMark({ size = 28, colour, anywhere = false }: { size?: numb
   const t = useTheme();
   // Two logos on one page need their own mask names (and no ":" in a url(#…) reference).
   const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
-  const main = colour ?? t.palette.primary.main;
-  const quiet = colour ?? t.palette.text.secondary;
+  const own = LOGO[t.palette.mode];
+  // One colour when asked; otherwise the rainbow gradients (ring: along the ring; hexagon: across it).
+  const ring = colour ?? `url(#nx-ring-${id})`;
+  const outer = colour ?? `url(#nx-hex-${id})`;
+  const middle = colour ?? own.middle;
+  const stops = own.stops.map((c, i) => <stop key={i} offset={i / (own.stops.length - 1)} stopColor={c} />);
   return (
     <Box component="svg" viewBox="0 0 64 64" width={size} height={size} aria-hidden sx={{ flexShrink: 0, display: "block" }}>
       <defs>
+        <linearGradient id={`nx-ring-${id}`} gradientUnits="userSpaceOnUse" x1="1" y1="32" x2="63" y2="32">
+          {stops}
+        </linearGradient>
+        <linearGradient id={`nx-hex-${id}`} gradientUnits="userSpaceOnUse" x1="15.6" y1="32" x2="48.4" y2="32">
+          {stops}
+        </linearGradient>
         <mask id={`nx-front-${id}`} maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
           <rect width="64" height="64" fill="#fff" />
           <g transform="rotate(-20 32 32)">
@@ -57,15 +78,15 @@ export function BrandMark({ size = 28, colour, anywhere = false }: { size?: numb
         </mask>
       </defs>
       <g mask={`url(#nx-front-${id})`}>
-        <polygon points={OUTER} fill="none" stroke={quiet} strokeWidth="4.2" strokeLinejoin="round" />
-        <polygon points={CORE} fill={main} />
+        <polygon points={OUTER} fill="none" stroke={outer} strokeWidth="4.2" strokeLinejoin="round" />
+        <polygon points={CORE} fill={middle} />
       </g>
       <g mask={`url(#nx-back-${id})`}>
         <g transform="rotate(-20 32 32)">
-          {anywhere ? <path d={ORBIT} fill="none" stroke={main} strokeWidth="1.6" /> : <path d={RING} fill={main} fillRule="evenodd" />}
+          {anywhere ? <path d={ORBIT} fill="none" stroke={ring} strokeWidth="1.6" /> : <path d={RING} fill={ring} fillRule="evenodd" />}
         </g>
       </g>
-      {anywhere ? <circle cx={SATELLITE.cx} cy={SATELLITE.cy} r={SATELLITE.r} fill={main} /> : null}
+      {anywhere ? <circle cx={SATELLITE.cx} cy={SATELLITE.cy} r={SATELLITE.r} fill={ring} /> : null}
     </Box>
   );
 }

@@ -1,21 +1,24 @@
-/* Nexternel website look (29/11/2026): Tiberius colours, orange main + teal second.
-   Light or dark follows the visitor's device. Every page uses this one file. */
+/* Nexternel website look (01/12/2026, Rey's choice C): plain greys; the only colour is the logo's rainbow
+   (the headline's coloured words and the line under the top bar). Light or dark follows the visitor's device.
+   Every page uses this one file. */
 :root {
   color-scheme: dark;
   --page: #141414; --card: #1d1d1d; --raised: #262626; --line: #363636; --code: #0c0c0c;
   --ink: #eef0f0; --soft: #a3a9aa;
-  --main: #f28c38; --main-text: #f28c38; --on-main: #2a1400;
-  --second: #3fe0d0; --on-second: #06201d;
-  --link: #f6a462; --glow: rgba(242,140,56,.16); --glow2: rgba(63,224,208,.06);
+  --main: #e4e4e7; --on-main: #141414;
+  --second: #a1a1aa; --on-second: #141414;
+  --link: #e4e4e7; --glow: rgba(255,255,255,.04); --glow2: rgba(255,255,255,.02);
+  --rainbow: linear-gradient(90deg, hsl(0 95% 58%), hsl(23.3 95% 58%), hsl(46.7 95% 58%), hsl(70 95% 58%), hsl(93.3 95% 58%), hsl(116.7 95% 58%), hsl(140 95% 58%), hsl(163.3 95% 58%), hsl(186.7 95% 58%), hsl(210 95% 58%), hsl(233.3 95% 58%), hsl(256.7 95% 58%), hsl(280 95% 58%));
 }
 @media (prefers-color-scheme: light) {
   :root {
     color-scheme: light;
     --page: #f6f7f7; --card: #ffffff; --raised: #eef0f0; --line: #dfe3e3; --code: #151818;
     --ink: #151818; --soft: #525a5b;
-    --main: #e0741f; --main-text: #c25a0c; --on-main: #2a1400;
-    --second: #0b8077; --on-second: #ffffff;
-    --link: #a84d08; --glow: rgba(224,116,31,.10); --glow2: rgba(11,128,119,.05);
+    --main: #27272a; --on-main: #ffffff;
+    --second: #52525b; --on-second: #ffffff;
+    --link: #27272a; --glow: rgba(0,0,0,.03); --glow2: rgba(0,0,0,.02);
+    --rainbow: linear-gradient(90deg, hsl(0 90% 42%), hsl(23.3 90% 42%), hsl(46.7 90% 42%), hsl(70 90% 42%), hsl(93.3 90% 42%), hsl(116.7 90% 42%), hsl(140 90% 42%), hsl(163.3 90% 42%), hsl(186.7 90% 42%), hsl(210 90% 42%), hsl(233.3 90% 42%), hsl(256.7 90% 42%), hsl(280 90% 42%));
   }
 }
 * { box-sizing: border-box; }
@@ -27,6 +30,8 @@ body {
 a { color: var(--link); }
 a:focus-visible, button:focus-visible { outline: 2px solid var(--second); outline-offset: 2px; }
 
+.rainbow { background: var(--rainbow); -webkit-background-clip: text; background-clip: text; color: transparent; padding-right: .08em; margin-right: -.08em; }
+.top::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--rainbow); }
 .top { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--page) 92%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
 .top .in, .wrap, .foot .in { max-width: 1040px; margin: 0 auto; padding-inline: 16px; }
 .top .in { padding-block: 10px; display: flex; align-items: center; gap: 16px; }

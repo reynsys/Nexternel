@@ -2,6 +2,10 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.6.11 — 01/12/2026
+
+- **Logo:** new Nexternel logo colours: a rainbow ring and hexagon with a light middle (dark middle in Light). The logo keeps these colours in every theme. New icons for the browser tab and the phone shortcut.
+
 ## V5.6.10 — 01/12/2026
 
 - **Themes:** new ready-made themes: Turquoise, Azure, Violet, Magenta, Rose, Copper, Gold, Olive, Jade and Graphite, all on plain grey backgrounds. Every account starts on Turquoise with this update; pick another on Settings → Appearance. The main colours on the Colours tab are the same ten.
