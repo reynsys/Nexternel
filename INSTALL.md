@@ -20,7 +20,8 @@ Each Pi makes its own passwords at its first start. To update, open Nexternel an
 **Settings → System → Overview → Updates** and press **Update to …** (it takes about 7 minutes on a Pi). If another Nexternel already uses the name on your network, it shows the name
 it got instead, for example `http://nexternel-2.local`.
 
-The rest of this page is for installing on another computer.
+The rest of this page is for installing on a mini PC, laptop or server with Debian, Ubuntu or
+Raspberry Pi OS. Nexternel does not install on Windows, macOS, or other Linux distributions.
 
 ## What you need
 

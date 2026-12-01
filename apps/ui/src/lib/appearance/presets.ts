@@ -22,25 +22,28 @@ export type ThemePreset = {
 };
 
 /*
- * Nexternel (Rey 29/11/2026): Nexternel's own teal, the colour of its icon and website. Orange (the icon's
- * other colour) cannot be a theme colour: it looks like Attention. It is the default for new homes.
- * Themes from the colour wheel (blue, purple, green, teal, orange, red, pink-purple, olive) and one
- * without colour (Mono).
+ * Ready-made themes (Rey 01/12/2026): nine colours spread round the colour wheel, and one without
+ * colour (Graphite). Every theme has the same plain grey backgrounds (tint #7A7A7A): only buttons,
+ * switches, lines and readings take its colours. Turquoise is the default for new homes.
  * Green, amber and red mean OK, Attention and Alarm everywhere, so:
- * - main colours that sit near them (Emerald, Ember, Ruby) are deeper shades, checked to stay apart;
+ * - main colours that sit near them (Rose, Copper, Gold, Olive, Jade) are deeper shades, checked to stay apart;
+ * - there is no bright green theme: bright green means OK;
  * - readings (second colour) come from the cool half of the wheel or pale tones, and each theme has
  *   its own, chosen together so no two themes' readings look alike (appearance.test.ts checks this);
- * - the third colour is a calmer neighbour of the main colour, for small touches.
+ * - the third colour is a calmer neighbour, for small touches.
  */
 export const THEME_PRESETS: ThemePreset[] = [
-  { id: "nexternel", label: "Nexternel", description: "Nexternel's own teal on graphite.", lookId: "standard", primary: "#0EA5A0", harmony: "custom", second: "#BAE6FD", third: "#5FB3AE", tint: "#7A7A7A", gradientId: "none", font: "inter" },
-  { id: "midnight-blue", label: "Midnight Blue", description: "Clean blue on deep night.", lookId: "standard", primary: "#2F7BFF", harmony: "custom", second: "#E879F9", third: "#A38BE1", gradientId: "none", font: "inter" },
-  { id: "aurora", label: "Aurora", description: "Purple for new ideas, behind frosted glass.", lookId: "glass", primary: "#8B5CF6", harmony: "custom", second: "#22D3EE", third: "#C57BC3", gradientId: "glow-aurora", font: "space-grotesk" },
-  { id: "emerald", label: "Emerald", description: "Deep green, friendly letters.", lookId: "standard", primary: "#0F9D6B", harmony: "custom", second: "#60A5FA", third: "#5BADAE", gradientId: "none", font: "nunito" },
-  { id: "ocean-glass", label: "Ocean", description: "Calm teal through glass.", lookId: "glass", primary: "#0891B2", harmony: "custom", second: "#818CF8", third: "#87B1D3", gradientId: "mine-glow", font: "manrope" },
-  { id: "ember", label: "Ember", description: "Deep copper glow.", lookId: "standard", primary: "#B45309", harmony: "custom", second: "#C084FC", third: "#F9A8D4", gradientId: "mine-glow", font: "lexend" },
-  { id: "ruby", label: "Ruby", description: "Rich raspberry red.", lookId: "standard", primary: "#C2185B", harmony: "custom", second: "#DDD6FE", third: "#AC67A5", gradientId: "mine-gradient", font: "poppins" },
-  { id: "fuchsia", label: "Fuchsia", description: "Bold pink-purple through glass.", lookId: "glass", primary: "#C026D3", harmony: "custom", second: "#0EA5E9", third: "#9283EE", gradientId: "mine-glow", font: "exo-2" },
-  { id: "moss", label: "Moss", description: "Deep olive green, calm and natural.", lookId: "standard", primary: "#4D7C0F", harmony: "custom", second: "#CCF5EE", third: "#4D9479", gradientId: "none", font: "roboto" },
-  { id: "mono", label: "Mono", description: "Black, white and grey. No colour, nothing to distract.", lookId: "standard", primary: "#52525B", harmony: "custom", second: "#F4F4F5", third: "#A1A1AA", gradientId: "none", font: "ibm-plex-sans" },
+  { id: "turquoise", label: "Turquoise", description: "Bright turquoise on grey.", lookId: "standard", primary: "#08B5C8", harmony: "custom", second: "#818CF8", third: "#87B1D3", tint: "#7A7A7A", gradientId: "none", font: "inter" },
+  { id: "azure", label: "Azure", description: "Clear sky blue on grey.", lookId: "standard", primary: "#2F7EF2", harmony: "custom", second: "#E879F9", third: "#A38BE1", tint: "#7A7A7A", gradientId: "none", font: "inter" },
+  { id: "violet", label: "Violet", description: "Blue-purple on grey.", lookId: "standard", primary: "#7C5CF5", harmony: "custom", second: "#22D3EE", third: "#C57BC3", tint: "#7A7A7A", gradientId: "none", font: "inter" },
+  { id: "magenta", label: "Magenta", description: "Bold pink-purple on grey.", lookId: "standard", primary: "#D946EF", harmony: "custom", second: "#0EA5E9", third: "#9283EE", tint: "#7A7A7A", gradientId: "none", font: "inter" },
+  { id: "rose", label: "Rose", description: "Raspberry pink on grey.", lookId: "standard", primary: "#E11D74", harmony: "custom", second: "#DDD6FE", third: "#AC67A5", tint: "#7A7A7A", gradientId: "none", font: "inter" },
+  { id: "copper", label: "Copper", description: "Deep red-orange on grey.", lookId: "standard", primary: "#C2410C", harmony: "custom", second: "#C084FC", third: "#F9A8D4", tint: "#7A7A7A", gradientId: "none", font: "inter" },
+  { id: "gold", label: "Gold", description: "Dark gold on grey.", lookId: "standard", primary: "#94800A", harmony: "custom", second: "#BAE6FD", third: "#7FA3B8", tint: "#7A7A7A", gradientId: "none", font: "inter" },
+  { id: "olive", label: "Olive", description: "Deep yellow-green on grey.", lookId: "standard", primary: "#5E7D0A", harmony: "custom", second: "#CCF5EE", third: "#4D9479", tint: "#7A7A7A", gradientId: "none", font: "inter" },
+  { id: "jade", label: "Jade", description: "Deep green on grey.", lookId: "standard", primary: "#0F8A5F", harmony: "custom", second: "#60A5FA", third: "#5BADAE", tint: "#7A7A7A", gradientId: "none", font: "inter" },
+  { id: "graphite", label: "Graphite", description: "Black, white and grey. No colour, nothing to distract.", lookId: "standard", primary: "#52525B", harmony: "custom", second: "#F4F4F5", third: "#A1A1AA", tint: "#7A7A7A", gradientId: "none", font: "inter" },
 ];
+
+/** The theme new homes and new accounts start with (the API's default in auth/theme-prefs.ts matches it). */
+export const DEFAULT_THEME_PRESET_ID = "turquoise";

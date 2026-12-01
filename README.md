@@ -43,8 +43,9 @@ with you.
 
 ## Install
 
-On a 64-bit computer with Ubuntu, Debian or Raspberry Pi OS, on the same network as your devices,
-run:
+Nexternel runs on a machine that stays on, on the same network as your devices: a Raspberry Pi, or a
+mini PC, old laptop or server with Debian, Ubuntu or Raspberry Pi OS. It does not install on Windows,
+macOS, or other Linux distributions. On a mini PC, laptop or server, run:
 
 ```bash
 curl -fsSL https://www.nexternel.com/install.sh | bash

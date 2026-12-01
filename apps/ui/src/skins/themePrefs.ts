@@ -18,7 +18,8 @@ import { resolveLook } from "./looks/registry";
 import { normalizeWallPrefs, type WallPrefs } from "../lib/display-mode";
 import { normalizeRoomNav, type PhoneRoomNav, type RoomNav } from "../lib/room-nav";
 import { HARMONIES, type Harmony } from "../lib/appearance/scale";
-import { THEME_PRESETS } from "../lib/appearance/presets";
+import { DEFAULT_THEME_PRESET_ID, THEME_PRESETS } from "../lib/appearance/presets";
+import { THEME_SET } from "@nexternel/domain";
 
 export function normalizeHarmony(raw: unknown): Harmony {
   return HARMONIES.some((h) => h.id === raw) ? (raw as Harmony) : "split";
@@ -79,6 +80,8 @@ export type ThemePrefs = {
   bell?: BellPrefs;
   /** This account on a wall display (Display mode), set in Users → Edit → Wall display. */
   wall?: WallPrefs;
+  /** The set of ready-made themes these colours belong to (THEME_SET in @nexternel/domain). */
+  themeSet?: number;
 };
 
 export type BellPrefs = { show: "always" | "new" | "never"; position: "menu" | "menu-bottom" | "top" };
@@ -122,49 +125,20 @@ export function normalizeStatusLightPrefs(raw: unknown): StatusLightPrefs {
   };
 }
 
-/** Solid accent swatches — kept as flat colours (MUI primary needs one hex). */
-export const PRIMARY_SWATCHES: { id: string; label: string; color: string }[] = [
-  // Blues
-  { id: "blue", label: "Blue", color: "#1A73E8" },
-  { id: "info", label: "Sky", color: "#49a3f1" },
-  { id: "azure", label: "Azure", color: "#0288D1" },
-  { id: "navy", label: "Navy", color: "#1B3A4B" },
-  { id: "indigo", label: "Indigo", color: "#3F51B5" },
-  // Teals / greens
-  { id: "teal", label: "Teal", color: "#00897B" },
-  { id: "cyan", label: "Cyan", color: "#00ACC1" },
-  { id: "success", label: "Green", color: "#66BB6A" },
-  { id: "forest", label: "Forest", color: "#2E7D32" },
-  { id: "lime", label: "Lime", color: "#9CCC65" },
-  // Warm
-  { id: "warning", label: "Amber", color: "#FFA726" },
-  { id: "orange", label: "Orange", color: "#FB8C00" },
-  { id: "deep-orange", label: "Deep orange", color: "#F4511E" },
-  { id: "coral", label: "Coral", color: "#FF6F61" },
-  { id: "error", label: "Red", color: "#EF5350" },
-  { id: "crimson", label: "Crimson", color: "#C62828" },
-  // Purples / pinks
-  { id: "purple", label: "Purple", color: "#8E24AA" },
-  { id: "violet", label: "Violet", color: "#7E57C2" },
-  { id: "pink", label: "Pink", color: "#EC407A" },
-  { id: "magenta", label: "Magenta", color: "#D81B60" },
-  // Neutrals
-  { id: "dark", label: "Slate", color: "#344767" },
-  { id: "charcoal", label: "Charcoal", color: "#37474F" },
-  { id: "brown", label: "Brown", color: "#8D6E63" },
-  { id: "gold", label: "Gold", color: "#C9A227" },
-];
+/** Main colours offered on Appearance → Colours: the ready-made themes' own (one list of colours). */
+export const PRIMARY_SWATCHES: { id: string; label: string; color: string }[] = THEME_PRESETS.map((p) => ({ id: p.id, label: p.label, color: p.primary }));
 
-/** New homes and new accounts start with Nexternel's own theme. */
-const NEXTERNEL_THEME = THEME_PRESETS.find((p) => p.id === "nexternel")!;
+/** New homes and new accounts start with the default ready-made theme (Turquoise). */
+const DEFAULT_PRESET = THEME_PRESETS.find((p) => p.id === DEFAULT_THEME_PRESET_ID)!;
 
 export const DEFAULT_THEME_PREFS: ThemePrefs = {
   mode: "dark",
-  primary: NEXTERNEL_THEME.primary,
-  harmony: NEXTERNEL_THEME.harmony,
-  second: NEXTERNEL_THEME.second,
-  third: NEXTERNEL_THEME.third,
-  tint: NEXTERNEL_THEME.tint,
+  themeSet: THEME_SET,
+  primary: DEFAULT_PRESET.primary,
+  harmony: DEFAULT_PRESET.harmony,
+  second: DEFAULT_PRESET.second,
+  third: DEFAULT_PRESET.third,
+  tint: DEFAULT_PRESET.tint,
   skinId: "mui-dashboard",
   lookId: "standard",
   motion: true,
@@ -214,8 +188,11 @@ export function normalizeThemePrefs(raw: unknown): ThemePrefs {
     return { ...DEFAULT_THEME_PREFS };
   }
   const parsed = raw as Partial<ThemePrefs>;
+  // Colours from an older set of ready-made themes (an account, this browser or a phone's own) are
+  // replaced by the default theme, with its plain background.
+  const current = parsed.themeSet === THEME_SET;
   const gradientRaw =
-    typeof parsed.gradientId === "string" ? parsed.gradientId.trim() : GRADIENT_NONE_ID;
+    current && typeof parsed.gradientId === "string" ? parsed.gradientId.trim() : GRADIENT_NONE_ID;
   const gradientId =
     !gradientRaw || gradientRaw === GRADIENT_NONE_ID
       ? GRADIENT_NONE_ID
@@ -224,7 +201,7 @@ export function normalizeThemePrefs(raw: unknown): ThemePrefs {
         : GRADIENT_NONE_ID;
 
   const primaryRaw =
-    typeof parsed.primary === "string" ? normalizeAccentHex(parsed.primary) : null;
+    current && typeof parsed.primary === "string" ? normalizeAccentHex(parsed.primary) : null;
 
   const effectId = normalizeEffectId(parsed.effectId);
   const lookId = lookIdFromPrefs({
@@ -239,7 +216,7 @@ export function normalizeThemePrefs(raw: unknown): ThemePrefs {
   return {
     mode: parsed.mode === "light" ? "light" : "dark",
     ...(parsed.autoMode === true ? { autoMode: true } : {}),
-    // No main colour saved: the whole default colour set (main, harmony, second, third, tint) together.
+    // No main colour saved (or an older set): the whole default colour set (main, harmony, second, third, tint) together.
     ...(primaryRaw
       ? {
           primary: primaryRaw,
@@ -275,6 +252,7 @@ export function normalizeThemePrefs(raw: unknown): ThemePrefs {
     statusLight: normalizeStatusLightPrefs(parsed.statusLight),
     bell: normalizeBellPrefs(parsed.bell),
     wall: normalizeWallPrefs(parsed.wall),
+    themeSet: THEME_SET,
   };
 }
 

@@ -25,7 +25,7 @@ import { useSkin } from "../skins/SkinProvider";
 import { choiceSx, insetSx } from "../skins/surfaceStyles";
 import { ChoiceTile } from "../skins/ThemePresetTile";
 import { toAccountThemePrefs } from "../skins/themePrefs";
-import { THEME_PRESETS } from "../lib/appearance/presets";
+import { DEFAULT_THEME_PRESET_ID, THEME_PRESETS } from "../lib/appearance/presets";
 import { ThemePresetTile, prefsWithPreset, presetIsChosen } from "../skins/ThemePresetTile";
 import { ButtonRow } from "../components/ButtonRow";
 import { DevicesWifiFields, type DevicesWifiValue } from "../components/DevicesWifi";
@@ -46,7 +46,6 @@ type Step = "welcome" | "terms" | "account" | "home" | "devices-wifi" | "look" |
 const FRESH: Step[] = ["welcome", "terms", "account", "home", "devices-wifi", "look", "ready"];
 const RESTORE: Step[] = ["welcome", "terms", "pick-backup", "review", "restored"];
 /** The ready-made themes offered in setup: clearly different from each other (the rest are in Appearance). */
-const SETUP_THEMES = ["nexternel", "aurora", "emerald", "ember"];
 /** Where Nexternel for Android is explained and downloaded. */
 const ANDROID_PAGE = "https://www.nexternel.com/#android";
 
@@ -248,8 +247,7 @@ export function SetupPage() {
     !!network?.backupServerIp && !!network.currentServerIp && network.backupServerIp !== network.currentServerIp;
   const restoreOk = job?.status === "completed";
   const addresses = status?.localAddresses ?? [];
-  const setupThemes = SETUP_THEMES.map((id) => THEME_PRESETS.find((p) => p.id === id)).filter((p) => !!p);
-  const nexternelTheme = THEME_PRESETS.find((p) => p.id === "nexternel");
+  const defaultTheme = THEME_PRESETS.find((p) => p.id === DEFAULT_THEME_PRESET_ID);
 
   return (
     <Box sx={{ minHeight: "100dvh", display: "grid", placeItems: "center", py: { xs: 2, sm: 6 }, px: 2 }}>
@@ -422,7 +420,7 @@ export function SetupPage() {
               <>
                 <Typography variant="h5">Theme</Typography>
                 <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(130px, 1fr))", gap: 1 }}>
-                  {setupThemes.map((p) => (
+                  {THEME_PRESETS.map((p) => (
                     <ThemePresetTile key={p.id} preset={p} prefs={themePrefs} mode={themePrefs.mode} selected={presetIsChosen(themePrefs, p)} onPick={() => setThemePrefs(prefsWithPreset(themePrefs, p))} />
                   ))}
                 </Box>
@@ -436,7 +434,7 @@ export function SetupPage() {
                     <Button
                       disabled={busy}
                       onClick={() => {
-                        if (nexternelTheme) setThemePrefs(prefsWithPreset(themePrefs, nexternelTheme));
+                        if (defaultTheme) setThemePrefs(prefsWithPreset(themePrefs, defaultTheme));
                         void onFinish();
                       }}
                     >

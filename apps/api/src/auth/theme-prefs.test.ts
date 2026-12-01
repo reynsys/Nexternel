@@ -65,11 +65,27 @@ test("the colour set and Auto light/dark come back as saved (they were lost on r
   assert.equal(back.tint, "#7A7A7A");
 });
 
-test("new accounts and accounts without a main colour get Nexternel's own theme as a whole", () => {
+test("new accounts and accounts without a main colour get the Turquoise theme as a whole", () => {
   for (const p of [defaultThemePrefs(), themePrefsFromDb({ mode: "light" })]) {
-    assert.equal(p.primary, "#0EA5A0");
+    assert.equal(p.primary, "#08B5C8");
     assert.equal(p.harmony, "custom");
-    assert.equal(p.second, "#BAE6FD");
+    assert.equal(p.second, "#818CF8");
+    assert.equal(p.third, "#87B1D3");
     assert.equal(p.tint, "#7A7A7A");
   }
+});
+
+test("colours from an older set of ready-made themes are replaced by Turquoise once; current ones stay", () => {
+  const old = themePrefsFromDb({ ...base, primary: "#0EA5A0", harmony: "custom", second: "#BAE6FD", third: "#5FB3AE", tint: "#7A7A7A", gradientId: "glow-aurora", lookId: "glass", textSize: 110 });
+  assert.equal(old.primary, "#08B5C8");
+  assert.equal(old.second, "#818CF8");
+  assert.equal(old.gradientId, "none");
+  assert.equal(old.lookId, "glass");
+  assert.equal(old.textSize, 110);
+  assert.equal(old.themeSet, 2);
+  const saved = parseThemePrefsInput({ ...base, primary: "#C2410C", harmony: "custom", second: "#C084FC" });
+  assert.equal(saved?.themeSet, 2);
+  const back = themePrefsFromDb(JSON.parse(JSON.stringify(saved)));
+  assert.equal(back.primary, "#C2410C");
+  assert.equal(back.second, "#C084FC");
 });

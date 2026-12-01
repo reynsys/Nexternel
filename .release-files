@@ -870,6 +870,7 @@ packages/domain/src/status-light.test.ts
 packages/domain/src/status-light.ts
 packages/domain/src/system.ts
 packages/domain/src/terms.ts
+packages/domain/src/theme-set.ts
 packages/domain/src/widget-bindings.test.ts
 packages/domain/src/widget-bindings.ts
 packages/domain/tsconfig.json

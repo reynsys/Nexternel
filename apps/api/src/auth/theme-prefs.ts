@@ -1,4 +1,5 @@
 /** Shared normalize/parse for users.theme_prefs JSON. */
+import { THEME_SET } from "@nexternel/domain";
 
 export type ThemePrefsDto = {
   mode: "light" | "dark";
@@ -36,6 +37,8 @@ export type ThemePrefsDto = {
   bell?: BellPrefs;
   /** This account on a wall display (Display mode): set by an admin in Users → Edit. */
   wall?: WallPrefs;
+  /** The set of ready-made themes these colours belong to (THEME_SET in @nexternel/domain). */
+  themeSet?: number;
 };
 
 /** The notification bell for this person: when it shows and where (Settings → Notifications). */
@@ -94,13 +97,14 @@ function statusLightField(raw: unknown): StatusLightPrefs {
   };
 }
 
-/** New accounts start with Nexternel's own theme (the UI's "Nexternel" ready-made theme, lib/appearance/presets.ts). */
+/** New accounts start with the UI's default ready-made theme, Turquoise (lib/appearance/presets.ts). */
 const DEFAULT: ThemePrefsDto = {
   mode: "dark",
-  primary: "#0EA5A0",
+  themeSet: THEME_SET,
+  primary: "#08B5C8",
   harmony: "custom",
-  second: "#BAE6FD",
-  third: "#5FB3AE",
+  second: "#818CF8",
+  third: "#87B1D3",
   tint: "#7A7A7A",
   skinId: "mui-dashboard",
   lookId: "standard",
@@ -288,6 +292,8 @@ export function parseThemePrefsInput(
     statusLight: statusLightField(o.statusLight),
     bell: bellField(o.bell),
     wall: wallField(o.wall),
+    // Saved from a page of this version: the colours belong to the current set.
+    themeSet: THEME_SET,
   };
 }
 
@@ -296,10 +302,12 @@ export function themePrefsFromDb(raw: unknown): ThemePrefsDto {
     return defaultThemePrefs();
   }
   const o = raw as Record<string, unknown>;
+  // Colours from an older set of ready-made themes are replaced by the default theme (THEME_SET).
+  const current = o.themeSet === THEME_SET;
   return {
     mode: o.mode === "light" ? "light" : "dark",
-    // No main colour saved: the whole default colour set together.
-    ...(typeof o.primary === "string" && HEX.test(o.primary)
+    // No main colour saved (or an older set): the whole default colour set together.
+    ...(current && typeof o.primary === "string" && HEX.test(o.primary)
       ? { primary: o.primary, ...colourFields(o) }
       : { primary: DEFAULT.primary, ...colourFields({ ...DEFAULT, autoMode: o.autoMode }) }),
     skinId:
@@ -311,11 +319,12 @@ export function themePrefsFromDb(raw: unknown): ThemePrefsDto {
     ...lookFontField(o),
     textSize: textSizeField(o),
     roomNav: ["dock", "tabs", "rail"].includes(o.roomNav as string) ? (o.roomNav as string) : "dock",
-    gradientId: normalizeGradientId(o.gradientId),
+    gradientId: current ? normalizeGradientId(o.gradientId) : "none",
     solidContentPanels: Boolean(o.solidContentPanels),
     ...effectFields(o),
     statusLight: statusLightField(o.statusLight),
     bell: bellField(o.bell),
     wall: wallField(o.wall),
+    themeSet: THEME_SET,
   };
 }
