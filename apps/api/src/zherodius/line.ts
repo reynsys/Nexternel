@@ -25,6 +25,8 @@ export type Hello = {
   serial: string;
   name: string;
   version: string;
+  /** Which update file is for it (Zherodius 2.7.6+). */
+  boardId?: string;
   key: string;
   pairing: boolean;
   salt?: string;
@@ -77,6 +79,8 @@ export type DeviceUpdate = {
   lastCheck: number;
   /** A new version is running on trial (it goes back by itself if it does not start properly). */
   trying: boolean;
+  /** Where the last good check found it: zherodius.com, GitHub, test address (Zherodius 2.7.6+). */
+  source?: string;
 };
 
 /** The first Zherodius version that can be updated from Nexternel (Zh.GetUpdate, Zh.Update). */
@@ -372,6 +376,7 @@ export async function pairDevice(o: { address: string; code: string; hub: X25519
 
 export type Line = {
   hello: Hello;
+
   /** Ask the device; gives its result, or throws LineError with the device's own words. */
   call<T>(method: string, params?: Record<string, unknown>, ms?: number): Promise<T>;
   close(): void;

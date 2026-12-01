@@ -90,6 +90,13 @@ export async function ensureDevicesSchema(): Promise<void> {
     ALTER TABLE board_update_log ADD COLUMN IF NOT EXISTS started_by TEXT;
     -- A failed update stays on the Devices page until someone closes it (then this is set).
     ALTER TABLE board_update_log ADD COLUMN IF NOT EXISTS closed_at TIMESTAMPTZ;
+    -- The version the board ran and the one the update aimed for: a failure is past once the board runs
+    -- that version or newer, however it got there (from its own page, a file, Nexternel).
+    ALTER TABLE board_update_log ADD COLUMN IF NOT EXISTS from_version TEXT;
+    ALTER TABLE board_update_log ADD COLUMN IF NOT EXISTS to_version TEXT;
+    -- Records from before: the aimed-for version is the first one in the message ("Could not install Zherodius 2.7.4: …").
+    UPDATE board_update_log SET to_version = substring(message from 'Zherodius ([0-9]+[.][0-9]+[.][0-9]+)')
+     WHERE to_version IS NULL AND outcome = 'failed' AND message ~ 'Zherodius [0-9]+[.][0-9]+[.][0-9]+';
   `);
 }
 

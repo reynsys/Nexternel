@@ -29,13 +29,12 @@ export const zherodius = createZherodiusConnections({
 /** The bell says once per device and version that a newer Zherodius is ready (never installed by itself). */
 async function tellUpdateReady(u: { deviceId: string; deviceName: string; version: string; latest: string; notes: string }): Promise<void> {
   if (!(await markUpdateTold(u.deviceId, u.latest))) return;
-  const notes = u.notes.trim().replace(/[.\s]+$/, "");
   await addNotification({
     source: "system",
     sourceName: "Devices",
     level: "info",
-    title: `${u.deviceName} has a new Zherodius version ready`,
-    body: `Zherodius ${u.latest} (it runs ${u.version})${notes ? `: ${notes}` : ""}. Nothing is installed by itself: to install it, open Devices and press Update boards.`,
+    title: `${u.deviceName}: Zherodius ${u.latest} ready`,
+    body: "To install: Devices → Update boards.",
   });
 }
 

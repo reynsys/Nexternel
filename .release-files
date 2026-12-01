@@ -88,6 +88,7 @@ apps/api/src/devices/board-health-history.test.ts
 apps/api/src/devices/board-health-history.ts
 apps/api/src/devices/board-health.test.ts
 apps/api/src/devices/board-health.ts
+apps/api/src/devices/board-update-past.test.ts
 apps/api/src/devices/board-update-routes.ts
 apps/api/src/devices/board-updates.ts
 apps/api/src/devices/connection-history.test.ts
@@ -294,6 +295,8 @@ apps/api/src/zherodius/pairing-state.ts
 apps/api/src/zherodius/pretend-device.ts
 apps/api/src/zherodius/service.ts
 apps/api/src/zherodius/store.ts
+apps/api/src/zherodius/update-files.test.ts
+apps/api/src/zherodius/update-files.ts
 apps/api/src/zherodius/updates.test.ts
 apps/api/src/zherodius/updates.ts
 apps/api/src/zherodius/vectors/noise-ik-aesgcm-sha256.json

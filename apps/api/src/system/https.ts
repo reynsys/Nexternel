@@ -6,6 +6,7 @@ import { promisify } from "util";
 import { anywhereAddress, OUTSIDE_ENTRANCE_PORT, readAnywhereSettings } from "./anywhere.js";
 import { detectedHostIp, localHostName } from "./host-ip.js";
 import { ENTRANCE_HEADER } from "../auth/login-guard.js";
+import { UPDATE_FILE_PATH } from "../zherodius/update-files.js";
 
 /**
  * Secure connection (https). Caddy (service "caddy") is Nexternel's front door: it encrypts
@@ -205,6 +206,9 @@ export function buildCaddyfile(
   lines.push(
     "http://:80, http://:8080 {",
     ...certHandle,
+    // Zherodius devices take an update Nexternel passes on over plain http (zherodius/update-files.ts):
+    // never forwarded, as a device does not know the secure name's certificate.
+    ...(trusted ? [`\thandle ${UPDATE_FILE_PATH}* {`, "\t\treverse_proxy ui:80", "\t}"] : []),
     ...SECURITY_HEADERS,
     "\thandle {",
     trusted ? `\t\tredir https://${trusted}${portSuffix}{uri} permanent` : "\t\treverse_proxy ui:80",

@@ -12,7 +12,7 @@ import { InfoCard } from "./DeviceBits";
 
 /** The board's kept updates (newest first, `max` shown), each with its details. */
 export function LastBoardUpdates({ deviceId, name, refreshKey, max = 3 }: { deviceId: string; name: string; refreshKey: string; max?: number }) {
-  const [updates, setUpdates] = useState<{ id: string; finishedAt: string; outcome: string; message: string }[]>([]);
+  const [updates, setUpdates] = useState<{ id: string; finishedAt: string; outcome: string; message: string; past?: boolean }[]>([]);
   useEffect(() => {
     api
       .boardUpdateHistory(deviceId)
@@ -27,9 +27,9 @@ export function LastBoardUpdates({ deviceId, name, refreshKey, max = 3 }: { devi
       </Typography>
       {updates.map((u) => (
         <Stack key={u.id} direction="row" spacing={1} alignItems="center">
-          <StepIcon step={u.outcome === "failed" ? "failed" : "done"} />
+          <StepIcon step={u.outcome === "failed" ? "failed" : "done"} past={u.past} />
           <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography variant="body2" color={u.outcome === "failed" ? "error" : "text.secondary"} noWrap title={u.message}>
+            <Typography variant="body2" color={u.past ? "text.disabled" : u.outcome === "failed" ? "error" : "text.secondary"} noWrap title={u.message}>
               {new Date(u.finishedAt).toLocaleString()} — {u.message}
             </Typography>
           </Box>

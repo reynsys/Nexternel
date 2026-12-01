@@ -2,6 +2,12 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.6.12 — 01/12/2026
+
+- **Zherodius updates:** when a Zherodius device (2.7.6 or newer) cannot download an update itself, Nexternel downloads it, checks it is genuine and passes it to the device over Nexternel's network. Nothing to do: Devices → Update boards as usual.
+- **Update failures:** a failed board update no longer stays on the Devices page once the board runs that version or newer; its history shows it in grey.
+- **Notifications:** shorter message when a new Zherodius version is ready.
+
 ## V5.6.11 — 01/12/2026
 
 - **Logo:** new Nexternel logo colours: a rainbow ring and hexagon with a light middle (dark middle in Light). The logo keeps these colours in every theme. New icons for the browser tab and the phone shortcut.

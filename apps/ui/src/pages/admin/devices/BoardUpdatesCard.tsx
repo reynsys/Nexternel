@@ -18,9 +18,10 @@ function names(list: { name: string }[]): string {
   return n.length > 1 ? `${n.slice(0, -1).join(", ")} and ${n[n.length - 1]}` : (n[0] ?? "");
 }
 
-export function StepIcon({ step }: { step: BoardUpdateStep }) {
+/** `past`: a failure that no longer matters (the board runs that version or newer now): grey. */
+export function StepIcon({ step, past = false }: { step: BoardUpdateStep; past?: boolean }) {
   if (step === "done") return <CheckCircleRoundedIcon color="success" sx={{ fontSize: ICON_SIZE.title }} />;
-  if (step === "failed") return <ErrorRoundedIcon color="error" sx={{ fontSize: ICON_SIZE.title }} />;
+  if (step === "failed") return <ErrorRoundedIcon color={past ? "disabled" : "error"} sx={{ fontSize: ICON_SIZE.title }} />;
   if (step === "waiting") return <ScheduleRoundedIcon color="disabled" sx={{ fontSize: ICON_SIZE.title }} />;
   return <CircularProgress size={ICON_SIZE.title} />;
 }

@@ -29,6 +29,8 @@ test("plain http is the normal address; the home certificate is offered but neve
 test("with a trusted name, plain http forwards to it", () => {
   const c = buildCaddyfile({ ...base, domain: "smith.example.net" }, "192.0.2.10", true);
   assert.match(c, /redir https:\/\/smith\.example\.net\{uri\} permanent/);
+  // except the updates Nexternel passes on to Zherodius devices: they take them over plain http
+  assert.match(c, /http:\/\/:80, http:\/\/:8080 \{[\s\S]*\thandle \/api\/v1\/zherodius\/update-file\/\* \{\n\t\treverse_proxy ui:80\n\t\}[\s\S]*redir https/);
 });
 
 test("secure off: plain http only, still offering the certificate", () => {

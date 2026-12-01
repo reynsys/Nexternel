@@ -127,3 +127,118 @@ test("the Devices list: an update waiting, up to date, or too old to update from
   assert.equal(zherodiusBoardStatus({ ...base, version: "1.11.9", update: null }).updateState, "own-page");
   assert.equal(compareVersions("1.11.10", "1.11.9"), 1);
 });
+
+/* ---------- Nexternel as safety net (Zherodius 2.7.6+) ---------- */
+
+/** A Nexternel download that always works and gives a file it takes for genuine. */
+function fakeFiles(version: string, checkSays: string | null = null) {
+  const used: string[] = [];
+  return {
+    used,
+    files: {
+      readLatest: async (boardId: string) => {
+        used.push(`latest ${boardId}`);
+        return { version, urls: ["https://zherodius.com/updates/f.bin"], notes: "" };
+      },
+      download: async (urls: string[]) => {
+        used.push(`download ${urls[0]}`);
+        return Buffer.alloc(70_000);
+      },
+      check: () => checkSays,
+    },
+  };
+}
+
+async function setupNet(version: string, available: string, files: ReturnType<typeof fakeFiles>["files"]) {
+  const s = await setup(version, available);
+  const update = createZherodiusUpdater({ conn: s.conns, files, port: 8080, pollMs: 10, checkMs: 2000, installMs: 2000, backMs: 2000, keptMs: 2000 });
+  const item: UpdateItem = { deviceId: s.pairing.deviceId, name: "Garden Relays", kind: "zherodius", step: "waiting", message: "", startedAt: null, finishedAt: null, logId: null };
+  const log: string[] = [];
+  return { ...s, log, go: () => update(item, { step: (st, m) => s.steps.push({ step: st, message: m }), log }) };
+}
+
+test("the device cannot download the update: Nexternel downloads it and passes it on", async () => {
+  device.boardId = "wroom32-ch340";
+  const f = fakeFiles("2.7.7");
+  const { conns, pairing, go, log } = await setupNet("2.7.6", "2.7.7", f.files);
+  device.downloadFails = "Could not download the update. Try again.";
+  try {
+    const result = await go();
+    assert.deepEqual(result, { step: "done", message: "Updated to Zherodius 2.7.7 (downloaded through Nexternel)." });
+    assert.equal(conns.hello(pairing.deviceId)?.version, "2.7.7");
+    assert.deepEqual(f.used, ["latest wroom32-ch340", "download https://zherodius.com/updates/f.bin"]);
+    const p = device.passedOn.at(-1)!;
+    assert.equal(p.port, 8080);
+    assert.equal(p.version, "2.7.7");
+    assert.match(p.path, /^\/api\/v1\/zherodius\/update-file\/[0-9a-f]{32}\.bin$/);
+    assert.ok(log.some((l) => /could not download it itself \(Could not download the update\. Try again\)/.test(l)));
+  } finally {
+    device.downloadFails = "";
+    device.boardId = "";
+    conns.stop();
+  }
+});
+
+test("the device cannot reach its update servers: Nexternel looks and passes the update on", async () => {
+  device.boardId = "wroom32-ch340";
+  const f = fakeFiles("2.7.7");
+  const { conns, go } = await setupNet("2.7.6", "2.7.7", f.files);
+  device.checkFails = "Could not reach the update servers (zherodius.com, GitHub).";
+  try {
+    assert.deepEqual(await go(), { step: "done", message: "Updated to Zherodius 2.7.7 (downloaded through Nexternel)." });
+  } finally {
+    device.checkFails = "";
+    device.boardId = "";
+    conns.stop();
+  }
+});
+
+test("a file the device refused is not passed on again", async () => {
+  device.boardId = "wroom32-ch340";
+  const f = fakeFiles("2.7.7");
+  const { conns, go } = await setupNet("2.7.6", "2.7.7", f.files);
+  device.downloadFails = "This update is not signed by Zherodius, so it was not installed.";
+  try {
+    const result = await go();
+    assert.equal(result.step, "failed");
+    assert.match(result.message, /not signed by Zherodius/);
+    assert.deepEqual(f.used, []);
+  } finally {
+    device.downloadFails = "";
+    device.boardId = "";
+    conns.stop();
+  }
+});
+
+test("a file Nexternel does not take for genuine is never passed on", async () => {
+  device.boardId = "wroom32-ch340";
+  const f = fakeFiles("2.7.7", "This update is not signed by Zherodius.");
+  const { conns, go } = await setupNet("2.7.6", "2.7.7", f.files);
+  device.downloadFails = "The download stopped. Try again.";
+  const before = device.passedOn.length;
+  try {
+    const result = await go();
+    assert.equal(result.step, "failed");
+    assert.equal(result.message, "Nexternel downloaded Zherodius 2.7.7, but it was not taken: This update is not signed by Zherodius. Garden Relays still runs 2.7.6.");
+    assert.equal(device.passedOn.length, before);
+  } finally {
+    device.downloadFails = "";
+    device.boardId = "";
+    conns.stop();
+  }
+});
+
+test("a device before 2.7.6 cannot take an update from Nexternel: the failure is told as before", async () => {
+  device.boardId = "";
+  const f = fakeFiles("2.7.6");
+  const { conns, go } = await setupNet("2.7.5", "2.7.6", f.files);
+  device.downloadFails = "Could not download the update. Try again.";
+  try {
+    const result = await go();
+    assert.equal(result.message, "Could not install Zherodius 2.7.6: Could not download the update. Try again.. Garden Relays still runs 2.7.5.");
+    assert.deepEqual(f.used, []);
+  } finally {
+    device.downloadFails = "";
+    conns.stop();
+  }
+});

@@ -41,6 +41,13 @@ export class PretendDevice {
   availableNotes = "";
   /** The new version does not start properly: after the restart the device is back on the old one. */
   newVersionFails = false;
+  /** Which update file is for it (said in its hello, Zherodius 2.7.6+); "" = not said, like older versions. */
+  boardId = "";
+  /** Its own check or download fails with these words ("" = works). */
+  checkFails = "";
+  downloadFails = "";
+  /** Updates Nexternel passed on to it: the port, path and version it was told. */
+  readonly passedOn: { port: number; path: string; version: string }[] = [];
   update = { latest: "", notes: "", state: "idle", progress: 0, message: "", trying: false };
   /** Its own line port (Zherodius 1.13.1+); false: only the WebSocket, like older versions. */
   ownLinePort = true;
@@ -139,14 +146,25 @@ export class PretendDevice {
     }, afterMs).unref?.();
   }
 
-  private updateAnswer(what?: string): object {
+  private updateAnswer(what?: string, from?: { port?: number; path?: string; version?: string }): object {
     if (what === "check") {
       this.update.state = "checking";
       setTimeout(() => {
-        this.update = { ...this.update, state: "idle", latest: this.available, notes: this.availableNotes };
+        this.update = this.checkFails
+          ? { ...this.update, state: "failed", message: this.checkFails }
+          : { ...this.update, state: "idle", latest: this.available, notes: this.availableNotes, message: "" };
         this.notify();
       }, 20).unref?.();
     } else if (what === "install") {
+      const passed = typeof from?.path === "string";
+      if (passed) {
+        this.passedOn.push({ port: from!.port!, path: from!.path!, version: from!.version! });
+        this.update.latest = from!.version!;
+      } else if (this.downloadFails) {
+        this.update.state = "installing";
+        setTimeout(() => (this.update = { ...this.update, state: "failed", message: this.downloadFails }), 20).unref?.();
+        return { result: { version: this.version, auto: true, lastCheck: 1, ...this.update } };
+      }
       if (!this.update.latest) return { error: { code: 400, message: "Check for an update first." } };
       const target = this.update.latest;
       this.update.state = "installing";
@@ -178,7 +196,7 @@ export class PretendDevice {
     this.conns.add(conn);
     const salt = crypto.randomBytes(16);
     ws.send(JSON.stringify({
-      hello: { zherodius: 2, serial: this.serial, name: this.name, version: this.version, key: hex(this.key.pub), pairing: this.pairingCode !== null, ...(this.pairingCode ? { salt: hex(salt) } : {}) },
+      hello: { zherodius: 2, serial: this.serial, name: this.name, version: this.version, ...(this.boardId ? { boardId: this.boardId } : {}), key: hex(this.key.pub), pairing: this.pairingCode !== null, ...(this.pairingCode ? { salt: hex(salt) } : {}) },
     }));
     let verifier: ReturnType<typeof spakeVerifier> | null = null;
     let pairingHub: { key: string; name: string } | null = null;
@@ -270,7 +288,10 @@ export class PretendDevice {
     }
     if (ask.method === "Zh.Unpair" && this.knowsUnpair) return reply({ result: {} });
     if (ask.method === "Zh.GetUpdate" && this.knowsUpdates) return reply(this.updateAnswer());
-    if (ask.method === "Zh.Update" && this.knowsUpdates) return reply(this.updateAnswer((ask.params as { do?: string } | undefined)?.do));
+    if (ask.method === "Zh.Update" && this.knowsUpdates) {
+      const pa = ask.params as { do?: string; port?: number; path?: string; version?: string } | undefined;
+      return reply(this.updateAnswer(pa?.do, pa));
+    }
     reply({ error: { code: 400, message: "Unknown method." } });
   }
 

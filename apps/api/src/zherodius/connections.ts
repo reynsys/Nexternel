@@ -467,6 +467,16 @@ export function createZherodiusConnections(deps: ConnectionsDeps) {
       }
       return u;
     },
+    /**
+     * Nexternel downloaded the update itself (the device could not): the device takes it over plain http from the
+     * Nexternel on its line, at `port` + `path`, and checks it as any other file (Zherodius 2.7.6+).
+     */
+    async passUpdate(deviceId: string, file: { port: number; path: string; version: string }): Promise<DeviceUpdate> {
+      const e = entries.get(deviceId);
+      const line = e?.line;
+      if (!e || !line) throw new LineError(`${e?.p.deviceName ?? "The device"} is not connected to Nexternel right now.`);
+      return line.call<DeviceUpdate>("Zh.Update", { do: "install", ...file });
+    },
     /** Wi-Fi signal (dBm) and when the device last started, from its latest status on an open line. */
     health(deviceId: string): { wifiDbm: number | null; wifiAt: string | null; restartedAt: string | null } | null {
       const e = entries.get(deviceId);

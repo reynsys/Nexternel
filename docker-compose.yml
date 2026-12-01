@@ -121,6 +121,8 @@ services:
       ADDON_PUBLIC_KEY: ${ADDON_PUBLIC_KEY:-}
       UPDATE_FEED_URL: ${UPDATE_FEED_URL:-}
       HTTPS_PORT: ${HTTPS_PORT:-443}
+      # Zherodius devices take an update Nexternel passes on from this port (plain http)
+      UI_PORT: ${UI_PORT:-8080}
       LOCAL_NAME: ${LOCAL_NAME:-nexternel}
       ALLOW_DOCKER_RESTART: "true"
     volumes:

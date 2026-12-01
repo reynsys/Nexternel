@@ -83,8 +83,26 @@ export type UpdateRun = {
  */
 export type BoardUpdater = (
   item: UpdateItem,
-  ctx: { step(step: UpdateStep, message: string): void; log: string[] }
+  ctx: {
+    step(step: UpdateStep, message: string): void;
+    log: string[];
+    /** The version the board runs and the one this update aims for, once known (kept with the record). */
+    aim?(from: string, to: string): void;
+  }
 ) => Promise<{ step: "done" | "failed"; message: string }>;
+
+/** 2.7.10 > 2.7.9; 2026.9.1 > 2025.12.3. */
+export function versionAtLeast(have: string, want: string): boolean {
+  const a = have.split(".").map((n) => parseInt(n, 10) || 0);
+  const b = want.split(".").map((n) => parseInt(n, 10) || 0);
+  for (let i = 0; i < Math.max(a.length, b.length); i++) if ((a[i] ?? 0) !== (b[i] ?? 0)) return (a[i] ?? 0) > (b[i] ?? 0);
+  return true;
+}
+
+/** A failed update is past once the board runs the version it aimed for, or newer. */
+export function failurePast(u: { outcome: string; toVersion: string | null }, runs: string | null | undefined): boolean {
+  return u.outcome === "failed" && Boolean(u.toVersion && runs) && versionAtLeast(runs!, u.toVersion!);
+}
 
 const updaters = new Map<BoardKind, BoardUpdater>();
 const listers = new Map<BoardKind, () => Promise<BoardStatus[]>>();
@@ -114,10 +132,10 @@ function set(item: UpdateItem, step: UpdateStep, message: string) {
   publishChange("devices");
 }
 
-async function keepLog(item: UpdateItem, log: string[]): Promise<void> {
+async function keepLog(item: UpdateItem, log: string[], aimed: { from: string | null; to: string | null }): Promise<void> {
   const r = await getPool().query<{ id: string }>(
-    `INSERT INTO board_update_log (device_id, started_at, outcome, message, log, started_by) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
-    [item.deviceId, item.startedAt, item.step, item.message, log.join("\n\n"), run.startedBy]
+    `INSERT INTO board_update_log (device_id, started_at, outcome, message, log, started_by, from_version, to_version) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
+    [item.deviceId, item.startedAt, item.step, item.message, log.join("\n\n"), run.startedBy, aimed.from, aimed.to]
   );
   item.logId = r.rows[0]?.id ?? null;
   await getPool().query(
@@ -130,18 +148,19 @@ async function keepLog(item: UpdateItem, log: string[]): Promise<void> {
 async function updateOne(item: UpdateItem): Promise<void> {
   item.startedAt = new Date().toISOString();
   const log: string[] = [];
+  const aimed: { from: string | null; to: string | null } = { from: null, to: null };
   const updater = updaters.get(item.kind);
   let result: { step: "done" | "failed"; message: string };
   try {
     result = updater
-      ? await updater(item, { step: (s, m) => set(item, s, m), log })
+      ? await updater(item, { step: (s, m) => set(item, s, m), log, aim: (from, to) => Object.assign(aimed, { from, to }) })
       : { step: "failed", message: "Nexternel can't update this kind of board." };
   } catch (err) {
     result = { step: "failed", message: err instanceof Error ? err.message : "The update failed." };
   }
   set(item, result.step, result.message);
   log.unshift(`${result.step === "failed" ? "FAILED" : "RESULT"}: ${result.message}`);
-  await keepLog(item, log).catch(() => undefined);
+  await keepLog(item, log, aimed).catch(() => undefined);
 }
 
 /** One kept update record (what happened, the outcome). */
@@ -154,28 +173,40 @@ export async function updateLog(id: string): Promise<{ id: string; deviceId: str
   return r.rows[0] ?? null;
 }
 
-/** A board's kept updates, newest first (without the long record). */
-export async function boardUpdateHistory(deviceId: string): Promise<{ id: string; startedAt: string; finishedAt: string; outcome: string; message: string }[]> {
+/**
+ * A board's kept updates, newest first (without the long record). `past`: a failure that no longer matters, as the
+ * board now runs (`runs`) the version it aimed for or newer.
+ */
+export async function boardUpdateHistory(
+  deviceId: string,
+  runs: string | null
+): Promise<{ id: string; startedAt: string; finishedAt: string; outcome: string; message: string; fromVersion: string | null; toVersion: string | null; past: boolean }[]> {
   const r = await getPool().query(
-    `SELECT id, started_at AS "startedAt", finished_at AS "finishedAt", outcome, message FROM board_update_log WHERE device_id = $1 ORDER BY finished_at DESC`,
+    `SELECT id, started_at AS "startedAt", finished_at AS "finishedAt", outcome, message, from_version AS "fromVersion", to_version AS "toVersion"
+       FROM board_update_log WHERE device_id = $1 ORDER BY finished_at DESC`,
     [deviceId]
   );
-  return r.rows;
+  return r.rows.map((u) => ({ ...u, past: failurePast(u, runs) }));
 }
 
 /**
- * Failed updates nobody has closed yet: each board's newest kept update when it failed (a later
- * update of the same board that worked ends it), so the Devices page keeps showing them.
+ * Failed updates nobody has closed yet: each board's newest kept update when it failed, so the Devices page keeps
+ * showing them. A later update that worked ends it, and so does the board running the aimed-for version or newer
+ * (`runs`: each board's version now), however it got there.
  */
-export async function openFailures(): Promise<{ logId: string; deviceId: string; name: string; finishedAt: string; message: string }[]> {
+export async function openFailures(
+  runs: Map<string, string | null> = new Map()
+): Promise<{ logId: string; deviceId: string; name: string; finishedAt: string; message: string }[]> {
   const r = await getPool().query(
-    `SELECT u.id::text AS "logId", u.device_id AS "deviceId", d.name, u.finished_at AS "finishedAt", u.message
+    `SELECT u.id::text AS "logId", u.device_id AS "deviceId", d.name, u.finished_at AS "finishedAt", u.message, u.to_version AS "toVersion"
        FROM (SELECT DISTINCT ON (device_id) * FROM board_update_log ORDER BY device_id, finished_at DESC) u
        JOIN devices d ON d.id = u.device_id
       WHERE u.outcome = 'failed' AND u.closed_at IS NULL
       ORDER BY d.name`
   );
-  return r.rows;
+  return r.rows
+    .filter((u) => !failurePast({ outcome: "failed", toVersion: u.toVersion }, runs.get(u.deviceId)))
+    .map(({ toVersion: _, ...u }) => u);
 }
 
 /** Close a failed update on the Devices page (for everyone). The record itself is kept. */

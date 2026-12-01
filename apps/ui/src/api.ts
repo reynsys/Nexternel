@@ -1385,7 +1385,7 @@ export const api = {
   boardUpdates: () => apiFetch<{ run: BoardUpdateRun }>("/api/v1/boards/updates"),
   boardUpdateLog: (id: string) => apiFetch<{ entry: BoardUpdateLog }>(`/api/v1/boards/updates/log/${encodeURIComponent(id)}`),
   boardUpdateHistory: (deviceId: string) =>
-    apiFetch<{ updates: Omit<BoardUpdateLog, "deviceId" | "log">[] }>(`/api/v1/boards/${encodeURIComponent(deviceId)}/updates`),
+    apiFetch<{ updates: (Omit<BoardUpdateLog, "deviceId" | "log"> & { past?: boolean })[] }>(`/api/v1/boards/${encodeURIComponent(deviceId)}/updates`),
   /** Link a board to its ESPHome settings file (only a file with the board's own message address). */
   linkBoardFile: (deviceId: string, file: string) =>
     apiFetch<{ ok: true }>("/api/v1/esphome/link", { method: "POST", body: JSON.stringify({ deviceId, file }) }),

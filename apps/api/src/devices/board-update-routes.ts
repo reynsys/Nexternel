@@ -11,7 +11,9 @@ export const boardUpdateRoutes: FastifyPluginAsync = async (app) => {
   /** Every board (ESPHome and Zherodius): does it need an update, can it be reached; and the update in progress. */
   app.get("/api/v1/boards", async (request, reply) => {
     if (!requirePermission(request, reply, "viewDevices")) return;
-    return { boards: await listBoardStatus(), run: updateRun(), preparing: prepareRun(), failed: await openFailures() };
+    const boards = await listBoardStatus();
+    const runs = new Map(boards.map((b) => [b.deviceId, b.deployedVersion]));
+    return { boards, run: updateRun(), preparing: prepareRun(), failed: await openFailures(runs) };
   });
 
   app.get("/api/v1/boards/updates", async (request, reply) => {
@@ -38,7 +40,8 @@ export const boardUpdateRoutes: FastifyPluginAsync = async (app) => {
   app.get<{ Params: { deviceId: string } }>("/api/v1/boards/:deviceId/updates", async (request, reply) => {
     if (!requirePermission(request, reply, "viewDevices")) return;
     if (!/^[0-9a-f-]{36}$/i.test(request.params.deviceId)) return { updates: [] };
-    return { updates: await boardUpdateHistory(request.params.deviceId) };
+    const runs = (await listBoardStatus()).find((b) => b.deviceId === request.params.deviceId)?.deployedVersion ?? null;
+    return { updates: await boardUpdateHistory(request.params.deviceId, runs) };
   });
 
   /** Update these boards over Wi-Fi, one after another, in the background. */
