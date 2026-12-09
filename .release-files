@@ -310,6 +310,7 @@ apps/local-name/responder.mjs
 apps/plugin-host/Dockerfile
 apps/plugin-host/host.mjs
 apps/plugin-host/runner.mjs
+apps/ui/camera-proxy.inc
 apps/ui/Dockerfile
 apps/ui/.dockerignore
 apps/ui/echarts-lab.html
@@ -426,6 +427,7 @@ apps/ui/src/lib/backup-file.ts
 apps/ui/src/lib/board-updates.ts
 apps/ui/src/lib/button-rows-guard.test.ts
 apps/ui/src/lib/button-words-guard.test.ts
+apps/ui/src/lib/camera-player.ts
 apps/ui/src/lib/capability-icons.ts
 apps/ui/src/lib/capability-kind-labels.ts
 apps/ui/src/lib/capability-labels.ts

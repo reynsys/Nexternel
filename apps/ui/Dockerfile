@@ -19,6 +19,7 @@ RUN npm install --no-audit --no-fund && npm run build
 
 FROM nginx:1.27.5-alpine AS runner
 COPY apps/ui/nginx.conf /etc/nginx/conf.d/default.conf
+COPY apps/ui/camera-proxy.inc /etc/nginx/conf.d/camera-proxy.inc
 COPY --from=builder /app/apps/ui/dist /usr/share/nginx/html
 EXPOSE 80
 CMD ["nginx", "-g", "daemon off;"]

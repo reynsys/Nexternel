@@ -15,7 +15,7 @@ import { ensureOctopusSchema } from "./octopus/ensure-schema.js";
 import { ensureBackupScheduleSchema, startBackupScheduler } from "./backup/scheduled.js";
 import { clearNonMqttAddresses, ensureDevicesSchema, repairAutoSensorNames } from "./devices/ensure-schema.js";
 import { ensureEsphomeBuilderSchema } from "./devices/ensure-esphome-builder-schema.js";
-import { syncAllCamerasToGo2rtc } from "./cameras/service.js";
+import { keepCamerasConnected, syncAllCamerasToGo2rtc } from "./cameras/service.js";
 import { ensureUsersRoleSchema } from "./auth/ensure-users-role.js";
 import { ensureUsersThemeSchema } from "./auth/ensure-users-theme.js";
 import { ensureUsersAvatarSchema } from "./auth/ensure-users-avatar.js";
@@ -379,6 +379,8 @@ try {
   } catch (err) {
     app.log.warn({ err }, "go2rtc camera sync skipped (is go2rtc up?)");
   }
+  // Cameras stay connected all the time (Rey 09/12/2026), so a camera panel shows at once.
+  setInterval(() => void keepCamerasConnected().catch(() => undefined), 60_000).unref();
   // The message service's notices of dropped connections (once: a line in mosquitto.conf).
   await ensureBrokerLogTopic().catch((err) => app.log.warn({ err }, "Could not turn on the message service notices"));
   // The latest readings from before the restart, put back before the message service replays.

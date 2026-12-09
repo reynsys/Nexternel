@@ -90,7 +90,7 @@ export async function go2rtcPutStream(
   const src = withRtspTransportTcp(rtspUrl);
   const url = `${go2rtcBase()}/api/streams?name=${encodeURIComponent(streamId)}&src=${encodeURIComponent(src)}`;
   const res = await fetch(url, { method: "PUT" });
-  if (res.ok) return;
+  if (res.ok) return keepConnectedIfAnswering(streamId);
 
   const body = await res.text().catch(() => "");
 
@@ -99,13 +99,13 @@ export async function go2rtcPutStream(
     try {
       await go2rtcPatchConfigStream(streamId, src);
       const retry = await fetch(url, { method: "PUT" });
-      if (retry.ok || (await streamExists(streamId))) return;
+      if (retry.ok || (await streamExists(streamId))) return keepConnectedIfAnswering(streamId);
     } catch {
-      if (await streamExists(streamId)) return;
+      if (await streamExists(streamId)) return keepConnectedIfAnswering(streamId);
     }
   }
 
-  if (await streamExists(streamId)) return;
+  if (await streamExists(streamId)) return keepConnectedIfAnswering(streamId);
 
   throw new Error(
     `go2rtc put stream failed (${res.status}): ${body || res.statusText}`
@@ -113,7 +113,7 @@ export async function go2rtcPutStream(
 }
 
 export async function go2rtcDeleteStream(streamId: string): Promise<void> {
-  stopKeepalive(streamId);
+  await go2rtcStopKeepingConnected(streamId);
   const url = `${go2rtcBase()}/api/streams?src=${encodeURIComponent(streamId)}`;
   const res = await fetch(url, { method: "DELETE" });
   if (!res.ok && res.status !== 404) {
@@ -129,148 +129,62 @@ export async function go2rtcDeleteStream(streamId: string): Promise<void> {
 
 export function playUrlsForStream(streamId: string): {
   streamId: string;
+  wsUrl: string;
+  frameUrl: string;
   hlsUrl: string;
-  mseUrl: string;
 } {
   const explicit = config.go2rtcPublicUrl();
   const base = explicit || "/go2rtc";
   const q = `src=${encodeURIComponent(streamId)}`;
   return {
     streamId,
-    // fMP4 HLS is more reliable than TS for H.264 from NVRs
+    // Live video in small pieces over one connection (go2rtc's MSE): starts at the next full picture.
+    // The browser turns this address into ws:// or wss://.
+    wsUrl: `${base}/api/ws?${q}`,
+    // A still picture to show at once; go2rtc keeps it up to a minute, so it is often ready.
+    frameUrl: `${base}/api/frame.jpeg?${q}&cache=60s`,
+    // Only for browsers without MSE (older iPhones): fMP4 HLS.
     hlsUrl: `${base}/api/stream.m3u8?${q}&mp4`,
-    mseUrl: `${base}/api/stream.mp4?${q}`,
   };
 }
 
-/** Serialize warmups / play opens so two dashboard tiles don't hit the NVR at once. */
-let warmupTail: Promise<void> = Promise.resolve();
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((r) => setTimeout(r, ms));
-}
-
-type Keepalive = {
-  abort: AbortController;
-  idleTimer: ReturnType<typeof setTimeout>;
-};
-
-/** Hold an open MSE consumer so go2rtc keeps the RTSP producer alive for the browser. */
-const keepalives = new Map<string, Keepalive>();
-
-const KEEPALIVE_IDLE_MS = 90_000;
-
-function stopKeepalive(streamId: string): void {
-  const existing = keepalives.get(streamId);
-  if (!existing) return;
-  clearTimeout(existing.idleTimer);
-  existing.abort.abort();
-  keepalives.delete(streamId);
-}
-
-function bumpKeepaliveIdle(streamId: string): void {
-  const existing = keepalives.get(streamId);
-  if (!existing) return;
-  clearTimeout(existing.idleTimer);
-  existing.idleTimer = setTimeout(() => {
-    stopKeepalive(streamId);
-  }, KEEPALIVE_IDLE_MS);
-}
-
 /**
- * Open (or refresh) a long-lived `/api/stream.mp4` consumer so the NVR RTSP
- * session stays up while dashboard tiles attach. Without this, warmup exits
- * immediately and every browser tile cold-starts RTSP at once → blank tiles.
+ * Keep a camera connected all the time (go2rtc's own "preload", saved in go2rtc.yaml so it
+ * survives a go2rtc restart): the first picture of a dashboard then never waits for the camera.
+ * Must follow every PUT of the stream, because a PUT makes a new stream and drops the old one's
+ * preload. Video only, like the stream itself (#media=video).
  */
-function ensureKeepalive(streamId: string): void {
-  const existing = keepalives.get(streamId);
-  if (existing) {
-    bumpKeepaliveIdle(streamId);
-    return;
+export async function go2rtcKeepConnected(streamId: string): Promise<void> {
+  const url = `${go2rtcBase()}/api/preload?src=${encodeURIComponent(streamId)}&video`;
+  const res = await fetch(url, { method: "PUT" });
+  if (!res.ok) {
+    const body = await res.text().catch(() => "");
+    throw new Error(`go2rtc keep connected failed (${res.status}): ${body || res.statusText}`);
   }
-
-  const abort = new AbortController();
-  const idleTimer = setTimeout(() => {
-    stopKeepalive(streamId);
-  }, KEEPALIVE_IDLE_MS);
-  keepalives.set(streamId, { abort, idleTimer });
-
-  const url = `${go2rtcBase()}/api/stream.mp4?src=${encodeURIComponent(streamId)}`;
-
-  void (async () => {
-    while (!abort.signal.aborted) {
-      try {
-        const res = await fetch(url, { signal: abort.signal });
-        if (!res.ok || !res.body) {
-          await sleep(1500);
-          continue;
-        }
-        const reader = res.body.getReader();
-        // Drain slowly — we only need the consumer to stay connected.
-        for (;;) {
-          const { done } = await reader.read();
-          if (done || abort.signal.aborted) break;
-        }
-      } catch {
-        if (abort.signal.aborted) break;
-        await sleep(2000);
-      }
-    }
-  })();
 }
 
 /**
- * Ask go2rtc (from the API container) to open the RTSP producer before the
- * browser connects. Queued so multi-camera dashboards start one-at-a-time.
- * Leaves a keepalive consumer so the producer does not die before the tile plays.
+ * After a PUT: a camera that does not answer now cannot be kept yet (go2rtc refuses); that must
+ * not stop the camera being added or saved. keepCamerasConnected() tries again every minute.
  */
-export function go2rtcWarmupStream(streamId: string): Promise<boolean> {
-  const run = async (): Promise<boolean> => {
-    // Snapshot forces a producer even when HLS playlist is still empty.
-    const frameUrl = `${go2rtcBase()}/api/frame.jpeg?src=${encodeURIComponent(streamId)}`;
-    for (let attempt = 0; attempt < 5; attempt++) {
-      try {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 25_000);
-        const res = await fetch(frameUrl, { signal: controller.signal });
-        clearTimeout(timer);
-        if (res.ok) {
-          await res.arrayBuffer().catch(() => undefined);
-          ensureKeepalive(streamId);
-          // Give the NVR a beat before the next camera in the queue.
-          await sleep(1200);
-          const ready = await go2rtcStreamHasProducer(streamId);
-          return ready || true;
-        }
-      } catch {
-        /* retry */
-      }
-      await sleep(1000 + attempt * 800);
-    }
+function keepConnectedIfAnswering(streamId: string): void {
+  // Not waited for: connecting to a camera that does not answer can take seconds.
+  void go2rtcKeepConnected(streamId).catch(() => undefined);
+}
 
-    // Last resort: playlist probe + keepalive anyway
-    try {
-      const url = `${go2rtcBase()}/api/stream.m3u8?src=${encodeURIComponent(streamId)}&mp4`;
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 20_000);
-      const res = await fetch(url, { signal: controller.signal });
-      clearTimeout(timer);
-      if (res.ok) {
-        await res.arrayBuffer().catch(() => undefined);
-        ensureKeepalive(streamId);
-        await sleep(1200);
-        return true;
-      }
-    } catch {
-      /* ignore */
-    }
-    return false;
-  };
+/** The cameras go2rtc keeps connected now (empty when go2rtc cannot be asked). */
+export async function go2rtcKeptConnected(): Promise<Set<string>> {
+  try {
+    const res = await fetch(`${go2rtcBase()}/api/preload`);
+    if (!res.ok) return new Set();
+    return new Set(Object.keys(((await res.json()) as Record<string, unknown>) ?? {}));
+  } catch {
+    return new Set();
+  }
+}
 
-  const next = warmupTail.then(run, run);
-  warmupTail = next.then(
-    () => undefined,
-    () => undefined
-  );
-  return next;
+/** Stop keeping a camera connected (camera removed, switched off or renamed). */
+export async function go2rtcStopKeepingConnected(streamId: string): Promise<void> {
+  // 500 "preload not found" is fine: it was not kept.
+  await fetch(`${go2rtcBase()}/api/preload?src=${encodeURIComponent(streamId)}`, { method: "DELETE" }).catch(() => undefined);
 }

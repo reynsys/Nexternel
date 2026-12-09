@@ -2,6 +2,10 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.6.13 — 09/12/2026
+
+- **Cameras:** a camera dashboard shows a picture at once and goes live within a second or two, for every camera together (before, cameras started one after another, again on every visit). Cameras stay connected all the time. A camera that stops shows "Camera not answering. Trying again." and comes back by itself.
+
 ## V5.6.12 — 01/12/2026
 
 - **Zherodius updates:** when a Zherodius device (2.7.6 or newer) cannot download an update itself, Nexternel downloads it, checks it is genuine and passes it to the device over Nexternel's network. Nothing to do: Devices → Update boards as usual.

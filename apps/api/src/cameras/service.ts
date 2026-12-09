@@ -8,7 +8,9 @@ import {
 import {
   go2rtcDeleteStream,
   go2rtcPutStream,
-  go2rtcWarmupStream,
+  go2rtcKeepConnected,
+  go2rtcKeptConnected,
+  go2rtcStopKeepingConnected,
   go2rtcStreamHasProducer,
   playUrlsForStream,
 } from "./go2rtc.js";
@@ -393,46 +395,43 @@ export async function getCameraPlay(id: string): Promise<{
   id: string;
   name: string;
   streamId: string;
+  wsUrl: string;
+  frameUrl: string;
   hlsUrl: string;
-  mseUrl: string;
   enabled: boolean;
-  warmedUp: boolean;
 } | null> {
   const row = await getCameraRow(id);
   if (!row) return null;
-  if (!row.enabled) {
-    const urls = playUrlsForStream(row.stream_id);
-    return {
-      id: row.id,
-      name: row.name,
-      enabled: false,
-      warmedUp: false,
-      ...urls,
-    };
-  }
-
-  // Register only if go2rtc does not already have a live producer — re-PUT on
-  // every play was tearing down RTSP and causing blank multi-camera tiles.
-  try {
-    const conn = connectionFromRow(row);
-    if (conn.host) {
-      const live = await go2rtcStreamHasProducer(row.stream_id);
-      if (!live) {
+  const urls = playUrlsForStream(row.stream_id);
+  if (row.enabled) {
+    // go2rtc normally has the camera already (registered at start and kept connected). If it was
+    // restarted or lost it, put it back; never re-PUT a live one (that drops everyone watching).
+    try {
+      const conn = connectionFromRow(row);
+      if (conn.host && !(await go2rtcStreamHasProducer(row.stream_id))) {
         await go2rtcPutStream(row.stream_id, composeRtspUrl(conn));
       }
+    } catch {
+      /* the screen still tries, and says so if the camera does not answer */
     }
-  } catch {
-    /* still try warmup / play */
   }
-  const warmedUp = await go2rtcWarmupStream(row.stream_id);
-  const urls = playUrlsForStream(row.stream_id);
-  return {
-    id: row.id,
-    name: row.name,
-    enabled: row.enabled,
-    warmedUp,
-    ...urls,
-  };
+  return { id: row.id, name: row.name, enabled: row.enabled, ...urls };
+}
+
+/**
+ * Every minute: every switched-on camera is kept connected, nothing else. Catches a camera that
+ * did not answer when it was added or when go2rtc started, and preloads left from removed cameras.
+ */
+export async function keepCamerasConnected(): Promise<void> {
+  const kept = await go2rtcKeptConnected();
+  const result = await getPool().query<CameraRow>(`${SELECT_SQL} WHERE c.enabled = TRUE`);
+  const wanted = new Set(result.rows.map((r) => r.stream_id));
+  for (const streamId of wanted) {
+    if (!kept.has(streamId)) await go2rtcKeepConnected(streamId).catch(() => undefined);
+  }
+  for (const streamId of kept) {
+    if (!wanted.has(streamId)) await go2rtcStopKeepingConnected(streamId);
+  }
 }
 
 /** Re-push all enabled cameras to go2rtc (startup / recovery). */

@@ -1,4 +1,5 @@
 import { pushDiagnosticError } from "./diagnostics/errorRing";
+import type { CameraPlay } from "./lib/camera-player";
 import { dashboardHistoryScheduler } from "./lib/dashboard-data-runtime/history-scheduler";
 import type { DashboardGridCols, FoundDevice } from "@nexternel/domain";
 
@@ -1016,16 +1017,7 @@ export const api = {
     apiFetch<void>(`/api/v1/cameras/${id}`, { method: "DELETE" }),
 
   cameraPlay: (id: string) =>
-    apiFetch<{
-      play: {
-        id: string;
-        name: string;
-        streamId: string;
-        hlsUrl: string;
-        mseUrl: string;
-        enabled: boolean;
-      };
-    }>(`/api/v1/cameras/${id}/play`),
+    apiFetch<{ play: CameraPlay }>(`/api/v1/cameras/${id}/play`),
 
   esphomeCatalog: () =>
     apiFetch<{
