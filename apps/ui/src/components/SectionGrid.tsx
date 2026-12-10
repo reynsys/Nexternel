@@ -24,8 +24,8 @@ import { mergeRuntimePanelPatch } from "../lib/panel-compatibility/normalize-pan
 import { PanelAreaLineContext, type PanelAreaLineChoice } from "./PanelAreaLineFields";
 import { api } from "../api";
 import { normalizePanelKind } from "../lib/panel-kind";
-import { flowCommit, flowGridForWidth, flowLayout, picturesAcross, type FlowPanel, type PanelPictures } from "../panels/flow-layout";
-import { PanelPicturesContext, type PanelPicturesLink } from "../lib/panel-pictures-context";
+import { flowCommit, flowGridForWidth, flowLayout, flowRowHeight, itemsAcross, type FlowPanel, type FlowScreen, type PanelItems } from "../panels/flow-layout";
+import { PanelItemsContext, type PanelItemsLink } from "../lib/panel-items-context";
 import { PanelWidgetEditor, isPanelWidgetType, panelLabel } from "../widgets/panel";
 import { GAUGE_WIDGET_TYPE } from "../widgets/gauge";
 import { EChartsWidgetEditor } from "../widgets/echarts/EChartsWidgetEditor";
@@ -33,7 +33,7 @@ import { isEchartsWidgetType } from "../widgets/echarts/config";
 import { getPanelContribution } from "../plugins/registry";
 import { panelTitleIcon } from "../lib/panel-title-icon";
 import type { AutomaticTitle } from "./PanelTitleFields";
-import { automaticPanelHeading, minPanelRowPx, panelHeading } from "../lib/panel-heading";
+import { automaticPanelHeading, minPanelRowPx, panelChromePx, panelHeading } from "../lib/panel-heading";
 import {
   panelAsGeneralWidget,
   resolveDashboardEditorKind,
@@ -58,6 +58,9 @@ import { createEdgeScroller } from "../lib/edge-scroll";
 /** Diagonal two-way arrow (Material "open in full"), drawn in the handle with a mask. */
 /** The resize corner's picture: two solid triangles pointing apart and a dot between them (soft corners). */
 const RESIZE_MARK = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g stroke="#000" stroke-width="1.2" stroke-linejoin="round"><path d="M5.5 5.5l5.6 1.2-4.4 4.4z"/><path d="M18.5 18.5l-5.6-1.2 4.4-4.4z"/></g><circle cx="12" cy="12" r="1.5"/></svg>')}")`;
+
+/** The Edit menu's preview is drawn at the size the panel has; it asks for no other. */
+const ignoreReport: PanelItemsLink["report"] = () => undefined;
 
 type Props = {
   /** Steps the dashboard's panels are arranged on (60 or 48; six to a square). */
@@ -169,24 +172,24 @@ export function SectionGrid({
   }, []);
 
 
-  /** Panels of pictures (cameras) say how many they show, so a narrow screen can stack them (flow-layout.ts). */
-  const [pictures, setPictures] = useState<Record<string, PanelPictures>>({});
-  const pictureReporters = useRef(new Map<string, PanelPicturesLink["report"]>());
-  const reportPicturesFor = useCallback((id: string) => {
-    let report = pictureReporters.current.get(id);
+  /** What room each panel's items need, so a narrow screen can give it (flow-layout.ts). */
+  const [panelItems, setPanelItems] = useState<Record<string, PanelItems>>({});
+  const itemReporters = useRef(new Map<string, PanelItemsLink["report"]>());
+  const reportItemsFor = useCallback((id: string) => {
+    let report = itemReporters.current.get(id);
     if (!report) {
       report = (next) =>
-        setPictures((all) => {
+        setPanelItems((all) => {
           const had = all[id];
           if (!next) {
             if (!had) return all;
             const { [id]: _gone, ...rest } = all;
             return rest;
           }
-          if (had && had.count === next.count && had.across === next.across && had.aspect === next.aspect) return all;
+          if (had && JSON.stringify(had) === JSON.stringify(next)) return all;
           return { ...all, [id]: next };
         });
-      pictureReporters.current.set(id, report);
+      itemReporters.current.set(id, report);
     }
     return report;
   }, []);
@@ -200,16 +203,34 @@ export function SectionGrid({
           const item: FlowPanel = gridLayoutItemForPanel(p);
           // A gauge reads well small: on a phone two sit side by side (flow-layout.ts).
           if (normalizePanelKind(p.type) === "panel.gauge") item.compact = true;
-          return pictures[p.id] ? { ...item, pictures: pictures[p.id] } : item;
+          return panelItems[p.id] ? { ...item, items: panelItems[p.id] } : item;
         }),
-    [panels, pictures]
+    [panels, panelItems]
   );
   /** This screen: exactly as arranged when it fits, otherwise flowed in order (flow-layout.ts). */
   // Rows are never shorter than the Look's panel frame and title need (thick frames, e.g. HUD, on phones).
   const grid = flowGridForWidth(width, gridCols, minPanelRowPx(theme.nx?.panelInset));
   const cols = grid.cols;
-  const rowHeight = Math.max(1, grid.rowHeight);
-  const flowed = useMemo(() => flowLayout(savedItems, cols, gridCols, rowHeight), [savedItems, cols, gridCols, rowHeight]);
+  const narrow = cols < gridCols;
+  const squarePx = Math.max(1, grid.rowHeight);
+  const rowHeight = narrow ? flowRowHeight(squarePx) : squarePx;
+  const panelInset = theme.nx?.panelInset;
+  const screen = useMemo<FlowScreen>(
+    () => ({ widthPx: grid.gridWidth, squarePx, chrome: panelChromePx(panelInset) }),
+    [grid.gridWidth, squarePx, panelInset]
+  );
+  const flowed = useMemo(() => flowLayout(savedItems, cols, gridCols, screen), [savedItems, cols, gridCols, screen]);
+  /** How a panel is shown on this screen, for the panel itself and for its Edit menu's preview. */
+  const itemsLinkFor = (id: string, report: PanelItemsLink["report"]): PanelItemsLink => {
+    const items = panelItems[id];
+    const shown = flowed.find((p) => p.i === id);
+    return {
+      report,
+      narrow,
+      rowPx: grid.gridWidth,
+      across: narrow && items && shown ? itemsAcross(items, shown.w, cols, screen) : null,
+    };
+  };
 
   const [gridLayout, setGridLayout] = useState<Layout[]>(flowed);
   const gridLayoutRef = useRef(gridLayout);
@@ -306,13 +327,15 @@ export function SectionGrid({
     : null;
   const renderPreview = (patch: Partial<PanelInstance>) =>
     editing ? (
-      <PanelPreview
-        panel={mergeRuntimePanelPatch(editing, withAreaLine(patch))}
-        size={editingSize}
-        capabilities={capabilities}
-        cameras={cameras}
-        sectionRoomId={sectionRoomId}
-      />
+      <PanelItemsContext.Provider value={itemsLinkFor(editing.id, ignoreReport)}>
+        <PanelPreview
+          panel={mergeRuntimePanelPatch(editing, withAreaLine(patch))}
+          size={editingSize}
+          capabilities={capabilities}
+          cameras={cameras}
+          sectionRoomId={sectionRoomId}
+        />
+      </PanelItemsContext.Provider>
     ) : null;
 
   return (
@@ -420,21 +443,13 @@ export function SectionGrid({
         >
           {panels.map((w) => {
             const tileTitle = panelHeading(w, capabilities, sectionRoomId, cameras).title;
-            const saved = savedItems.find((p) => p.i === w.id);
-            const shown = gridLayout.find((p) => p.i === w.id);
-            const shownPictures = pictures[w.id];
-            const picturesLink: PanelPicturesLink = {
-              report: reportPicturesFor(w.id),
-              // Narrower than arranged: only as many pictures side by side as fit.
-              across: shownPictures && saved && shown && shown.w < saved.w ? picturesAcross(shownPictures, shown.w, rowHeight) : null,
-            };
             return (
               <div
                 key={w.id}
                 data-nx-grid-widget={w.id}
                 data-nx-widget-title={tileTitle ?? undefined}
               >
-                <PanelPicturesContext.Provider value={picturesLink}>
+                <PanelItemsContext.Provider value={itemsLinkFor(w.id, reportItemsFor(w.id))}>
                 <PanelCard
                   panel={w}
                   capabilities={capabilities}
@@ -448,7 +463,7 @@ export function SectionGrid({
                     editMode ? <PanelEditButton name={tileTitle || widgetTypeLabel(w.type)} onEdit={() => setEditPanelId(w.id)} /> : undefined
                   }
                 />
-                </PanelPicturesContext.Provider>
+                </PanelItemsContext.Provider>
               </div>
             );
           })}

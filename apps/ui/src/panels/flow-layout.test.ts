@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   STEPS, arrangeInRows, currentPanelsPerRow, panelsPerRowChoices,
-  rearrangeForColumns, flowColumnsForWidth, flowCommit, flowGridForWidth, flowLayout, flowShape, picturesAcross, type FlowPanel } from "./flow-layout.ts";
+  rearrangeForColumns, flowColumnsForWidth, flowCommit, flowGridForWidth, flowLayout, flowShape, flowRowHeight, itemsAcross, type FlowPanel, type FlowScreen } from "./flow-layout.ts";
 
 // The grid counts widths in steps (six to a square). These tests are written in squares:
 // `p` and `pos` convert, and `sq(n)` is n squares across. D is the older 12-square arrangement.
@@ -211,21 +211,54 @@ test("panels per row: the live Energy dashboard, 3 to a row, fills each row exac
   assert.deepEqual([five[5]!.x, five[5]!.y], [0, 3]);
 });
 
+// The demo's phone (390 px wide) and an upright tablet (800 px), as measured.
+const PHONE: FlowScreen = { widthPx: 316, squarePx: 79, chrome: { x: 8, y: 44 } };
+const TABLET: FlowScreen = { widthPx: 726, squarePx: 90.75, chrome: { x: 8, y: 44 } };
+const px = (h: number, s: FlowScreen) => h * (s.squarePx + 16) - 16;
+
 test("a panel of cameras puts them under each other on a phone and grows to hold them", () => {
-  const cctv = { i: "cctv", x: 0, y: 0, w: 60, h: 4, pictures: { count: 3, across: 3, aspect: 16 / 9 } };
-  const phone = flowShape(cctv, 24);
+  const items = { count: 3, across: 3, minPx: 260, aspect: 16 / 9 };
+  const cctv = { i: "cctv", x: 0, y: 0, w: 60, h: 4, items };
+  const phone = flowShape(cctv, 24, 60, PHONE);
   assert.equal(phone.w, 24);
-  assert.equal(picturesAcross(cctv.pictures, phone.w), 1);
-  // Three 16:9 pictures 4 squares wide need about 2.25 squares each, plus names and the title.
-  assert.ok(phone.h >= 8 && phone.h <= 10, `h=${phone.h}`);
-  // A tablet upright: also 4 squares across, but each about 190 px: two side by side.
-  const tablet = flowShape(cctv, 24, undefined, 190);
-  assert.equal(picturesAcross(cctv.pictures, tablet.w, 190), 2);
-  assert.ok(tablet.h < phone.h, "two rows need less height than three");
-  // A phone with real square sizes (about 90 px): one at a time.
-  assert.equal(picturesAcross(cctv.pictures, 24, 90), 1);
+  assert.equal(itemsAcross(items, phone.w, 24, PHONE), 1);
+  // Three 16:9 pictures 308 px wide are 173 px high each, plus names, gaps and the title.
+  assert.ok(px(phone.h, PHONE) >= 44 + 3 * (173 + 50) + 16 && px(phone.h, PHONE) < 44 + 3 * (173 + 60) + 16 + 24, `h=${phone.h}`);
+  assert.equal(itemsAcross(items, 48, 48, TABLET), 2);
   // As arranged on a wide screen: unchanged.
-  assert.deepEqual(flowShape(cctv, 60), { w: 60, h: 4 });
-  // Without pictures, the old proportional rule.
-  assert.deepEqual(flowShape({ i: "x", x: 0, y: 0, w: 60, h: 4 }, 24), { w: 24, h: 2 });
+  assert.deepEqual(flowShape(cctv, 60, 60, PHONE), { w: 60, h: 4 });
+  // Without items, the old proportional rule.
+  assert.deepEqual(flowShape({ i: "x", x: 0, y: 0, w: 60, h: 4 }, 24, 60, PHONE), { w: 24, h: 2 });
+});
+
+test("on a phone a panel is as tall as its charts need, and no taller than a quarter square more", () => {
+  const items = { count: 3, across: 3, minPx: 240, itemPx: 190 };
+  const { w, h } = flowShape({ i: "c", x: 0, y: 0, w: 60, h: 2, items }, 24, 60, PHONE);
+  const need = 44 + 3 * 190 + 2 * 8;
+  assert.equal(w, 24);
+  assert.ok(px(h, PHONE) >= need && px(h, PHONE) < need + 95 / 4 + 1, `${px(h, PHONE)} for ${need}`);
+});
+
+test("a panel too narrow for its item takes more of the row; one that has room keeps its shape", () => {
+  const light = { i: "l", x: 0, y: 0, w: sq(2), h: 2, items: { count: 1, across: 1, minPx: 260, itemPx: 104 } };
+  assert.deepEqual(flowShape(light, 24, 60, PHONE), { w: 24, h: 2 });
+  const reading = { ...light, items: { count: 1, across: 1, minPx: 112, itemPx: 100 } };
+  assert.deepEqual(flowShape(reading, 24, 60, PHONE), { w: 12, h: 2 });
+  // Two tiles ask to sit side by side.
+  const two = { ...light, items: { count: 2, across: 2, minPx: 112, minAcross: 2, itemPx: 112 } };
+  assert.equal(flowShape(two, 24, 60, PHONE).w, 24);
+});
+
+test("quarter rows on a narrow screen draw a square exactly as tall as before", () => {
+  const [item] = flowLayout([p("a", 0, 0, 2, 2)], 24, 60, PHONE);
+  const row = flowRowHeight(PHONE.squarePx);
+  assert.equal(item!.h, 8);
+  assert.equal(item!.h * row + (item!.h - 1) * 16, 2 * PHONE.squarePx + 16);
+});
+
+test("what items need never changes what is saved or the wide arrangement", () => {
+  const panels = [{ ...p("a", 0, 0, 5, 2), items: { count: 4, across: 4, minPx: 240, itemPx: 190 } }, p("b", 5, 0, 5, 2)];
+  assert.deepEqual(pos(flowLayout(panels, 60, 60, { ...PHONE, widthPx: 1254, squarePx: 125 })), { a: [0, 0, 5, 2], b: [5, 0, 5, 2] });
+  const phone = flowLayout(panels, 24, 60, PHONE);
+  assert.deepEqual(pos(flowCommit(panels, phone, null, 24, 60)), { a: [0, 0, 5, 2], b: [5, 0, 5, 2] });
 });

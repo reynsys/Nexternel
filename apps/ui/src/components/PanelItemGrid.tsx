@@ -1,9 +1,10 @@
 import { Box } from "@mui/material";
 import type { SxProps, Theme } from "@mui/material/styles";
-import { Children, isValidElement, useEffect, type ReactNode } from "react";
+import { Children, isValidElement, type ReactNode } from "react";
 import { panelContentContainerSx } from "./DashboardTileBody";
 import type { PanelItemDirection } from "../lib/panel-appearance";
-import { usePanelPictures } from "../lib/panel-pictures-context";
+import { usePanelItemsLink, useReportPanelItems } from "../lib/panel-items-context";
+import type { PanelItems } from "../panels/flow-layout";
 import {
   panelItemGridColumnCount,
   panelItemGridSx,
@@ -23,10 +24,10 @@ type Props = {
   rootSx?: SxProps<Theme>;
   gridSx?: SxProps<Theme>;
   /**
-   * Items are pictures of this shape (width over height, 16/9 for cameras). On a narrow screen they go
-   * under each other at this shape instead of shrinking, and the panel grows to hold them.
+   * The least room one item needs to be read and pressed. On a narrow screen items go under each other
+   * instead of shrinking, and the panel grows to hold them.
    */
-  pictureAspect?: number;
+  itemNeeds?: Omit<PanelItems, "count" | "across">;
 };
 
 function countGridChildren(children: ReactNode): number {
@@ -44,18 +45,13 @@ export function PanelItemGrid({
   children,
   rootSx,
   gridSx,
-  pictureAspect,
+  itemNeeds,
 }: Props) {
   const count = itemCount ?? countGridChildren(children);
-  const pictures = usePanelPictures();
-  const report = pictures?.report;
   const across = panelItemGridColumnCount(layout, count, direction);
-  useEffect(() => {
-    if (!report || !pictureAspect) return;
-    report({ count, across, aspect: pictureAspect });
-    return () => report(null);
-  }, [report, pictureAspect, count, across]);
-  const maxAcross = pictureAspect ? pictures?.across ?? undefined : undefined;
+  useReportPanelItems(itemNeeds ? { ...itemNeeds, count, across } : null);
+  const link = usePanelItemsLink();
+  const maxAcross = itemNeeds ? link?.across ?? undefined : undefined;
   return (
     <Box sx={panelContentContainerSx(rootSx)}>
       {header}

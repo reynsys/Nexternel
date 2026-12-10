@@ -80,13 +80,29 @@ export function DashboardSectionFrame({
             }}
           >
             <Icon color="primary" fontSize="small" />
-            <Typography data-nx-section-name="" variant="h6" noWrap sx={{ minWidth: 0 }}>
-              {title}
-            </Typography>
-            <Typography variant="caption" sx={{ flexShrink: 0, color: "text.secondary" }}>
-              {panelCount ? `${panelCount} panel${panelCount === 1 ? "" : "s"}` : ""}
-            </Typography>
-            <Box sx={{ flex: 1 }} />
+            {/* On a narrow section the whole name shows (on two lines if need be), the panel count under it. */}
+            <Box
+              data-nx-section-name=""
+              sx={{
+                flex: 1,
+                minWidth: 0,
+                display: "flex",
+                alignItems: "center",
+                gap: 1.25,
+                "@container (max-width: 520px)": { flexDirection: "column", alignItems: "flex-start", gap: 0 },
+              }}
+            >
+              <Typography
+                variant="h6"
+                noWrap
+                sx={{ minWidth: 0, maxWidth: "100%", "@container (max-width: 520px)": { whiteSpace: "normal", overflowWrap: "anywhere", lineHeight: 1.25 } }}
+              >
+                {title}
+              </Typography>
+              <Typography variant="caption" sx={{ flexShrink: 0, color: "text.secondary" }}>
+                {panelCount ? `${panelCount} panel${panelCount === 1 ? "" : "s"}` : ""}
+              </Typography>
+            </Box>
             {tools}
             {/* Fold / open: a real button like every other, with its name. */}
             <Tooltip title={collapsed ? "Open this section" : "Fold this section"}>

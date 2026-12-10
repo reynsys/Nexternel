@@ -4,7 +4,8 @@
  * `design` below counts steps. Each screen gets as many readable squares across as fit:
  * - wide enough for the arrangement (laptop and up): shown exactly as arranged, gaps included;
  * - narrower (tablet, phone): panels flow in the arranged order (top-to-bottom, then
- *   left-to-right) into the first free spot, wide panels shrinking to the screen width.
+ *   left-to-right) into the first free spot, wide panels shrinking to the screen width, and every
+ *   panel as wide and as tall as its items need to be read and pressed (PanelItems).
  * The saved data keeps its old meaning, so older versions still read it.
  */
 import type { Layout } from "react-grid-layout";
@@ -43,8 +44,8 @@ export type FlowPanel = {
   minH?: number;
   maxW?: number;
   maxH?: number;
-  /** Items shown as pictures (cameras): how many, how many side by side as arranged, their shape. */
-  pictures?: PanelPictures;
+  /** The room its items need on a narrow screen (charts, controls, list rows, cameras). */
+  items?: PanelItems;
   /**
    * The content is one drawing that reads well small (a gauge): on a narrow screen it takes half
    * the row instead of the whole row, so two sit side by side.
@@ -52,29 +53,58 @@ export type FlowPanel = {
   compact?: boolean;
 };
 
-/** What a panel of pictures told the dashboard about its items (see PanelItemGrid). */
-export type PanelPictures = {
+/** The room a panel's items need, as the panel told the dashboard (lib/panel-items-context.ts). */
+export type PanelItems = {
   count: number;
   /** Side by side as arranged. */
   across: number;
-  /** Width over height of one picture (16/9 for a camera). */
-  aspect: number;
+  /** Narrowest one item can be and still be read and pressed (px). */
+  minPx: number;
+  /** At least this many side by side: a narrower panel gets wider first (1 when left out). */
+  minAcross?: number;
+  /** Height of one item (px) … */
+  itemPx?: number;
+  /** … or its shape, width over height (16/9 for a camera). */
+  aspect?: number;
+  /** Space between items (px). */
+  gapPx?: number;
+  /** Height besides the items: padding, a line of totals (px). */
+  extraPx?: number;
 };
 
-/** Narrowest a picture is allowed before it goes under the one beside it (px; 3 squares when the size is unknown). */
-export const PICTURE_MIN_PX = 260;
-export const PICTURE_MIN_W = 3 * STEPS;
-/** Room for a panel's title row and for each item's name line, in squares. */
-const PANEL_TITLE_SQUARES = 0.7;
-const ITEM_NAME_SQUARES = 0.45;
+/** The screen a section is shown on. */
+export type FlowScreen = {
+  /** Width of the section's grid. */
+  widthPx: number;
+  /** Height of one square. */
+  squarePx: number;
+  /** What a panel's frame (and title) takes from its width and height. */
+  chrome: { x: number; y: number };
+};
+
+const ITEM_GAP_PX = 8;
+/** An item's name and area lines above its picture (a panel's only item has none: the panel's title names it). */
+const ITEM_NAME_PX = 56;
+
+/** A panel's width in px when it is `w` of `cols` steps wide. */
+function panelPx(w: number, cols: number, screen: FlowScreen): number {
+  return (w / cols) * (screen.widthPx + FLOW_CELL_GAP_PX) - FLOW_CELL_GAP_PX;
+}
+
+/** How many items sit side by side in a panel `w` steps wide: as arranged, fewer when too narrow. */
+export function itemsAcross(items: PanelItems, w: number, cols: number, screen: FlowScreen): number {
+  const gap = items.gapPx ?? ITEM_GAP_PX;
+  const fit = Math.floor((panelPx(w, cols, screen) - screen.chrome.x + gap) / (items.minPx + gap));
+  return Math.max(1, Math.min(items.across, items.count, fit));
+}
 
 /**
- * How many pictures sit side by side in a panel `w` steps wide: as arranged, fewer when too narrow.
- * `squarePx` is one square on this screen (phones and tablets have very different squares).
+ * On narrow screens a square's height is counted in quarters, so a panel is only as tall as its items
+ * need. Four of these rows with their gaps are exactly one square with its gap.
  */
-export function picturesAcross(pictures: PanelPictures, w: number, squarePx?: number): number {
-  const fit = squarePx && squarePx > 0 ? Math.floor(((w / STEPS) * squarePx) / PICTURE_MIN_PX) : Math.floor(w / PICTURE_MIN_W);
-  return Math.max(1, Math.min(pictures.across, pictures.count, fit));
+export const FLOW_ROW_PARTS = 4;
+export function flowRowHeight(squarePx: number): number {
+  return (squarePx + FLOW_CELL_GAP_PX) / FLOW_ROW_PARTS - FLOW_CELL_GAP_PX;
 }
 
 /** Panels in display order: saved rows top to bottom, then left to right. */
@@ -89,16 +119,40 @@ export function flowOrder<T extends Pick<FlowPanel, "x" | "y">>(panels: readonly
 export const FLOW_MIN_PANEL_W = 2 * STEPS;
 
 /**
- * Shape on a screen with `cols` steps across.
- * - Wider than the screen: full width, same proportions. A panel of pictures (cameras) instead
- *   puts its pictures under each other at their own shape, and grows to hold them.
+ * Shape on a screen with `cols` steps across (height in squares; quarters when items decide it).
+ * - Wider than the screen: full width, same proportions.
  * - Narrow screens only: when the space left beside the panel is too narrow for any panel
  *   (a 3-wide chart on a 4-wide phone), it takes the whole row, same proportions.
  * - Narrow screens: a compact panel (a gauge) wider than half the row takes half the row, so two sit side by side.
  *   Otherwise it keeps its shape, so its tiles stay the size of every other panel's.
+ * - Narrow screens: a panel that said what its items need gets wider until one fits, and as tall as all of them.
  * Never shorter than the panel's minimum, or 2 squares.
  */
-export function flowShape(panel: FlowPanel, cols: number, design = DESIGN_COLS, squarePx?: number): { w: number; h: number } {
+export function flowShape(panel: FlowPanel, cols: number, design = DESIGN_COLS, screen?: FlowScreen): { w: number; h: number } {
+  const shape = flowShapeByProportion(panel, cols, design);
+  const { items } = panel;
+  if (!items || items.count <= 0 || !screen || cols >= design) return shape;
+
+  const gap = items.gapPx ?? ITEM_GAP_PX;
+  const side = Math.min(items.minAcross ?? 1, items.count);
+  const needPx = side * items.minPx + (side - 1) * gap + screen.chrome.x;
+  let w = shape.w;
+  while (w < cols && panelPx(w, cols, screen) < needPx) w = Math.min(cols, w + STEPS);
+  if (w !== shape.w && cols - w < FLOW_MIN_PANEL_W) w = cols;
+
+  const across = itemsAcross(items, w, cols, screen);
+  const rows = Math.ceil(items.count / across);
+  const itemW = (panelPx(w, cols, screen) - screen.chrome.x - (across - 1) * gap) / across;
+  const itemH = items.aspect ? itemW / items.aspect + (items.count > 1 ? ITEM_NAME_PX : 0) : items.itemPx ?? 0;
+  const px = screen.chrome.y + (items.extraPx ?? 0) + rows * itemH + (rows - 1) * gap;
+  const pitch = screen.squarePx + FLOW_CELL_GAP_PX;
+  const needed = Math.ceil(((px + FLOW_CELL_GAP_PX) / pitch) * FLOW_ROW_PARTS) / FLOW_ROW_PARTS;
+  // Pictures keep their own shape: a panel squeezed to the screen's width is as tall as they are.
+  const least = items.aspect && panel.w > cols ? Math.max(panel.minH ?? 1, 2) : shape.h;
+  return { w, h: Math.max(needed, least) };
+}
+
+function flowShapeByProportion(panel: FlowPanel, cols: number, design: number): { w: number; h: number } {
   const tooWide = panel.w > cols;
   const strandedGap = cols < design && panel.w < cols && cols - panel.w < FLOW_MIN_PANEL_W;
   const half = Math.floor(cols / 2 / STEPS) * STEPS;
@@ -109,14 +163,6 @@ export function flowShape(panel: FlowPanel, cols: number, design = DESIGN_COLS, 
   }
   if (!tooWide && !strandedGap) return { w: Math.max(1, panel.w), h: panel.h };
   const w = cols;
-  if (panel.pictures && panel.pictures.count > 0) {
-    // Pictures go under each other instead of shrinking, at their own shape: the panel grows to hold them.
-    const across = picturesAcross(panel.pictures, w, squarePx);
-    const rows = Math.ceil(panel.pictures.count / across);
-    const pictureH = w / STEPS / across / panel.pictures.aspect;
-    const needed = Math.ceil(PANEL_TITLE_SQUARES + rows * (pictureH + ITEM_NAME_SQUARES));
-    return { w, h: Math.max(needed, panel.minH ?? 1, 2) };
-  }
   const scaled = Math.round((panel.h * w) / panel.w);
   // Squeezed onto a narrow screen: never lower than it was, up to 2 squares (a half-height panel stays half height).
   return { w, h: Math.max(scaled, panel.minH ?? 1, Math.min(panel.h, 2)) };
@@ -138,19 +184,20 @@ function savedArrangementFits(panels: readonly FlowPanel[], cols: number, design
   return true;
 }
 
-function withLimits(panel: FlowPanel, cols: number, place: { x: number; y: number; w: number; h: number }): Layout {
+function withLimits(panel: FlowPanel, cols: number, place: { x: number; y: number; w: number; h: number }, parts = 1): Layout {
   return {
     i: panel.i,
     ...place,
     minW: Math.min(panel.minW ?? 1, cols),
-    minH: panel.minH,
+    minH: panel.minH && panel.minH * parts,
     maxW: Math.min(panel.maxW ?? cols, cols),
-    maxH: panel.maxH,
+    maxH: panel.maxH && panel.maxH * parts,
   };
 }
 
 /** Place panels in order, each at the first spot (top row first, then leftmost) where it fits. */
-function packInOrder(panels: readonly FlowPanel[], cols: number, design = DESIGN_COLS, squarePx?: number): Layout[] {
+function packInOrder(panels: readonly FlowPanel[], cols: number, design = DESIGN_COLS, screen?: FlowScreen): Layout[] {
+  const parts = screen && cols < design ? FLOW_ROW_PARTS : 1;
   const rows: boolean[][] = [];
   const free = (x: number, y: number, w: number, h: number) => {
     for (let r = y; r < y + h; r++) {
@@ -167,7 +214,9 @@ function packInOrder(panels: readonly FlowPanel[], cols: number, design = DESIGN
     }
   };
   return flowOrder(panels).map((panel) => {
-    const { w, h } = flowShape(panel, cols, design, squarePx);
+    const shape = flowShape(panel, cols, design, screen);
+    const w = shape.w;
+    const h = Math.round(shape.h * parts);
     let x = 0;
     let y = 0;
     search: for (y = 0; ; y++) {
@@ -176,16 +225,19 @@ function packInOrder(panels: readonly FlowPanel[], cols: number, design = DESIGN
       }
     }
     take(x, y, w, h);
-    return withLimits(panel, cols, { x, y, w, h });
+    return withLimits(panel, cols, { x, y, w, h }, parts);
   });
 }
 
-/** Layout for a screen `cols` steps wide (see the module note). */
-export function flowLayout(panels: readonly FlowPanel[], cols: number, design = DESIGN_COLS, squarePx?: number): Layout[] {
+/**
+ * Layout for a screen `cols` steps wide (see the module note). With `screen`, a narrow screen's
+ * heights are in quarter squares (draw them with {@link flowRowHeight}).
+ */
+export function flowLayout(panels: readonly FlowPanel[], cols: number, design = DESIGN_COLS, screen?: FlowScreen): Layout[] {
   if (savedArrangementFits(panels, cols, design)) {
     return panels.map((p) => withLimits(p, cols, { x: p.x, y: p.y, w: p.w, h: p.h }));
   }
-  return packInOrder(panels, cols, design, squarePx);
+  return packInOrder(panels, cols, design, screen);
 }
 
 /**

@@ -351,13 +351,20 @@ export const PANEL_MIN_CONTENT_PX = 32;
 /** Space between a panel's title row and its content (PanelCard). */
 export const PANEL_TITLE_GAP_PX = 6;
 
+/** What a panel takes from its size in this Look: its frame on the sides; its frame, title row and gap in height. */
+export function panelChromePx(panelInset: string | undefined): { x: number; y: number } {
+  const parts = String(panelInset ?? "4px").trim().split(/\s+/).map((v) => parseFloat(v) || 0);
+  const top = parts[0] ?? 0;
+  const right = parts[1] ?? top;
+  const bottom = parts[2] ?? top;
+  const left = parts[3] ?? right;
+  return { x: left + right, y: top + bottom + parseFloat(PANEL_TITLE_TILE_HEIGHT) + PANEL_TITLE_GAP_PX };
+}
+
 /**
  * The least height of one grid row: the Look's panel frame room (top and bottom of panelInset), the
  * title row, the gap and room for content — so a half-height panel shows its content in every Look.
  */
 export function minPanelRowPx(panelInset: string | undefined): number {
-  const parts = String(panelInset ?? "4px").trim().split(/\s+/).map((v) => parseFloat(v) || 0);
-  const top = parts[0] ?? 0;
-  const bottom = parts.length >= 3 ? parts[2]! : top;
-  return Math.ceil(top + bottom + parseFloat(PANEL_TITLE_TILE_HEIGHT) + PANEL_TITLE_GAP_PX + PANEL_MIN_CONTENT_PX);
+  return Math.ceil(panelChromePx(panelInset).y + PANEL_MIN_CONTENT_PX);
 }

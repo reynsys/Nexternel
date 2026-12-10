@@ -51,7 +51,7 @@ export function capabilityKindLabel(kind: string | undefined): string {
     case "alarm":
       return "Alarm";
     case "binary_sensor":
-      return "Binary";
+      return "Presence";
     case "camera":
       return "Camera";
     case "weather":

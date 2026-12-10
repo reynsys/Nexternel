@@ -2,6 +2,13 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.6.14 — 10/12/2026
+
+- **Dashboards on a phone or upright tablet:** every panel is now as tall as its content needs. Charts, blinds, fans and lights go under each other at a readable size, lists show every row, switches and sliders are bigger, and section names show in full. Nothing to set up; the computer view stays the same.
+- **Doors, motion and presence:** readings now say Open or Closed, Motion or No motion, Person or No person, instead of ON or OFF.
+- **Blinds and garage doors in a list:** their switch now opens and closes them.
+- **Security:** an update of the part that keeps screens live.
+
 ## V5.6.13 — 09/12/2026
 
 - **Cameras:** a camera dashboard shows a picture at once and goes live within a second or two, for every camera together (before, cameras started one after another, again on every visit). Cameras stay connected all the time. A camera that stops shows "Camera not answering. Trying again." and comes back by itself.

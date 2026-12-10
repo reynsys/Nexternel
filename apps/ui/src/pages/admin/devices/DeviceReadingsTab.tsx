@@ -79,7 +79,7 @@ export function DeviceReadingsTab({ device, isAdmin, values, systems, onEditRead
       iconKind: s.sensorType,
       kindWord: capabilityKindLabel(s.sensorType),
       unit: s.unit ?? null,
-      value: readingValue((s.capabilityId && values.get(s.capabilityId)) || { state: null, unit: s.unit }),
+      value: readingValue((s.capabilityId && values.get(s.capabilityId)) || { state: null, unit: s.unit, kind: s.sensorType }),
       topic: s.mqttStateTopic,
       entityId: s.esphomeEntityId,
       systemId: s.systemId ?? null,

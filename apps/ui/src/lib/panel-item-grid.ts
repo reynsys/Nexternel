@@ -61,7 +61,7 @@ export function panelItemGridSx(opts: {
   direction?: PanelItemDirection;
   rowSize?: PanelItemGridRowSize;
   itemCount: number;
-  /** Fewer side by side on this screen (pictures on a narrow screen). */
+  /** Fewer side by side on this screen (a narrow one). */
   maxAcross?: number;
 }): SxProps<Theme> {
   const layout = opts.layout ?? "card";
@@ -138,6 +138,51 @@ export function itemTilesLayout(opts: {
   const rows = Math.ceil(count / cols);
   const needH = rows * ITEM_TILE_COMPACT_MIN_HEIGHT_PX + (rows - 1) * ITEM_TILE_GAP_PX;
   return needH <= height ? "compact" : "list";
+}
+
+/** The least room one item needs on a narrow screen (PanelItems in panels/flow-layout.ts). */
+export const ITEM_NEEDS = {
+  camera: { minPx: 260, aspect: 16 / 9 },
+  /** Several charts: each with its own name line. */
+  chart: { minPx: 240, itemPx: 190 },
+  onlyChart: { minPx: 240, itemPx: 150 },
+  /** A light, blinds, fan or heating with its level to drag, under its name. */
+  control: { minPx: 260, itemPx: 140 },
+  onlyControl: { minPx: 260, itemPx: 104 },
+  /** A reading or switch; two side by side before the panel stays narrow. */
+  tile: { minPx: ITEM_TILE_MIN_WIDTH_PX, minAcross: 2, itemPx: 112 },
+  listRow: { minPx: 240, itemPx: 45, gapPx: 0, extraPx: 12 },
+  /** A device with its state, under the line of totals. */
+  deviceRow: { minPx: 240, itemPx: 48, gapPx: 4, extraPx: 52 },
+  /** A dashboard's button. */
+  menuButton: { minPx: 158, itemPx: 42, gapPx: 8, extraPx: 20 },
+  /** A digital clock: its date is readable from this width. */
+  digitalClock: { minPx: 220, itemPx: 80 },
+  weather: { minPx: 260, itemPx: 185 },
+} as const;
+
+/** More controls than this are a list on a narrow screen (each on its own would fill screens). */
+const NARROW_MAX_CONTROLS = 3;
+
+/**
+ * Tiles or a list on a narrow screen, where the panel grows to fit either. Decided by the section's
+ * width, never by the panel's own size (which follows from this choice).
+ */
+export function itemsOnNarrowScreen(opts: {
+  count: number;
+  /** Width of the whole section's grid. */
+  rowPx: number;
+  layout?: PanelAppearanceLayout;
+  direction?: PanelItemDirection;
+  /** Some items are controls with a level (lights, blinds …). */
+  controls: boolean;
+}): "tiles" | "list" {
+  if (opts.count <= 1) return "tiles";
+  if (opts.controls) return opts.count <= NARROW_MAX_CONTROLS ? "tiles" : "list";
+  const fit = Math.max(1, Math.floor((opts.rowPx + ITEM_TILE_GAP_PX) / (ITEM_TILE_MIN_WIDTH_PX + ITEM_TILE_GAP_PX)));
+  const across = panelItemGridColumnCount(opts.layout, opts.count, opts.direction, fit);
+  // One row on a phone; a tablet has room for two.
+  return opts.count <= across * (opts.rowPx >= 600 ? 2 : 1) ? "tiles" : "list";
 }
 
 export function itemTilesFit(opts: {

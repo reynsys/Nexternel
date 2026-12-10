@@ -516,11 +516,11 @@ apps/ui/src/lib/panel-item-display.test.ts
 apps/ui/src/lib/panel-item-display.ts
 apps/ui/src/lib/panel-item-grid.test.ts
 apps/ui/src/lib/panel-item-grid.ts
+apps/ui/src/lib/panel-items-context.ts
 apps/ui/src/lib/panel-kind.test.ts
 apps/ui/src/lib/panel-kind.ts
 apps/ui/src/lib/panel-migration.ts
 apps/ui/src/lib/panel-normalize.ts
-apps/ui/src/lib/panel-pictures-context.ts
 apps/ui/src/lib/panel-profile-hints.ts
 apps/ui/src/lib/panel-scope.ts
 apps/ui/src/lib/panel-size-context.tsx

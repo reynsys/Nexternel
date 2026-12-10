@@ -36,7 +36,7 @@ export function DeviceOverviewTab({ device, isAdmin, busy, connection, values, o
     ...device.relays.filter((r) => r.isEnabled).map((r) => ({ id: r.id, name: r.customName ?? r.name, value: switchWord(r.lastState) })),
     ...device.sensors
       .filter((s) => s.isEnabled)
-      .map((s) => ({ id: s.id, name: s.customName ?? s.name, value: readingValue((s.capabilityId && values.get(s.capabilityId)) || { state: null, unit: s.unit }) })),
+      .map((s) => ({ id: s.id, name: s.customName ?? s.name, value: readingValue((s.capabilityId && values.get(s.capabilityId)) || { state: null, unit: s.unit, kind: s.sensorType }) })),
   ];
   const shown = items.slice(0, 5);
 

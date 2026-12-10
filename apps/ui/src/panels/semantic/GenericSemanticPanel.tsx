@@ -6,7 +6,9 @@ import type {
   PanelItemDirection,
   PanelItemStyle,
 } from "../../lib/panel-appearance";
-import { itemTilesLayout } from "../../lib/panel-item-grid";
+import { ITEM_NEEDS, itemTilesLayout, itemsOnNarrowScreen } from "../../lib/panel-item-grid";
+import { usePanelItemsLink } from "../../lib/panel-items-context";
+import { isDeviceControlKind } from "../../widgets/control/control-view";
 import { usePanelSize } from "../../lib/panel-size-context";
 import { panelContentContainerSx } from "../../components/DashboardTileBody";
 import { usePanelResponsiveSemanticState } from "../responsive";
@@ -38,6 +40,7 @@ export function GenericSemanticPanel({
 }: Props) {
   const { state } = usePanelResponsiveSemanticState();
   const size = usePanelSize();
+  const link = usePanelItemsLink();
   const composition = composeSemanticPanel(capabilities, mode);
   const items = composition.items;
   const showSecondary = state === "comfortable" || state === "compact";
@@ -53,7 +56,14 @@ export function GenericSemanticPanel({
   }
 
   // Tiles while they have the room, then compact tiles (one line each), then a list.
-  const fit = items.length > 1 ? itemTilesLayout({ count: items.length, width: size.width, height: size.height, direction }) : "tiles";
+  // On a narrow screen the panel grows to fit, so its own size does not decide.
+  const controls = items.some((item) => item.presentationClass === "control" && isDeviceControlKind(item.source.kind));
+  const fit =
+    items.length <= 1
+      ? "tiles"
+      : link?.narrow
+        ? itemsOnNarrowScreen({ count: items.length, rowPx: link.rowPx, layout, direction, controls })
+        : itemTilesLayout({ count: items.length, width: size.width, height: size.height, direction });
   const asList = items.length > 1 && (itemStyle === "list" || (itemStyle === "auto" && fit === "list"));
 
   if (asList) {
@@ -67,6 +77,7 @@ export function GenericSemanticPanel({
       direction={direction}
       rowSize={rowSize}
       itemCount={items.length}
+      itemNeeds={items.length > 1 ? (controls ? ITEM_NEEDS.control : ITEM_NEEDS.tile) : controls ? ITEM_NEEDS.onlyControl : undefined}
       rootSx={panelContentContainerSx()}
     >
       {items.map((item) => (

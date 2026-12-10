@@ -1,4 +1,6 @@
 import type { WidgetInstance } from "../api";
+import { ITEM_NEEDS } from "../lib/panel-item-grid";
+import { useReportPanelItems } from "../lib/panel-items-context";
 import { WeatherWidget } from "../widgets/general/WeatherWidget";
 import { generalDefaultConfig } from "../widgets/general/config";
 
@@ -8,6 +10,7 @@ type Props = {
 };
 
 export function WeatherPanel({ config, title }: Props) {
+  useReportPanelItems({ ...ITEM_NEEDS.weather, count: 1, across: 1 });
   const widget: WidgetInstance = {
     id: "panel-weather",
     type: "weather",

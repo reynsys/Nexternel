@@ -26,7 +26,7 @@ export function deviceStatus(d: DeviceRecord, board?: BoardStatus | null, values
 }
 
 /** "21.4 °C" — a reading's live value as the panels show it ("—" when there is none). */
-export function readingValue(cap: Pick<Capability, "state" | "unit"> | undefined): string {
+export function readingValue(cap: Pick<Capability, "state" | "unit" | "kind"> | undefined): string {
   const r = parseCapabilityReading(cap ?? undefined);
   return r.unit ? `${r.value} ${r.unit}` : r.value;
 }
@@ -41,7 +41,7 @@ export function switchWord(state: string | null | undefined): string {
 export function deviceSummary(d: DeviceRecord, values: Map<string, Capability>): string {
   const parts: string[] = [];
   const sensors = d.sensors.filter((x) => x.isEnabled);
-  const shown = sensors.slice(0, 3).map((s) => readingValue((s.capabilityId && values.get(s.capabilityId)) || { state: null, unit: s.unit }));
+  const shown = sensors.slice(0, 3).map((s) => readingValue((s.capabilityId && values.get(s.capabilityId)) || { state: null, unit: s.unit, kind: s.sensorType }));
   // No values yet (just added, or not sending): say how many readings instead of a row of dashes.
   if (shown.some((v) => v !== "—")) parts.push(...shown);
   else if (sensors.length) parts.push(sensors.length === 1 ? "1 reading" : `${sensors.length} readings`);

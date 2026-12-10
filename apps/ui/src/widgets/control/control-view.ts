@@ -67,6 +67,17 @@ export function colorCss(c: { h: number; s: number }): string {
   return `hsl(${c.h} 100% ${Math.round(100 - c.s * 50)}%)`;
 }
 
+/** Whether a control's switch is on: blinds are on when open at all. */
+export function controlIsOn(kind: string, state: ControlState): boolean {
+  return kind === "cover" ? (state.position ?? 0) > 0 : state.on !== false;
+}
+
+/** What pressing a control's switch asks for: on or off, or for blinds fully open or closed. */
+export function controlToggle(kind: string, state: ControlState): ControlState {
+  const on = controlIsOn(kind, state);
+  return kind === "cover" ? { position: on ? 0 : 100 } : { on: !on };
+}
+
 /** One line for the compact list view of a panel. */
 export function controlSummary(kind: string, state: ControlState): string {
   if (state.on === false) return "Off";

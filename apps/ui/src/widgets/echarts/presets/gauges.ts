@@ -436,8 +436,17 @@ type Place = {
   scale: Scale;
 };
 
+/** A gauge's number smaller than this (px) cannot be read on a phone. */
+const MIN_READING_FONT = 15;
+
 function place(ctx: EchartsBuildCtx, shape: Shape): Place {
-  const reading = readingPlace(shape);
+  const own = placeWithReading(ctx, shape, readingPlace(shape));
+  if (!ctx.narrowScreen || own.readingFont >= MIN_READING_FONT || readingPlace(shape) === "below") return own;
+  const below = placeWithReading(ctx, shape, "below");
+  return below.readingFont > own.readingFont ? below : own;
+}
+
+function placeWithReading(ctx: EchartsBuildCtx, shape: Shape, reading: ReadingPlace): Place {
   const w = ctx.tileWidth && ctx.tileWidth > 0 ? ctx.tileWidth : 240;
   const h = ctx.tileHeight && ctx.tileHeight > 0 ? ctx.tileHeight : 240;
   const short = Math.min(w, h);

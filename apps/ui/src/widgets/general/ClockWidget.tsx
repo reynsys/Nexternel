@@ -5,6 +5,8 @@ import type { WidgetInstance } from "../../api";
 import { widgetTitleOr } from "./config";
 import { parseClockConfig, type ClockConfig } from "./clock-config";
 import { panelContentRootSx } from "../../components/DashboardTileBody";
+import { ITEM_NEEDS } from "../../lib/panel-item-grid";
+import { useReportPanelItems } from "../../lib/panel-items-context";
 import { useDashboardTileChrome } from "../../lib/dashboard-tile-context";
 
 function useNow(intervalMs = 1000) {
@@ -174,6 +176,7 @@ export function ClockWidget({ widget }: { widget: WidgetInstance }) {
   const title = showBodyHeading ? widgetTitleOr(widget, "Clock") : undefined;
   const clock = parseClockConfig(widget.config);
   const fontFamily = String(theme.typography.fontFamily);
+  useReportPanelItems(clock.face === "analog" ? null : { ...ITEM_NEEDS.digitalClock, count: 1, across: 1 });
 
   return (
     <Box

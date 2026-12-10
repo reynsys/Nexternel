@@ -5,6 +5,8 @@ import { api, type DashboardSummary } from "../api";
 import { dashboardPath, dashboardPaths } from "../lib/dashboard-path";
 import { getDashboardIcon } from "../lib/dashboard-icons";
 import { displayPath, useDisplayMode } from "../lib/display-mode";
+import { ITEM_NEEDS } from "../lib/panel-item-grid";
+import { useReportPanelItems } from "../lib/panel-items-context";
 import { useLiveChanges } from "../lib/live-changes";
 import { panelContentRootSx } from "../components/DashboardTileBody";
 
@@ -25,6 +27,7 @@ export function RoomsPanel() {
   }, []);
   useEffect(load, [load]);
   useLiveChanges(["dashboards"], load);
+  useReportPanelItems(rooms.length ? { ...ITEM_NEEDS.menuButton, count: rooms.length, across: rooms.length } : null);
   const paths = dashboardPaths(rooms);
   const here = pathname.replace(/^\/display(?=\/|$)/, "").replace(/\/$/, "") || "/";
   return (

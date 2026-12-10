@@ -5,6 +5,8 @@ import { panelContentRootSx, panelScrollSx } from "../../components/DashboardTil
 import { parseDeviceStatusConfig } from "./config";
 import { genericTileLinesQuerySx } from "./tile-type";
 import { usePanelPoll } from "../../lib/usePanelPoll";
+import { ITEM_NEEDS } from "../../lib/panel-item-grid";
+import { useReportPanelItems } from "../../lib/panel-items-context";
 import { PanelNotice } from "../../components/PanelNotice";
 import { useWidgetBodyHeading } from "./heading";
 import { formatLastSeen, connectivityChipColor, connectivityLabel, deviceConnectivityState } from "../../lib/device-utils";
@@ -41,6 +43,7 @@ export function DeviceStatusWidget({ widget }: { widget: WidgetInstance }) {
     }
     return sorted;
   }, [devices, offlineOnly]);
+  useReportPanelItems({ ...ITEM_NEEDS.deviceRow, count: Math.max(1, list.length), across: 1 }, true);
 
   return (
     <Box

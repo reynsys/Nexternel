@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Typography } from "@mui/material";
 import type { HistoryPoint, HistoryRange, ResolvedPanelCapability } from "../api";
 import { PanelItemGrid } from "../components/PanelItemGrid";
+import { ITEM_NEEDS } from "../lib/panel-item-grid";
 import { PanelTile } from "../components/PanelTile";
 import type { PanelAppearanceLayout } from "../lib/panel-appearance";
 import { CapabilityHistoryChart, NO_READINGS } from "./CapabilityHistoryChart";
@@ -121,6 +122,7 @@ export function ChartsPanel({
       layout={layout}
       rowSize="fluid"
       itemCount={shown.length}
+      itemNeeds={shown.length > 1 ? ITEM_NEEDS.chart : ITEM_NEEDS.onlyChart}
       footer={
         overflow > 0 ? (
           <Typography

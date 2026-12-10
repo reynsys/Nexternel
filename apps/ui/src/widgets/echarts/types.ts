@@ -29,6 +29,8 @@ export type EchartsBuildCtx = {
   /** Main tile size in pixels. Dial writing follows the shorter side. */
   tileWidth?: number;
   tileHeight?: number;
+  /** A phone or upright tablet: a number too small to read inside its dial goes under it. */
+  narrowScreen?: boolean;
   /** Settings → Appearance → Text size as a factor (1 = Normal); chart text follows it. */
   textScale?: number;
 };

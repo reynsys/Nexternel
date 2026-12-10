@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { clampToStep, colorFromPoint, controlStateOf, controlSummary, deviceColour, dialShare, fanWord, isDeviceControlKind, isWhiteLight, shareFromPoint, splitTemperature } from "./control-view.ts";
+import { clampToStep, colorFromPoint, controlIsOn, controlStateOf, controlSummary, controlToggle, deviceColour, dialShare, fanWord, isDeviceControlKind, isWhiteLight, shareFromPoint, splitTemperature } from "./control-view.ts";
+import { controlFitsOneLine } from "./control-style.ts";
 
 test("the whole degrees stay the same with and without a half", () => {
   assert.deepEqual(splitTemperature(21.5), { whole: 21, half: ".5" });
@@ -62,4 +63,18 @@ test("heating takes its warm colour only while it is running", () => {
   assert.equal(deviceColour("thermostat", { heating: true, on: true }, {}, blue), "#ff7a3c");
   assert.equal(deviceColour("thermostat", { heating: false, on: true }, {}, blue), blue);
   assert.equal(deviceColour("thermostat", { heating: true, on: false }, {}, blue), blue);
+});
+
+test("a control's switch: on and off, and for blinds and garage doors fully open and closed", () => {
+  assert.equal(controlIsOn("cover", { position: 0 }), false);
+  assert.deepEqual(controlToggle("cover", { position: 0 }), { position: 100 });
+  assert.deepEqual(controlToggle("cover", { position: 60 }), { position: 0 });
+  assert.deepEqual(controlToggle("light", { on: false }), { on: true });
+  assert.deepEqual(controlToggle("fan", { on: true, speed: 40 }), { on: false });
+});
+
+test("a narrow screen shows the whole control only when it can be read; a wide one as before", () => {
+  assert.equal(controlFitsOneLine(300, 135), false);
+  assert.equal(controlFitsOneLine(300, 135, true), true);
+  assert.equal(controlFitsOneLine(300, 225, true), false);
 });

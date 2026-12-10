@@ -3,6 +3,7 @@ import {
   capabilityWidgetTitle,
   tidyDeviceName,
 } from "./capability-labels";
+import { yesNoWord } from "../panels/parse-capability-reading";
 
 function deviceMentionsArea(device: string, area: string): boolean {
   return device.toLowerCase().includes(area.toLowerCase());
@@ -67,7 +68,7 @@ export function capabilityKindHint(kind: string | undefined): string {
     case "fan":
       return "Fan";
     case "binary_sensor":
-      return "Binary";
+      return "Presence";
     default:
       return kind.replace(/_/g, " ");
   }
@@ -80,7 +81,7 @@ function formatLiveSnippet(cap: Capability): string {
   if (typeof v === "number" && Number.isFinite(v)) {
     return `now: ${v}${cap.unit?.trim() ? ` ${cap.unit.trim()}` : ""}`;
   }
-  if (typeof v === "boolean") return `now: ${v ? "on" : "off"}`;
+  if (typeof v === "boolean") return `now: ${yesNoWord(cap.kind, v)}`;
   if (v != null && String(v).trim()) return `now: ${String(v)}`;
   return "";
 }

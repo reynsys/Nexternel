@@ -8,9 +8,11 @@ import WbSunnyRoundedIcon from "@mui/icons-material/WbSunnyRounded";
 import { Box, Button, ButtonBase, Dialog, Slider, Switch, Tooltip, Typography, useTheme } from "@mui/material";
 import type { SxProps, Theme } from "@mui/material/styles";
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useNarrowScreen } from "../../lib/panel-items-context";
+import { useSkin } from "../../skins/SkinProvider";
 import { ColourWheel } from "./ColourWheel";
 import { TemperatureDial } from "./TemperatureDial";
-import { FAN_STEPS, WHITE_LIGHT, clampToStep, colorCss, deviceColour, fanWord, isWhiteLight, splitTemperature, temperatureIsFixed, type ControlState } from "./control-view";
+import { FAN_STEPS, WHITE_LIGHT, clampToStep, colorCss, controlIsOn, controlToggle, deviceColour, fanWord, isWhiteLight, splitTemperature, temperatureIsFixed, type ControlState } from "./control-view";
 import { CONTROL_TEXT, VALUE_WEIGHT } from "../../lib/appearance/type";
 import { choiceSx } from "../../skins/surfaceStyles";
 import { BLIND_SLATS, BLIND_VIEW, CONTROL_LINE_DESIGN, CTRL, controlFitsOneLine, controlScale } from "./control-style";
@@ -36,20 +38,11 @@ const COLOURS = [["Amber", 28], ["Red", 0], ["Green", 130], ["Ocean", 190], ["Bl
 function usesOn(kind: string) {
   return kind !== "cover";
 }
-function isOn(kind: string, state: ControlState) {
-  return kind === "cover" ? (state.position ?? 0) > 0 : state.on !== false;
-}
-/** The switch: on and off, or for blinds fully open and closed. */
-function toggle(cap: Cap, ctl: Ctl) {
-  if (usesOn(cap.kind)) void ctl.change({ on: !isOn(cap.kind, ctl.state) });
-  else void ctl.change({ position: isOn(cap.kind, ctl.state) ? 0 : 100 });
-}
-
 function Toggle({ cap, ctl }: View) {
   return (
     <Switch
-      checked={isOn(cap.kind, ctl.state)}
-      onChange={() => toggle(cap, ctl)}
+      checked={controlIsOn(cap.kind, ctl.state)}
+      onChange={() => void ctl.change(controlToggle(cap.kind, ctl.state))}
       inputProps={{ "aria-label": `${cap.name} on or off` }}
       sx={{
         "& .MuiSwitch-switchBase.Mui-checked": { color: "var(--c)" },
@@ -149,7 +142,7 @@ function LevelRow({ label, shown, value, min, enabled, onDrag, onCommit }: { lab
 /** One build for every device: the main picture, then its rows. The switch is always top right. */
 function Panel({ cap, ctl, colour, stage, children }: View & { colour: string; stage: ReactNode; children?: ReactNode }) {
   const theme = useTheme();
-  const off = !isOn(cap.kind, ctl.state) && usesOn(cap.kind);
+  const off = !controlIsOn(cap.kind, ctl.state) && usesOn(cap.kind);
   return (
     <Box
       data-control={cap.kind}
@@ -411,8 +404,9 @@ function LineTemperature({ value }: { value: number }) {
 }
 
 function LineStep({ sign, label, disabled, onClick }: { sign: string; label: string; disabled: boolean; onClick: () => void }) {
+  const touch = useNarrowScreen();
   return (
-    <Button variant="outlined" color="inherit" disabled={disabled} aria-label={label} onClick={onClick} sx={{ flex: "none", minWidth: 0, minHeight: 0, width: 32, height: 32, p: 0, fontSize: CONTROL_TEXT.stepSign, lineHeight: 1 }}>
+    <Button variant="outlined" color="inherit" disabled={disabled} aria-label={label} onClick={onClick} sx={{ flex: "none", minWidth: 0, minHeight: 0, width: touch ? 36 : 32, height: touch ? 40 : 32, p: 0, fontSize: CONTROL_TEXT.stepSign, lineHeight: 1 }}>
       {sign}
     </Button>
   );
@@ -426,6 +420,9 @@ function lineLevel(kind: string, state: ControlState): { label: string; value: n
 }
 
 function LineMiddle({ cap, ctl }: View) {
+  const touch = useNarrowScreen();
+  // The largest text with finger-sized buttons: "Set to" goes above the temperature, or the buttons would touch.
+  const labelAbove = useSkin().textScale >= 1.2 && touch;
   const { state, features, change, changeSoon } = ctl;
   const [drag, setDrag] = useState<number | null>(null);
   const temperature = cap.kind === "thermostat" || cap.kind === "climate";
@@ -450,12 +447,12 @@ function LineMiddle({ cap, ctl }: View) {
     const mode = climate && state.mode ? WORD[state.mode] ?? state.mode : "";
     return (
       <Box sx={{ mt: "8px", display: "flex", flexDirection: "column", gap: "8px" }}>
-        <Box sx={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }}>
+        <Box sx={{ display: "flex", alignItems: "center", justifyContent: "center", gap: touch ? "3px" : "8px" }}>
           <LineStep sign="−" label="Lower the set temperature" disabled={!on || noTemperature || fixed} onClick={() => bump(-1)} />
           {noTemperature || state.target === undefined ? (
             big(noTemperature ? "Fan" : "—", noTemperature ? "Mode" : "Set to")
           ) : (
-            <Box sx={{ display: "flex", alignItems: "center", gap: "6px" }}>
+            <Box sx={{ display: "flex", flexDirection: labelAbove ? "column" : "row", alignItems: "center", gap: labelAbove ? 0 : "6px" }}>
               <Box component="span" sx={{ fontSize: CONTROL_TEXT.row, fontWeight: "fontWeightBold", color: "text.secondary", whiteSpace: "nowrap" }}>{fixed ? state.preset : "Set to"}</Box>
               <LineTemperature value={state.target} />
             </Box>
@@ -493,12 +490,14 @@ function LineMiddle({ cap, ctl }: View) {
         }}
         sx={{
           display: "block",
+          // Room for the bigger knob at both ends.
+          ...(touch ? { width: "auto", mx: "13px" } : {}),
           color: "var(--c)",
           height: 6,
-          py: "7px",
+          py: touch ? "13px" : "7px",
           "& .MuiSlider-rail": { bgcolor: "currentColor", opacity: 0.25 },
           "& .MuiSlider-track": { border: 0 },
-          "& .MuiSlider-thumb": { width: 18, height: 18, bgcolor: "var(--nx-ctrl-hole)", border: "3px solid currentColor" },
+          "& .MuiSlider-thumb": { width: touch ? 26 : 18, height: touch ? 26 : 18, bgcolor: "var(--nx-ctrl-hole)", border: "3px solid currentColor" },
         }}
       />
     </>
@@ -507,17 +506,19 @@ function LineMiddle({ cap, ctl }: View) {
 
 /** The smallest panel: what it is and its value in the middle, the full panel on the left and the switch on the right. */
 function LineTile({ cap, ctl, onOpen }: View & { onOpen: () => void }) {
+  // Phone or upright tablet: everything pressed is sized for a finger.
+  const touch = useNarrowScreen();
   const theme = useTheme();
   const { state, features } = ctl;
-  const off = !isOn(cap.kind, state) && usesOn(cap.kind);
+  const off = !controlIsOn(cap.kind, state) && usesOn(cap.kind);
   return (
     <Box
       data-control={cap.kind}
-      sx={{ position: "relative", width: "100%", height: "100%", minHeight: 0, display: "grid", gridTemplateColumns: "30px minmax(0, 1fr) 56px", alignItems: "center", gap: "8px", px: "4px", color: "text.primary" }}
+      sx={{ position: "relative", width: "100%", height: "100%", minHeight: 0, display: "grid", gridTemplateColumns: touch ? "36px minmax(0, 1fr) 58px" : "30px minmax(0, 1fr) 56px", alignItems: "center", gap: "8px", px: "4px", color: "text.primary" }}
       style={{ "--c": deviceColour(cap.kind, state, features, theme.palette.primary.main), "--nx-ctrl-hole": theme.palette.background.paper } as CSSProperties}
     >
-      <Box sx={{ position: "absolute", top: 10, left: 10, zIndex: 1 }}>
-        <Button variant="outlined" color="inherit" aria-label={`Open ${cap.name}`} onClick={onOpen} sx={{ minWidth: 0, minHeight: 0, width: 26, height: 26, p: 0 }}>
+      <Box sx={{ position: "absolute", zIndex: 1, ...(touch ? { top: "calc(50% - 20px)", left: 4 } : { top: 10, left: 10 }) }}>
+        <Button variant="outlined" color="inherit" aria-label={`Open ${cap.name}`} onClick={onOpen} sx={{ minWidth: 0, minHeight: 0, width: touch ? 36 : 26, height: touch ? 40 : 26, p: 0 }}>
           <TuneRoundedIcon fontSize="small" />
         </Button>
       </Box>
@@ -528,9 +529,9 @@ function LineTile({ cap, ctl, onOpen }: View & { onOpen: () => void }) {
       </Box>
       <Box sx={{ justifySelf: "end" }}>
         <Switch
-          size="small"
-          checked={isOn(cap.kind, state)}
-          onChange={() => toggle(cap, ctl)}
+          size={touch ? "medium" : "small"}
+          checked={controlIsOn(cap.kind, state)}
+          onChange={() => void ctl.change(controlToggle(cap.kind, ctl.state))}
           inputProps={{ "aria-label": `${cap.name} on or off` }}
           sx={{
             "& .MuiSwitch-switchBase.Mui-checked": { color: "var(--c)" },
@@ -550,6 +551,7 @@ function Scaled({ width, height, design, children }: { width: number; height: nu
 
 /** The panel content for any device control: only what this device can do, all of it at any panel size. */
 export function DeviceControlBody({ cap }: { cap: Cap }) {
+  const narrow = useNarrowScreen();
   const ctl = useDeviceControl(cap);
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
@@ -566,7 +568,7 @@ export function DeviceControlBody({ cap }: { cap: Cap }) {
   const ready = size !== null && size.width > 0 && size.height > 0;
   return (
     <Box ref={box} sx={{ flex: 1, width: "100%", height: "100%", minHeight: 0, minWidth: 0, overflow: "hidden" }}>
-      {!ready ? null : controlFitsOneLine(size.width, size.height) ? (
+      {!ready ? null : controlFitsOneLine(size.width, size.height, narrow) ? (
         <Scaled width={size.width} height={size.height} design={CONTROL_LINE_DESIGN}><LineTile cap={cap} ctl={ctl} onOpen={() => setOpen(true)} /></Scaled>
       ) : (
         <Scaled width={size.width} height={size.height}><Device cap={cap} ctl={ctl} /></Scaled>

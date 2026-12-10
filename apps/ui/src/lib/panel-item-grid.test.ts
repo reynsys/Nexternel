@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { itemTilesFit, itemTilesLayout } from "./panel-item-grid.ts";
+import { itemTilesFit, itemTilesLayout, itemsOnNarrowScreen } from "./panel-item-grid.ts";
 
 test("one item is always a tile", () => {
   assert.equal(itemTilesFit({ count: 1, width: 40, height: 40 }), true);
@@ -34,4 +34,12 @@ test("short panels keep their readings side by side as compact tiles before turn
   assert.equal(itemTilesLayout({ count: 3, width: 676, height: 60 }), "compact");
   assert.equal(itemTilesLayout({ count: 3, width: 1005, height: 115 }), "tiles");
   assert.equal(itemTilesLayout({ count: 3, width: 150, height: 60 }), "list");
+});
+
+test("narrow screens: a few items are tiles, more are a list with every row", () => {
+  const phone = (count: number, controls = false) => itemsOnNarrowScreen({ count, rowPx: 316, controls });
+  assert.deepEqual([1, 2, 3, 6].map((n) => phone(n)), ["tiles", "tiles", "list", "list"]);
+  assert.deepEqual([1, 3, 4].map((n) => phone(n, true)), ["tiles", "tiles", "list"]);
+  assert.equal(itemsOnNarrowScreen({ count: 6, rowPx: 726, controls: false }), "tiles");
+  assert.equal(itemsOnNarrowScreen({ count: 7, rowPx: 726, controls: false }), "list");
 });

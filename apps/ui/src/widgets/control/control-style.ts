@@ -4,8 +4,12 @@ import { CONTROL_TEXT, CONTROL_VALUE_WEIGHT } from "../../lib/appearance/type";
 /** The size every control is laid out at. It is then shrunk or grown whole, so a panel of any size has all its content. */
 export const CONTROL_DESIGN = { width: 260, height: 290 };
 
+/** On a narrow screen the whole control is drawn only from this scale: smaller cannot be read or pressed. */
+const NARROW_MIN_SCALE = 0.75;
+
 /** Below this there is no room for the picture: the one-line panel. */
-export function controlFitsOneLine(width: number, height: number): boolean {
+export function controlFitsOneLine(width: number, height: number, narrow = false): boolean {
+  if (narrow && controlScale(width, height) < NARROW_MIN_SCALE) return true;
   return height < 130 || width < 140;
 }
 

@@ -4,6 +4,7 @@ import type { PanelContentMode } from "@nexternel/domain";
 import { api, type CameraRecord } from "../api";
 import { PanelTile } from "../components/PanelTile";
 import { PanelItemGrid } from "../components/PanelItemGrid";
+import { ITEM_NEEDS } from "../lib/panel-item-grid";
 import type { PanelAppearanceLayout } from "../lib/panel-appearance";
 import { useDashboardTileChrome } from "../lib/dashboard-tile-context";
 import { PanelItemChrome } from "./PanelItemChrome";
@@ -100,7 +101,7 @@ export function CameraPanel({
   }
 
   return (
-    <PanelItemGrid layout={layout} rowSize="fluid" itemCount={visible.length} pictureAspect={16 / 9}>
+    <PanelItemGrid layout={layout} rowSize="fluid" itemCount={visible.length} itemNeeds={ITEM_NEEDS.camera}>
       {visible.map((cam) => {
         const name = cam.name.trim();
         return (

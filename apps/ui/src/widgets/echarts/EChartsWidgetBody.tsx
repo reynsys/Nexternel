@@ -13,6 +13,7 @@ import type { EchartsBuildCtx, HistoryPoint } from "./types";
 import { useDashboardTileChrome } from "../../lib/dashboard-tile-context";
 import { useEChartsHost } from "./EChartsHost";
 import { useSkin } from "../../skins/SkinProvider";
+import { useNarrowScreen } from "../../lib/panel-items-context";
 import { usePanelData } from "../../lib/sample-data";
 
 function capabilityIdOf(widget: WidgetInstance): string | null {
@@ -94,6 +95,7 @@ export function EChartsWidgetBody({
   const chartName = dataLabel.trim() || tileTitle || "";
 
   const { textScale } = useSkin();
+  const narrowScreen = useNarrowScreen();
   const ctx: EchartsBuildCtx = useMemo(
     () => ({
       // No reading yet: the needle rests at the start and the dial says "—" (never a made-up 0).
@@ -111,9 +113,10 @@ export function EChartsWidgetBody({
       range,
       tileWidth: hostSize.w,
       tileHeight: hostSize.h,
+      narrowScreen,
       textScale,
     }),
-    [cap, chartName, min, max, config.min, config.max, config.accent, chartPalette, points, range, live, hostSize.w, hostSize.h, textScale]
+    [cap, chartName, min, max, config.min, config.max, config.accent, chartPalette, points, range, live, hostSize.w, hostSize.h, narrowScreen, textScale]
   );
 
   const option = useMemo(() => {

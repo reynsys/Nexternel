@@ -4,20 +4,25 @@ import { PanelTile } from "../../components/PanelTile";
 import { StatusLight } from "../../components/status-light/StatusLight";
 import { useDashboardTileChrome } from "../../lib/dashboard-tile-context";
 import { ItemIcon } from "../../lib/icons/ItemIcon";
+import { ITEM_NEEDS } from "../../lib/panel-item-grid";
+import { useNarrowScreen, useReportPanelItems } from "../../lib/panel-items-context";
 import { resolveItemHeading } from "../../lib/panel-item-display";
 import { useSwitchControl } from "../../widgets/switch/useSwitchControl";
 import { useMetricAppearance } from "../../skins/useMetricAppearance";
 import { itemNameSx } from "../PanelItemChrome";
 import { asSwitchCapability } from "../panel-capabilities";
-import { controlSummary, isDeviceControlKind } from "../../widgets/control/control-view";
+import { controlIsOn, controlSummary, controlToggle, isDeviceControlKind } from "../../widgets/control/control-view";
 import { useDeviceControl } from "../../widgets/control/useDeviceControl";
 import { parseCapabilityReading } from "../parse-capability-reading";
 import type { SemanticCapabilityView } from "./types";
 
 const ROW_MIN_HEIGHT_PX = 36;
+/** Rows are pressed with a finger on a narrow screen. */
+const ROW_MIN_HEIGHT_NARROW_PX = 44;
 
 function RowShell({ item, children }: { item: SemanticCapabilityView; children: React.ReactNode }) {
   const { titleTile, itemDisplay } = useDashboardTileChrome();
+  const narrow = useNarrowScreen();
   const { name, iconId } = resolveItemHeading({
     itemId: item.source.id,
     title: item.label,
@@ -33,7 +38,7 @@ function RowShell({ item, children }: { item: SemanticCapabilityView; children: 
         display: "flex",
         alignItems: "center",
         gap: "8px",
-        minHeight: ROW_MIN_HEIGHT_PX,
+        minHeight: narrow ? ROW_MIN_HEIGHT_NARROW_PX : ROW_MIN_HEIGHT_PX,
         px: "10px",
         "& + &": { borderTop: "1px solid", borderColor: "divider" },
       }}
@@ -91,12 +96,13 @@ function ReadingRow({ item }: { item: SemanticCapabilityView }) {
 function DeviceControlRow({ item }: { item: SemanticCapabilityView }) {
   const cap = item.source;
   const { state, error, change } = useDeviceControl(cap);
+  const narrow = useNarrowScreen();
   return (
     <RowShell item={item}>
       <Typography variant="caption" color={error ? "error" : "text.primary"} noWrap title={error ?? undefined} sx={{ minWidth: 0 }}>
         {error ? "No answer" : controlSummary(cap.kind, state)}
       </Typography>
-      <Switch size="small" checked={state.on !== false} onChange={() => void change({ on: state.on === false })} inputProps={{ "aria-label": `${item.label} on or off` }} />
+      <Switch size={narrow ? "medium" : "small"} checked={controlIsOn(cap.kind, state)} onChange={() => void change(controlToggle(cap.kind, state))} inputProps={{ "aria-label": `${item.label} on or off` }} />
     </RowShell>
   );
 }
@@ -104,6 +110,7 @@ function DeviceControlRow({ item }: { item: SemanticCapabilityView }) {
 function ControlRow({ item }: { item: SemanticCapabilityView }) {
   const cap = item.source;
   const { on, busy, error, toggle } = useSwitchControl(asSwitchCapability(cap), false);
+  const narrow = useNarrowScreen();
   return (
     <RowShell item={item}>
       {busy || error ? (
@@ -112,7 +119,7 @@ function ControlRow({ item }: { item: SemanticCapabilityView }) {
         </Typography>
       ) : null}
       <Switch
-        size="small"
+        size={narrow ? "medium" : "small"}
         checked={on}
         disabled={busy || !cap.hasCommand}
         onChange={() => toggle()}
@@ -124,6 +131,7 @@ function ControlRow({ item }: { item: SemanticCapabilityView }) {
 
 /** Several readings or switches as rows in one tile — used when tiles would not fit. */
 export function SemanticCapabilityList({ items }: { items: SemanticCapabilityView[] }) {
+  useReportPanelItems({ ...ITEM_NEEDS.listRow, count: items.length, across: 1 });
   return (
     <PanelTile sx={{ overflowY: "auto", py: "4px" }}>
       {/* Centred while it fits; scrolls from the first row when it does not. */}
