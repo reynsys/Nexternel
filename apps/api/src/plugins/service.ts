@@ -9,6 +9,7 @@ import type {
   PluginSettingField,
 } from "@nexternel/plugin-sdk";
 import { getPool } from "../db.js";
+import { removeCalendarDates } from "../calendar/calendar.js";
 import { APP_VERSION } from "../version.js";
 import { clearPluginEvents } from "./events.js";
 import { pluginDevicesOffline, removePluginDevices } from "./devices.js";
@@ -37,7 +38,8 @@ export type PluginStatusLevel = "ok" | "warning" | "error";
 
 export type PluginSettingValue =
   | { type: "secret"; isSet: boolean; unreadable?: boolean }
-  | { type: Exclude<PluginSettingField["type"], "secret">; value: string | number | boolean | null };
+  | { type: "data" }
+  | { type: Exclude<PluginSettingField["type"], "secret" | "data">; value: string | number | boolean | null };
 
 export type PluginRecord = {
   id: string;
@@ -102,6 +104,7 @@ export function normalizeGrants(raw: Partial<PluginGrants> | undefined, requeste
       ? raw!.control.filter((c): c is string => typeof c === "string")
       : [],
     notify: Boolean(requested.notify) && raw?.notify === true,
+    calendar: Boolean(requested.calendar) && raw?.calendar === true,
   };
 }
 
@@ -110,6 +113,7 @@ function settingValue(field: PluginSettingField, stored: unknown): PluginSetting
     if (!isEncryptedSecret(stored)) return { type: "secret", isSet: false };
     return decryptSecret(stored) === null ? { type: "secret", isSet: false, unreadable: true } : { type: "secret", isSet: true };
   }
+  if (field.type === "data") return { type: "data" };
   const value = stored === undefined ? field.default ?? null : (stored as string | number | boolean | null);
   return { type: field.type, value };
 }
@@ -290,6 +294,7 @@ export async function setPluginGrants(id: string, raw: Partial<PluginGrants>): P
     [id, JSON.stringify(grants)]
   );
   if (!grants.devices && row.grants.devices) await removePluginDevices(id);
+  if (!grants.calendar) await removeCalendarDates(id);
   await logPluginAction(id, "permissions-changed", { grants });
   return rowToRecord(res.rows[0]!);
 }
@@ -302,6 +307,9 @@ export async function setPluginBell(id: string, raw: unknown): Promise<PluginRec
   await logPluginAction(id, "bell-changed", { bell });
   return getPluginRecord(id);
 }
+
+/** The most one "data" setting holds (a year of dates is a few kB). */
+const MAX_DATA_BYTES = 200_000;
 
 /** Check and store settings from the plugin's settings page. Secrets left empty keep their value. */
 export async function savePluginSettings(
@@ -345,6 +353,10 @@ export async function savePluginSettings(
         if (typeof v !== "string" || !/^([01]\d|2[0-3]):[0-5]\d$/.test(v)) errors.push(`${f.label}: use HH:MM`);
         else next[f.key] = v;
         break;
+      case "data":
+        if (JSON.stringify(v ?? null).length > MAX_DATA_BYTES) errors.push(`${f.label}: too much to keep`);
+        else next[f.key] = v ?? null;
+        break;
     }
   }
   if (errors.length) return { ok: false, errors };
@@ -377,6 +389,7 @@ export async function removePlugin(id: string): Promise<boolean> {
   logs.delete(id);
   await getPool().query(`DELETE FROM plugin_panel_content WHERE plugin_id = $1`, [id]);
   await removePluginDevices(id);
+  await removeCalendarDates(id);
   await removePackages(id);
   await logPluginAction(id, "removed");
   return true;

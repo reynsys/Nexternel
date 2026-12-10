@@ -1,6 +1,7 @@
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from "fastify";
 import type { PluginGrants, PluginManifest } from "@nexternel/plugin-sdk";
 import { getPool } from "../db.js";
+import { parseCalendarEntries, setCalendarDates } from "../calendar/calendar.js";
 import { listCapabilities } from "../capabilities/store.js";
 import { isHistoryRange, type HistoryRange } from "../history/influx.js";
 import { queryCapabilityHistory } from "../history/query.js";
@@ -91,6 +92,16 @@ export const pluginDoorwayRoutes: FastifyPluginAsync = async (app) => {
     if (!parsed.ok) return reply.code(400).send({ error: { code: "bad_request", message: parsed.error } });
     await definePluginDevices(p.id, parsed.devices);
     return { ok: true, devices: parsed.devices.length };
+  });
+
+  app.put<{ Body: { entries?: unknown; problem?: unknown } }>("/api/v1/plugin-api/calendar", async (request, reply) => {
+    const p = request.plugin!;
+    if (!p.grants.calendar) return deny(reply, 403, "Showing dates in the Calendar was not approved for this plugin");
+    const parsed = parseCalendarEntries(request.body?.entries);
+    if (!parsed.ok) return reply.code(400).send({ error: { code: "bad_request", message: parsed.error } });
+    const problem = typeof request.body?.problem === "string" ? request.body.problem.trim().slice(0, 300) : "";
+    await setCalendarDates(p.id, parsed.entries, problem || null);
+    return { ok: true, dates: parsed.entries.length };
   });
 
   app.put<{ Body: { values?: unknown } }>("/api/v1/plugin-api/settings", async (request, reply) => {

@@ -2,6 +2,12 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.8.1 — 10/12/2026
+
+- **Calendar:** shows dates from extensions, with a coloured dot on the day and a list of the next days. The arrows show other months.
+- **Bin collection (new extension):** your bin days in the Calendar. Type in how often each bin is collected, or use your council's calendar file (.ics). A reminder comes in Nexternel's notifications at the time you choose. Install it under Extensions.
+- **When dates run out or cannot be renewed,** the Calendar and the notifications say so.
+
 ## V5.7.1 — 10/12/2026
 
 - **Automations (new, in the side menu):** when something changes, Nexternel switches what you choose. Start from a reading, a door, motion or a switch, a time, or sunrise / sunset; add checks ("only if"); switch lights, sockets, heating, fans and blinds or send a notification; and turn things off again afterwards. It works without the internet.

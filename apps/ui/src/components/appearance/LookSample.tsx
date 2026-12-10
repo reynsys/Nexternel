@@ -129,6 +129,7 @@ const day = (d: number, code: number, description: string, max: number, min: num
 const SAMPLE_DATA: PanelData = {
   history: async (id, range) => ({ ...sampleSeries(id, range), range }),
   historyBatch: async (ids, range) => ({ range, series: ids.map((id) => sampleSeries(id, range)) }),
+  calendar: async () => ({ sources: [] }),
   weather: async () => ({
     temperature: 14, humidity: 62, windSpeed: 11, weatherCode: 1, description: "Mainly clear", time: new Date().toISOString(), source: "sample",
     forecast: [day(0, 1, "Mainly clear", 15, 8), day(1, 3, "Cloudy", 13, 7), day(2, 61, "Light rain", 12, 6), day(3, 2, "Partly cloudy", 14, 7), day(4, 0, "Clear", 16, 8)],

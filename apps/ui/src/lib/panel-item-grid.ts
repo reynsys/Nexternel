@@ -159,6 +159,8 @@ export const ITEM_NEEDS = {
   /** A digital clock: its date is readable from this width. */
   digitalClock: { minPx: 220, itemPx: 80 },
   weather: { minPx: 260, itemPx: 185 },
+  /** A month with dates on it, and the next two days under it. */
+  calendar: { minPx: 280, itemPx: 330 },
 } as const;
 
 /** More controls than this are a list on a narrow screen (each on its own would fill screens). */

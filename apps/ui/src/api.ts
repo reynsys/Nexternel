@@ -1528,6 +1528,9 @@ export const api = {
       body: JSON.stringify({ action, params }),
     }).then((r) => r.result),
 
+  /** Dates for the Calendar panel, brought by extensions. */
+  calendar: () => apiFetch<CalendarResponse>("/api/v1/calendar"),
+
   pluginPanelContent: (pluginId: string, panelId: string) =>
     apiFetch<{ content: { title: string; body: string; updatedAt: string } | null }>(
       `/api/v1/plugin-panels/${encodeURIComponent(pluginId)}/${encodeURIComponent(panelId)}/content`
@@ -1944,7 +1947,7 @@ export type SystemInfo = {
   measuredAt?: string;
 };
 
-export type PluginPermissionKey = "devices" | "read" | "control" | "notify";
+export type PluginPermissionKey = "devices" | "read" | "control" | "notify" | "calendar";
 
 export type PluginGrants = {
   devices: boolean;
@@ -1953,12 +1956,14 @@ export type PluginGrants = {
   /** Items the plugin may switch on or off. */
   control: string[];
   notify: boolean;
+  calendar: boolean;
 };
 
 export type PluginSettingField = {
   key: string;
   label: string;
-  type: "text" | "secret" | "number" | "select" | "toggle" | "time";
+  /** "data" is kept for the extension's own page and never drawn as a field. */
+  type: "text" | "secret" | "number" | "select" | "toggle" | "time" | "data";
   help?: string;
   required?: boolean;
   default?: string | number | boolean;
@@ -1969,7 +1974,8 @@ export type PluginSettingField = {
 
 export type PluginSettingValue =
   | { type: "secret"; isSet: boolean; unreadable?: boolean }
-  | { type: Exclude<PluginSettingField["type"], "secret">; value: string | number | boolean | null };
+  | { type: "data" }
+  | { type: Exclude<PluginSettingField["type"], "secret" | "data">; value: string | number | boolean | null };
 
 export type PluginRunState = "running" | "starting" | "stopped" | "crashed" | "waiting";
 
@@ -2009,7 +2015,7 @@ export type PluginPanelInfo = {
   defaultSize?: { w: number; h: number };
 };
 
-export type PluginPageInfo = { id: string; label: string; block: "tracking" | "setup" };
+export type PluginPageInfo = { id: string; label: string; block: "tracking" | "setup" | "dates" };
 
 export type PluginPanelAnswer = { text: string; done: boolean; error: string | null };
 
@@ -2096,6 +2102,12 @@ export type UpdateStatus = {
   nightlyCheck: string;
   canUpdate: boolean;
 };
+
+/** A day with something on it; `colour` null = the theme's. */
+export type CalendarEntry = { date: string; label: string; colour: string | null };
+/** One extension's dates, and what must be known about them (not renewed, running out). */
+export type CalendarSource = { id: string; name: string; entries: CalendarEntry[]; problem: string | null };
+export type CalendarResponse = { sources: CalendarSource[] };
 
 export type NotificationItem = {
   id: string;

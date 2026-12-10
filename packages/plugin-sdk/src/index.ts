@@ -25,13 +25,16 @@ export interface PluginPermissionRequests {
   control?: string;
   /** Post messages to Nexternel's notifications. */
   notify?: string;
+  /** Show dates in the Calendar panel. */
+  calendar?: string;
 }
 
 export type PluginPermissionKey = keyof PluginPermissionRequests;
 
-export const PLUGIN_PERMISSION_KEYS: readonly PluginPermissionKey[] = ["devices", "read", "control", "notify"];
+export const PLUGIN_PERMISSION_KEYS: readonly PluginPermissionKey[] = ["devices", "read", "control", "notify", "calendar"];
 
-export type PluginSettingType = "text" | "secret" | "number" | "select" | "toggle" | "time";
+/** "data": kept for the plugin's own page (any JSON, up to 200 kB); never drawn as a field and never sent to a screen. */
+export type PluginSettingType = "text" | "secret" | "number" | "select" | "toggle" | "time" | "data";
 
 /** One field on the plugin's settings page (drawn by Nexternel). */
 export interface PluginSettingField {
@@ -56,6 +59,7 @@ export interface PluginGrants {
   /** Capability ids the plugin may switch. Empty = not granted. */
   control: string[];
   notify: boolean;
+  calendar: boolean;
 }
 
 /** Panel building blocks a plugin can offer; Nexternel draws them so they match every other panel. */
@@ -72,7 +76,7 @@ export interface PluginPanelDef {
 }
 
 /** Whole pages a plugin can offer, drawn by Nexternel like its panels. */
-export type PluginPageBlock = "tracking" | "setup";
+export type PluginPageBlock = "tracking" | "setup" | "dates";
 
 /** A page in the side menu, shown while the plugin is switched on. */
 export interface PluginPageDef {

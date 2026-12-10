@@ -10,7 +10,8 @@ import { pushPluginEvent } from "./events.js";
  * The browser waits for the plugin's answer, so a call is one question and one reply.
  */
 const REPLY_MS = 30_000;
-const MAX_PARAMS_BYTES = 8_000;
+/** Room for a file chosen on the page (a calendar file). */
+const MAX_PARAMS_BYTES = 600_000;
 
 type PageCall = { pluginId: string; resolve: (reply: { result?: unknown; error?: string }) => void };
 const calls = new Map<string, PageCall>();

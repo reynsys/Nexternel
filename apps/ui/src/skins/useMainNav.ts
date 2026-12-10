@@ -1,12 +1,15 @@
 import { useMemo } from "react";
 import ExtensionRoundedIcon from "@mui/icons-material/ExtensionRounded";
 import PlaceOutlinedIcon from "@mui/icons-material/PlaceOutlined";
+import CalendarMonthOutlinedIcon from "@mui/icons-material/CalendarMonthOutlined";
 import TuneOutlinedIcon from "@mui/icons-material/TuneOutlined";
 import PublicRoundedIcon from "@mui/icons-material/PublicRounded";
 import { usePluginHostOptional } from "../plugins/PluginHostContext";
 import { useAnywhereView } from "../lib/use-anywhere-view";
 import { PAID_ON_SALE } from "../lib/paid-on-sale";
 import { ANYWHERE_PATH, MAIN_NAV, MANAGE_EXTENSIONS_PATH, type NavItem } from "./nav";
+
+const PAGE_ICON = { setup: TuneOutlinedIcon, dates: CalendarMonthOutlinedIcon, tracking: PlaceOutlinedIcon };
 
 /**
  * The main menu, with one Extensions group just above Settings: the page of each switched-on
@@ -24,7 +27,7 @@ export function useMainNav(canSeeSystem: boolean): NavItem[] {
         (p.pages ?? []).map((page) => ({
           label: page.label,
           to: `/plugin-page/${p.id}/${page.id}`,
-          icon: page.block === "setup" ? TuneOutlinedIcon : PlaceOutlinedIcon,
+          icon: PAGE_ICON[page.block] ?? PlaceOutlinedIcon,
           auth: true,
         }))
       );

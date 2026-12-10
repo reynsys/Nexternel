@@ -51,6 +51,20 @@ test("secret settings cannot carry a default and selects need options", () => {
   assert.equal(validatePluginManifest({ ...example, settings: [{ key: "s", label: "S", type: "select" }] }).ok, false);
 });
 
+test("an extension can ask for the Calendar, keep its own data and offer a dates page", () => {
+  const r = validatePluginManifest({
+    ...example,
+    permissions: { calendar: "Shows your bins" },
+    settings: [{ key: "config", label: "Bins", type: "data" }],
+    pages: [{ id: "bins", label: "Bins", block: "dates" }],
+  });
+  assert.equal(r.ok, true);
+  assert.equal(normalizeGrants({ calendar: true }, { calendar: "Shows your bins" }).calendar, true);
+  // Never without being asked for, or approved.
+  assert.equal(normalizeGrants({ calendar: true }, {}).calendar, false);
+  assert.equal(normalizeGrants({}, { calendar: "Shows your bins" }).calendar, false);
+});
+
 test("version comparison", () => {
   assert.equal(nexternelVersionAtLeast("V5.2.86", "V5.2.86"), true);
   assert.equal(nexternelVersionAtLeast("V5.2.86", "V5.2.90"), false);
@@ -60,10 +74,10 @@ test("version comparison", () => {
 
 test("grants never exceed what the plugin asked for", () => {
   const grants = normalizeGrants(
-    { devices: true, read: "all", control: ["x"], notify: true },
+    { devices: true, read: "all", control: ["x"], notify: true, calendar: true },
     { devices: "why", notify: "why" }
   );
-  assert.deepEqual(grants, { devices: true, read: null, control: [], notify: true });
+  assert.deepEqual(grants, { devices: true, read: null, control: [], notify: true, calendar: false });
 });
 
 test("required settings are reported until filled in", () => {

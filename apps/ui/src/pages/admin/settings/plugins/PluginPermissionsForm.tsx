@@ -16,6 +16,7 @@ const LABELS: Record<PluginPermissionKey, string> = {
   read: "See your readings and history",
   control: "Switch your devices on or off",
   notify: "Post notifications",
+  calendar: "Show dates in the Calendar",
 };
 
 /** Sensible starting point when installing: everything asked for, except control. */
@@ -25,6 +26,7 @@ export function defaultGrants(requested: Partial<Record<PluginPermissionKey, str
     read: requested.read ? "all" : null,
     control: [],
     notify: Boolean(requested.notify),
+    calendar: Boolean(requested.calendar),
   };
 }
 
@@ -65,6 +67,7 @@ export function PluginPermissionsForm({ requested, grants, onChange, controlPick
         const on =
           key === "devices" ? grants.devices
           : key === "notify" ? grants.notify
+          : key === "calendar" ? grants.calendar
           : key === "read" ? grants.read !== null
           : grants.control.length > 0;
         return (
@@ -82,6 +85,7 @@ export function PluginPermissionsForm({ requested, grants, onChange, controlPick
                       const checked = e.target.checked;
                       if (key === "devices") onChange({ ...grants, devices: checked });
                       if (key === "notify") onChange({ ...grants, notify: checked });
+                      if (key === "calendar") onChange({ ...grants, calendar: checked });
                       if (key === "read") onChange({ ...grants, read: checked ? "all" : null });
                     }}
                   />

@@ -29,10 +29,12 @@ export function normalizePluginBell(raw: unknown): PluginBell {
 /**
  * The level a plugin's message gets in the bell, or null when it is not shown. Red ("act now") is
  * kept for Nexternel itself (status lights, problems with the system), so plugins reach amber at most.
+ * A "reminder" is one the person set up themselves: it looks like information, and only "none" stops it.
  */
 export function pluginMessageLevel(requested: unknown, bell: PluginBell): NotificationLevel | null {
   const level = normalizeLevel(requested) === "info" ? "info" : "warning";
   if (bell === "none") return null;
+  if (requested === "reminder") return "info";
   if (bell === "important" && level === "info") return null;
   return level;
 }

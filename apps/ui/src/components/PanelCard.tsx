@@ -8,7 +8,7 @@ import type { RuntimePanelInstance } from "../lib/panel-compatibility/types";
 import { runtimeConfigToPanelRecord } from "../lib/panel-compatibility/panel-config";
 import { PanelHost } from "../panels/PanelHost";
 import { WidgetErrorBoundary } from "./WidgetErrorBoundary";
-import { DashboardTileContext } from "../lib/dashboard-tile-context";
+import { DashboardTileContext, type PanelTitleExtras } from "../lib/dashboard-tile-context";
 import { readPanelItemDisplay } from "../lib/panel-item-display";
 import { useFitText } from "../lib/use-fit-text";
 import { panelTitleIcon } from "../lib/panel-title-icon";
@@ -50,7 +50,10 @@ function PanelTitleTile({
   light,
   actions,
   toolsInline = false,
+  contentTools,
 }: {
+  /** Buttons of the panel's content (the calendar's months); not while arranging. */
+  contentTools?: ReactNode;
   /** A short panel while arranging: grip and buttons on the name's line (no room for a line of their own). */
   toolsInline?: boolean;
   /** Status light for the panel's only reading (inline at the right, or a bar along the bottom). */
@@ -179,6 +182,7 @@ function PanelTitleTile({
       ) : null}
       </Box>
       {lightOnAreaRow || inline ? null : light}
+      {contentTools && !actions ? <Box sx={{ display: "flex", gap: "6px", flexShrink: 0 }}>{contentTools}</Box> : null}
       {inline ? tools : null}
     </Box>
   );
@@ -248,12 +252,13 @@ export function PanelCard({
     ro.observe(el);
     return () => ro.disconnect();
   }, [Boolean(editActions)]);
+  const [extras, setTitleExtras] = useState<PanelTitleExtras | null>(null);
   const switchStyle = readPanelSwitchStyle(runtimeConfigToPanelRecord(w.config));
   const motion = readPanelMotion(runtimeConfigToPanelRecord(w.config));
   const statusPrefs = useStatusLightPrefs();
   const heading = panelHeading(w, capabilities, sectionRoomId, cameras);
   // While arranging, every panel shows its name, so each one can be told apart and grabbed.
-  const tileTitle = heading.title ?? (editActions ? editFallbackTitle ?? null : null);
+  const tileTitle = (heading.title && extras?.title) || (heading.title ?? (editActions ? editFallbackTitle ?? null : null));
   const areaLabel = heading.area;
   const rangeNote =
     normalizePanelKind(w.type) === "panel.charts"
@@ -341,6 +346,7 @@ export function PanelCard({
             light={titlePlacement === "inline" ? lightAt("inline") : null}
             actions={editActions}
             toolsInline={short}
+            contentTools={extras?.tools}
           />
         ) : null}
         {titlePlacement === "under-title" ? lightAt("gap-bar") : null}
@@ -368,6 +374,7 @@ export function PanelCard({
               statusLook,
               switchStyle,
               editing: editMode,
+              setTitleExtras,
             }}
           >
             <WidgetErrorBoundary widgetId={w.id} widgetType={w.type} resetKey={`${w.type}:${JSON.stringify(w.config ?? {})}`}>

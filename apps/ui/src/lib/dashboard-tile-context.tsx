@@ -1,4 +1,4 @@
-import { createContext, useContext } from "react";
+import { createContext, useContext, type ReactNode } from "react";
 import type { PanelHeading } from "./panel-heading";
 import { DEFAULT_ITEM_DISPLAY, type PanelItemDisplay } from "./panel-item-display";
 import type { StatusLook } from "../components/status-light/StatusLight";
@@ -7,6 +7,9 @@ import type { SwitchStyleId } from "./switch-styles";
 export type PanelTitleTileSnapshot = PanelHeading & {
   rangeNote: string | null;
 };
+
+/** What a panel's content puts in its title: another name while it shows something else, and buttons. */
+export type PanelTitleExtras = { title: string | null; tools: ReactNode };
 
 export type DashboardTileChrome = {
   /** When false, widget bodies must not render their own headings (the title tile owns the title). */
@@ -31,6 +34,8 @@ export type DashboardTileChrome = {
   switchStyle?: SwitchStyleId;
   /** The dashboard is being edited: readings without limits show their empty "set limits" light. */
   editing?: boolean;
+  /** Dashboard panels only: the content's own part of the title (the calendar's month buttons). */
+  setTitleExtras?: (extras: PanelTitleExtras | null) => void;
 };
 
 const defaultChrome: DashboardTileChrome = {

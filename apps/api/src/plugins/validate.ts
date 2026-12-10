@@ -14,7 +14,7 @@ const PLUGIN_SERVICE_NAMES = ["gps"];
 
 export const SUPPORTED_PLUGIN_API_VERSIONS: readonly PluginApiVersion[] = [1];
 
-const SETTING_TYPES: readonly PluginSettingType[] = ["text", "secret", "number", "select", "toggle", "time"];
+const SETTING_TYPES: readonly PluginSettingType[] = ["text", "secret", "number", "select", "toggle", "time", "data"];
 
 /** Plugin ids end up in folder names, device slugs and user names, so keep them plain. */
 export const PLUGIN_ID_RE = /^[a-z0-9][a-z0-9-]{1,39}$/;
@@ -118,7 +118,7 @@ function validatePanels(raw: unknown, errors: string[]): PluginPanelDef[] {
   return out;
 }
 
-const PAGE_BLOCKS = ["tracking", "setup"] as const;
+const PAGE_BLOCKS = ["tracking", "setup", "dates"] as const;
 
 function validatePages(raw: unknown, errors: string[]): PluginPageDef[] {
   if (raw === undefined) return [];

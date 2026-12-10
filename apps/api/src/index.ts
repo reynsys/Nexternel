@@ -60,6 +60,7 @@ import { ensurePluginSchema } from "./plugins/ensure-schema.js";
 import { pluginDoorwayRoutes } from "./plugins/doorway.js";
 import { pluginHostRoutes } from "./plugins/host-routes.js";
 import { pluginPageRoutes } from "./plugins/pages.js";
+import { calendarRoutes } from "./calendar/routes.js";
 import { ensurePluginServicesAtStart } from "./plugins/services.js";
 import { pluginPanelRoutes } from "./plugins/panels.js";
 import { ensureHostKey } from "./plugins/packages.js";
@@ -176,6 +177,7 @@ await app.register(async (api) => {
   await api.register(pluginHostRoutes);
   await api.register(pluginPanelRoutes);
   await api.register(pluginPageRoutes);
+  await api.register(calendarRoutes);
   await api.register(notificationsRoutes);
   await api.register(esphomeGateRoutes);
   await api.register(boardUpdateRoutes);

@@ -16,7 +16,7 @@ function initialDraft(plugin: PluginInfo): Draft {
   const draft: Draft = {};
   for (const f of plugin.settingsFields) {
     const v = plugin.settings[f.key];
-    if (!v || v.type === "secret") draft[f.key] = "";
+    if (!v || v.type === "secret" || v.type === "data") draft[f.key] = "";
     else if (f.type === "toggle") draft[f.key] = v.value === true;
     else draft[f.key] = v.value === null || v.value === undefined ? "" : String(v.value);
   }
@@ -47,14 +47,16 @@ export function PluginSettingsForm({
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
 
-  if (plugin.settingsFields.length === 0) return null;
+  // An extension's own data belongs to its page.
+  const fields = plugin.settingsFields.filter((f) => f.type !== "data");
+  if (fields.length === 0) return null;
 
   async function save() {
     setBusy(true);
     setError(null);
     setSaved(false);
     const values: Record<string, unknown> = {};
-    for (const f of plugin.settingsFields) {
+    for (const f of fields) {
       const v = draft[f.key];
       // An empty secret box means "keep what is saved".
       if (f.type === "secret" && v === "") continue;
@@ -65,7 +67,7 @@ export function PluginSettingsForm({
       setSaved(true);
       setDraft((d) => {
         const next = { ...d };
-        for (const f of plugin.settingsFields) if (f.type === "secret") next[f.key] = "";
+        for (const f of fields) if (f.type === "secret") next[f.key] = "";
         return next;
       });
     } catch (err) {
@@ -77,7 +79,7 @@ export function PluginSettingsForm({
 
   return (
     <Stack spacing={2} sx={{ maxWidth: 520 }}>
-      {plugin.settingsFields.map((f) => {
+      {fields.map((f) => {
         const id = `plugin-${plugin.id}-${f.key}`;
         if (f.type === "toggle") {
           return (

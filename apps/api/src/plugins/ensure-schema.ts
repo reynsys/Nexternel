@@ -51,6 +51,14 @@ CREATE TABLE IF NOT EXISTS plugin_panel_content (
     PRIMARY KEY (plugin_id, panel_id)
 );
 
+-- Dates an extension shows in the Calendar panel: its whole list, replaced each time (calendar/calendar.ts).
+CREATE TABLE IF NOT EXISTS calendar_dates (
+    plugin_id       VARCHAR(100) PRIMARY KEY,
+    entries         JSONB NOT NULL DEFAULT '[]',
+    problem         TEXT,
+    updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 CREATE TABLE IF NOT EXISTS notifications (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     source          VARCHAR(120) NOT NULL,

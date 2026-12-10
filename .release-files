@@ -72,6 +72,9 @@ apps/api/src/backup/topic-roots.test.ts
 apps/api/src/backup/topic-roots.ts
 apps/api/src/backup/types.ts
 apps/api/src/backup/upload.ts
+apps/api/src/calendar/calendar.test.ts
+apps/api/src/calendar/calendar.ts
+apps/api/src/calendar/routes.ts
 apps/api/src/cameras/connection.ts
 apps/api/src/cameras/ensure-schema.ts
 apps/api/src/cameras/go2rtc.ts
@@ -435,6 +438,8 @@ apps/ui/src/lib/backup-file.ts
 apps/ui/src/lib/board-updates.ts
 apps/ui/src/lib/button-rows-guard.test.ts
 apps/ui/src/lib/button-words-guard.test.ts
+apps/ui/src/lib/calendar-month.test.ts
+apps/ui/src/lib/calendar-month.ts
 apps/ui/src/lib/camera-player.ts
 apps/ui/src/lib/capability-icons.ts
 apps/ui/src/lib/capability-kind-labels.ts
@@ -698,6 +703,7 @@ apps/ui/src/plugins/blocks/MapPanel.tsx
 apps/ui/src/plugins/blocks/TextPanel.tsx
 apps/ui/src/plugins/blocks/use-panel-content.ts
 apps/ui/src/plugins/loadContributions.ts
+apps/ui/src/plugins/pages/DatesPage.tsx
 apps/ui/src/plugins/pages/SetupPage.tsx
 apps/ui/src/plugins/pages/TrackingMap.tsx
 apps/ui/src/plugins/pages/TrackingPage.tsx

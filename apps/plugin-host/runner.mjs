@@ -215,7 +215,16 @@ const nx = Object.freeze({
   /** Switch a device this plugin was allowed to control: action "on" | "off" | "toggle". */
   control: (capabilityId, action) => call("POST", "/control", { capabilityId, action }),
 
-  /** Add a message to Nexternel's notifications: level "info" | "warning" | "alert". */
+  /**
+   * Show dates in the Calendar panel: the whole list each time, at least once a day, as
+   * [{ date: "YYYY-MM-DD", label, colour: "#rrggbb" }]. `problem` is shown with them when they may be wrong.
+   */
+  setCalendar: ({ entries, problem = null }) => call("PUT", "/calendar", { entries, problem }),
+
+  /**
+   * Add a message to Nexternel's notifications: level "info" | "warning" | "alert", or "reminder" for
+   * one the person set up themselves (shown even when they chose "Only important ones").
+   */
   notify: ({ title, body = "", level = "info" }) => call("POST", "/notify", { title, body, level }),
   /** Short status line under Settings → Extensions: state "ok" | "warning" | "error". */
   status: (state, message) => call("POST", "/status", { state, message }),

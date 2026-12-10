@@ -110,7 +110,7 @@ export function InstalledPlugin({
 
       <ButtonRow sx={{ mt: 1.5 }}>
         {/* A setup page is opened from here; other own pages hold their settings and are opened from the side menu (Rey 21/11). */}
-        {p.settingsFields.length > 0 && canManage && page?.block === "setup" ? (
+        {p.settingsFields.length > 0 && canManage && (page?.block === "setup" || page?.block === "dates") ? (
           <Button
             size="small"
             variant="outlined"

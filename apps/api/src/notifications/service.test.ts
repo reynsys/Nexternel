@@ -15,6 +15,12 @@ test("'important only' (the default) keeps plain information out of the bell", (
   assert.equal(pluginMessageLevel("alert", "important"), "warning");
 });
 
+test("a reminder the person set up shows as information, also with 'important only'", () => {
+  assert.equal(pluginMessageLevel("reminder", "important"), "info");
+  assert.equal(pluginMessageLevel("reminder", "all"), "info");
+  assert.equal(pluginMessageLevel("reminder", "none"), null);
+});
+
 test("'none' keeps every message of the plugin out of the bell", () => {
   assert.equal(pluginMessageLevel("alert", "none"), null);
 });

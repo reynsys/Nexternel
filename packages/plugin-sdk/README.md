@@ -28,7 +28,7 @@ Nexternel runs each extension in its own process, away from the rest of the home
 
 - `id`: 2 to 40 lowercase letters, digits or dashes. It never changes.
 - `version`: looks like `1.0.1`.
-- `permissions`: `devices`, `read`, `control` and `notify`. Each one needs a short reason. The person installing the extension reads these reasons and approves each permission separately.
+- `permissions`: `devices`, `read`, `control`, `notify` and `calendar`. Each one needs a short reason. The person installing the extension reads these reasons and approves each permission separately.
 - `minNexternel`: the oldest Nexternel your extension works with. Set it to `V5.4.1` or later if you rely on switch confirmation (see below).
 
 ## Devices and items
@@ -110,13 +110,32 @@ nx.onCommand(async ({ device, item, action, values }) => {
 - **When your extension stops, crashes or is switched off, all its devices go offline at once.** Their values show as not current, and presses are refused with a plain reason (for example "The extension for this device is switched off"). You don't need to do anything for this.
 - A real device that has gone away (out of battery, out of Wi-Fi) should stop getting readings sent for it. After 3 minutes the owner then sees its values as not current.
 
+## Dates in the Calendar
+
+From V5.8.1 an extension can show dates in the owner's Calendar panel (`calendar` permission):
+
+```js
+await nx.setCalendar({
+  entries: [{ date: "2026-12-16", label: "Garden", colour: "#22a55b" }],
+  problem: null,
+});
+```
+
+- `date` is a day (`YYYY-MM-DD`), not a moment. `label` is at most 80 characters, and `colour` is optional.
+- **The list is complete.** It replaces the one before (up to 2000 dates). One wrong date refuses the whole list, and the old one stays.
+- **Send it again at least once a day, even when nothing changed.** After 2 days of silence, or when your extension is not running, the Calendar says so.
+- **Say when the dates may be wrong.** `problem` is one or two plain sentences shown under the month ("Bin dates not renewed since 8 Dec 2026."). Keep sending the dates you have.
+
+A page with `"block": "dates"` is the setup page for days that come back; see `plugins-src/bin-collection`.
+
 ## Other things `nx` offers
 
 - `nx.settings`, `nx.saveSettings(values)`: the settings page fields from the manifest. Secrets are kept encrypted.
 - `nx.dataDir`: a folder only your extension can read and write.
 - `nx.readings()`, `nx.history(ids, range)`: readings from the areas the owner allowed (`read` permission).
 - `nx.control(itemId, "on" | "off" | "toggle")`: switch another device the owner ticked (`control` permission). It waits for that device's confirmation in the same way.
-- `nx.notify({ title, body, level })`: a message in the owner's notifications (`notify` permission).
+- `nx.notify({ title, body, level })`: a message in the owner's notifications (`notify` permission). An owner sees only warnings unless they choose all messages. Use `level: "reminder"` for a reminder the owner set up (from V5.8.1): it always shows, unless they switched your notifications off.
+- A setting with `"type": "data"` (from V5.8.1) keeps any JSON up to 200 kB for your own page. It is in backups, and it is never shown as a field.
 - `nx.status(state, message)`: a short status line under Settings → Extensions. Use it to say, in plain words, what is wrong and what to do.
 - `nx.onPanelRequest`, `nx.onPageCall`, `nx.setPanelContent`: your own panels and pages.
 - `nx.log(...)`: lines the owner can see in the extension's log.
