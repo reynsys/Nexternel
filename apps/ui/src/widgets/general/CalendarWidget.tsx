@@ -9,7 +9,7 @@ import { genericTileFitLinesSize, genericTileLinesQuerySx } from "./tile-type";
 import { panelContentRootSx } from "../../components/DashboardTileBody";
 import { PanelNotice } from "../../components/PanelNotice";
 import { useDashboardTileChrome } from "../../lib/dashboard-tile-context";
-import { calendarLayout, dayKey, dayOf, daysFrom, daysThatFit, entriesByDay, LINE_PX, monthCells, shortDay } from "../../lib/calendar-month";
+import { calendarKinds, calendarPlan, DATE_PX, dayKey, dayOf, daysFrom, daysThatFit, entriesByDay, KIND_PX, kindKey, LEGEND_LINE_PX, LINE_PX, monthCells, namesUnderDate, numberDay, ROW_PX, shortDay, type CalendarKind } from "../../lib/calendar-month";
 import { ICON_SIZE } from "../../lib/appearance/type";
 import { useLiveChanges } from "../../lib/live-changes";
 import { ITEM_NEEDS } from "../../lib/panel-item-grid";
@@ -23,10 +23,6 @@ const WEEK_DAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
 /** A wall screen left on another month goes back to this one. */
 const BACK_TO_NOW_MS = 2 * 60_000;
 const MAX_DOTS = 4;
-/** The list's day column ("Wed 16 Dec") and its space, at Normal text size. */
-const DAY_PX = 84;
-/** The list's part of a wide, low tile. */
-const SIDE = 0.5;
 
 function useNow(intervalMs = 60_000) {
   const [now, setNow] = useState(() => new Date());
@@ -46,13 +42,66 @@ function useCalendarDates() {
 }
 
 /** One thing on a day. The ring keeps a black or white one visible on any background. */
-const Dot = ({ e, px }: { e: CalendarEntry; px: number | string }) => (
+const Dot = ({ colour, px }: { colour: string | null; px: number | string }) => (
   <Box
     component="span"
     data-nx-calendar-dot
-    sx={{ width: px, height: px, borderRadius: "50%", flexShrink: 0, bgcolor: e.colour ?? "primary.main", boxShadow: (t) => `0 0 0 1px ${t.palette.divider}` }}
+    sx={{ width: px, height: px, borderRadius: "50%", flexShrink: 0, bgcolor: colour ?? "primary.main", boxShadow: (t) => `0 0 0 1px ${t.palette.divider}` }}
   />
 );
+
+const Named = ({ colour, label }: { colour: string | null; label: string }) => (
+  <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, minWidth: 0, maxWidth: "100%" }}>
+    <Dot colour={colour} px={9} />
+    <Typography variant="body2" noWrap title={label}>{label}</Typography>
+  </Box>
+);
+
+/** The next days as a table: a row for each day, a column for each kind, and under it which is which. */
+function DaysTable({ list, kinds, on, textScale }: { list: [string, CalendarEntry[]][]; kinds: CalendarKind[]; on: Set<string>; textScale: number }) {
+  const scale = Math.max(1, textScale);
+  return (
+    <>
+      <Box
+        component="table"
+        data-nx-calendar-table
+        sx={{
+          width: "100%",
+          tableLayout: "fixed",
+          borderCollapse: "collapse",
+          flexShrink: 0,
+          "& td, & tbody th": { height: ROW_PX * scale, p: 0, boxSizing: "border-box", borderBottom: 1, borderColor: "divider" },
+          "& td": { borderLeft: 1, borderColor: "divider", textAlign: "center", lineHeight: 0 },
+        }}
+      >
+        <colgroup>
+          <col style={{ width: DATE_PX * scale }} />
+          {kinds.map((k) => <col key={k.key} style={{ minWidth: KIND_PX * scale }} />)}
+        </colgroup>
+        <tbody>
+          {list.map(([day]) => (
+            <tr key={day} data-nx-calendar-line>
+              <Typography component="th" scope="row" variant="body2" noWrap sx={{ textAlign: "left", fontWeight: "fontWeightBold" }}>
+                {numberDay(day)}
+              </Typography>
+              {kinds.map((k) => {
+                const here = on.has(`${day} ${k.key}`);
+                return (
+                  <Box component="td" key={k.key} title={here ? k.label : undefined} aria-label={here ? k.label : undefined}>
+                    {here ? <Box component="span" sx={{ display: "inline-flex" }}><Dot colour={k.colour} px={11} /></Box> : null}
+                  </Box>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </Box>
+      <Box data-nx-calendar-legend sx={{ display: "flex", flexWrap: "wrap", columnGap: 1.25, pt: "6px", px: "1px", flexShrink: 0, "& .MuiTypography-root": { lineHeight: `${LEGEND_LINE_PX * scale}px` } }}>
+        {kinds.map((k) => <Named key={k.key} colour={k.colour} label={k.label} />)}
+      </Box>
+    </>
+  );
+}
 
 function MonthButtons({ onMove }: { onMove: (by: number) => void }) {
   return (
@@ -105,11 +154,16 @@ export function CalendarWidget({ widget: _widget }: { widget: WidgetInstance }) 
   const days = useMemo(() => entriesByDay(data?.sources ?? []), [data]);
   const problems = (data?.sources ?? []).filter((s) => s.problem);
   const hasDates = days.size > 0;
-  const layout = calendarLayout({ width: size.width, height: size.height, weeks, problems: problems.length, textScale });
-  const namesPx = size.width * (layout.side ? SIDE : 1) - 20 - DAY_PX * textScale;
-  const list = daysThatFit(daysFrom(days, offset ? dayKey(year, month, 1) : today, layout.lines), layout.lines, namesPx, textScale);
-  // On a narrow screen: room for the month with its dots and two days under it.
-  useReportPanelItems(hasDates || problems.length ? { ...ITEM_NEEDS.calendar, count: 1, across: 1, extraPx: problems.length * 48 } : null, true);
+  const kinds = useMemo(() => calendarKinds(data?.sources ?? []), [data]);
+  const on = useMemo(() => new Set((data?.sources ?? []).flatMap((s) => s.entries.map((e) => `${e.date} ${kindKey(s.id, e.label)}`))), [data]);
+  const layout = calendarPlan({ width: size.width, height: size.height, weeks, kinds, problems: problems.map((s) => s.problem ?? ""), textScale });
+  const next = daysFrom(days, offset ? dayKey(year, month, 1) : today, layout.lines);
+  const daysPx = (layout.side ? layout.sidePx : size.width) - 20;
+  const datePx = DATE_PX * Math.max(1, textScale);
+  const under = namesUnderDate(next, daysPx - datePx, textScale);
+  const list = layout.table ? next : daysThatFit(next, layout.lines, under ? daysPx : daysPx - datePx, textScale, under ? 1 : 0);
+  // On a narrow screen: room for the month with its dots and the next days under it.
+  useReportPanelItems(hasDates || problems.length ? { ...(kinds ? ITEM_NEEDS.calendarTable : ITEM_NEEDS.calendar), count: 1, across: 1, extraPx: problems.length * 48 } : null, true);
 
   return (
     <Box sx={{ height: "100%", display: "flex", flexDirection: "column", overflow: "hidden", minHeight: 0 }}>
@@ -179,7 +233,7 @@ export function CalendarWidget({ widget: _widget }: { widget: WidgetInstance }) 
                 {hasDates && day ? (
                   // Every day keeps the dots' line, so the numbers stay in line.
                   <Box sx={{ display: "flex", gap: "3px", height: "var(--nx-cal-dot)", flexShrink: 0 }}>
-                    {on?.slice(0, MAX_DOTS).map((e) => <Dot key={e.label} e={e} px="var(--nx-cal-dot)" />)}
+                    {on?.slice(0, MAX_DOTS).map((e) => <Dot key={e.label} colour={e.colour} px="var(--nx-cal-dot)" />)}
                   </Box>
                 ) : null}
               </Box>
@@ -196,25 +250,31 @@ export function CalendarWidget({ widget: _widget }: { widget: WidgetInstance }) 
               minWidth: 0,
               boxSizing: "border-box",
               overflow: "hidden",
-              ...(layout.side ? { width: `${SIDE * 100}%`, p: 1, borderLeft: 1 } : { mx: 1, py: 0.75, borderTop: 1 }),
+              ...(layout.side ? { width: layout.sidePx, p: 1, borderLeft: 1 } : { mx: 1, py: 0.75, borderTop: 1 }),
               borderColor: "divider",
             }}
           >
-            {list.map(([day, entries]) => (
-              <Box key={day} data-nx-calendar-line sx={{ display: "flex", alignItems: "flex-start", minWidth: 0, "& .MuiTypography-root": { lineHeight: `${LINE_PX * Math.max(1, textScale)}px` } }}>
-                <Typography variant="body2" noWrap sx={{ flexShrink: 0, width: DAY_PX * textScale, fontWeight: "fontWeightBold" }}>
-                  {shortDay(day)}
-                </Typography>
-                <Box sx={{ display: "flex", flexWrap: "wrap", columnGap: 1, minWidth: 0, px: "1px" }}>
-                  {entries.map((e) => (
-                    <Box key={e.label} sx={{ display: "flex", alignItems: "center", gap: 0.5, minWidth: 0, maxWidth: "100%" }}>
-                      <Dot e={e} px={9} />
-                      <Typography variant="body2" noWrap title={e.label}>{e.label}</Typography>
-                    </Box>
-                  ))}
+            {layout.table && kinds ? (
+              <DaysTable list={list} kinds={kinds} on={on} textScale={textScale} />
+            ) : (
+              list.map(([day, entries], i) => (
+                <Box
+                  key={day}
+                  data-nx-calendar-line
+                  // The line keeps names on a second row with their own day.
+                  sx={{ display: "flex", flexDirection: under ? "column" : "row", alignItems: "flex-start", minWidth: 0, boxShadow: (t) => (i ? `inset 0 1px 0 ${t.palette.divider}` : "none"), "& .MuiTypography-root": { lineHeight: `${LINE_PX * Math.max(1, textScale)}px` } }}
+                >
+                  <Typography variant="body2" noWrap sx={{ flexShrink: 0, width: datePx, fontWeight: "fontWeightBold" }}>
+                    {numberDay(day)}
+                  </Typography>
+                  <Box sx={{ display: "flex", flexWrap: "wrap", columnGap: 1, minWidth: 0, maxWidth: "100%", px: "1px" }}>
+                    {entries.map((e) => (
+                      <Named key={e.label} colour={e.colour} label={e.label} />
+                    ))}
+                  </Box>
                 </Box>
-              </Box>
-            ))}
+              ))
+            )}
             {problems.map((s) => (
               <Box key={s.id} role="status" sx={{ display: "flex", gap: 0.75, color: "warning.main" }}>
                 <WarningAmberRoundedIcon sx={{ fontSize: ICON_SIZE.title, flexShrink: 0 }} />

@@ -2,6 +2,10 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.8.2 — 10/12/2026
+
+- **Calendar:** the next days are now a table, with a row for each date, a coloured dot for each bin, and the names underneath. In a wide panel the month is bigger.
+
 ## V5.8.1 — 10/12/2026
 
 - **Calendar:** shows dates from extensions, with a coloured dot on the day and a list of the next days. The arrows show other months.
