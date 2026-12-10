@@ -17,7 +17,8 @@ import {
 import type { DomainExport } from "./domain-export.js";
 import { sanitizeDomainForRestore } from "./domain-sanitize.js";
 import { readAnywhereSettings, validAnywhereName, writeAnywhereSettings } from "../system/anywhere.js";
-import { getTermsRecord, setHome, writeTermsRecord } from "../system/home.js";
+import { parseAutomation } from "@nexternel/domain";
+import { getTermsRecord, parsePlace, setHome, setPlace, writeTermsRecord } from "../system/home.js";
 import { applyHttps } from "../system/https.js";
 
 function pgErrMessage(err: unknown): string {
@@ -417,6 +418,26 @@ async function upsertPlugins(client: PoolClient, domain: DomainExport, roomRemap
   }
 }
 
+/** A restore replaces the automations. A backup from before they existed has none to say: the server keeps its own. */
+async function restoreAutomations(client: PoolClient, domain: DomainExport) {
+  if (!Array.isArray(domain.automations)) return;
+  await client.query(`DELETE FROM automations`);
+  for (const a of domain.automations) {
+    let definition: unknown;
+    try {
+      definition = parseAutomation(a.definition);
+    } catch {
+      continue;
+    }
+    await client.query(`INSERT INTO automations (id, name, enabled, definition) VALUES ($1::uuid, $2, $3, $4::jsonb)`, [
+      a.id,
+      String(a.name),
+      a.enabled !== false,
+      JSON.stringify(definition),
+    ]);
+  }
+}
+
 export async function restoreDomain(
   domain: DomainExport,
   opts?: { preserveAdminUsername?: string }
@@ -481,6 +502,7 @@ export async function restoreDomain(
       );
       forgetBellTopics();
     }
+    await restoreAutomations(client, clean);
     await client.query("COMMIT");
   } catch (err) {
     await client.query("ROLLBACK");
@@ -504,6 +526,9 @@ export async function restoreDomain(
       /* the rest of the restore stands; the name can be set again in Settings */
     }
   }
+
+  const place = parsePlace(domain.place);
+  if (place) await setPlace(place).catch(() => undefined);
 
   // Nexternel Anywhere comes back with its name and key, switched OFF: one click turns it on.
   // (Restoring the same backup on a second server must not make two servers share one address.)
@@ -532,6 +557,8 @@ export async function restoreDomain(
     await refreshTelemetrySubscriptions();
     const { statusEngine } = await import("../capabilities/status-lights.js");
     await statusEngine.reload();
+    const { automations } = await import("../automations/service.js");
+    await automations.reload();
   } catch {
     /* next request will sync */
   }

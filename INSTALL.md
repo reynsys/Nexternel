@@ -8,13 +8,15 @@ keyboard needed.
 You need the Pi with its own power supply, a microSD card of 32 GB or more, a network cable to your
 router, and a computer with a card reader.
 
-1. Download [nexternel-pi.img.xz](https://github.com/reynsys/nexternel/releases/latest/download/nexternel-pi.img.xz)
+1. Download [nexternel-pi.img.xz](https://github.com/reynsys/Nexternel/releases/download/pi-image/nexternel-pi.img.xz)
    (1.7 GB).
 2. Install [Raspberry Pi Imager](https://www.raspberrypi.com/software/). Choose your Pi, then
    **Use custom** and the image file, then your microSD card. Skip the extra settings. Press **Write**.
 3. Put the card in the Pi. Plug in the network cable, then the power.
 4. Wait 10 minutes, then open `http://nexternel.local` and choose **Start fresh** or
    **Restore from a backup**.
+5. The image is not renewed with every version. Go to **Settings → System → Overview** and press
+   **Update to …** if it is there.
 
 Each Pi makes its own passwords at its first start. To update, open Nexternel and go to
 **Settings → System → Overview → Updates** and press **Update to …** (it takes about 7 minutes on a Pi). If another Nexternel already uses the name on your network, it shows the name

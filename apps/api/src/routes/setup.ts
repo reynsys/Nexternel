@@ -2,7 +2,7 @@ import { passwordChecks, passwordProblem } from "../auth/password-rules.js";
 import { TERMS_VERSION } from "@nexternel/domain";
 import { parseEmail } from "../auth/outside-lock.js";
 import { parseThemePrefsInput } from "../auth/theme-prefs.js";
-import { normalizeHomeName, recordTermsAccepted, setHome } from "../system/home.js";
+import { normalizeHomeName, parsePlace, recordTermsAccepted, setHome, setPlace } from "../system/home.js";
 import { placeSearchReply } from "./weather.js";
 import { boardWifiProblem, writeBoardWifi } from "../esphome/board-wifi.js";
 import type { FastifyPluginAsync } from "fastify";
@@ -34,17 +34,6 @@ function welcomeRestoreRunning(): boolean {
     if (status && status !== "completed" && status !== "failed") return true;
   }
   return false;
-}
-
-/** The town chosen in setup for the first weather panel, or null (skipped, or not a real place). */
-function setupPlace(raw: unknown): { name: string; latitude: number; longitude: number } | null {
-  if (!raw || typeof raw !== "object") return null;
-  const o = raw as Record<string, unknown>;
-  const name = typeof o.name === "string" ? o.name.trim().slice(0, 80) : "";
-  const lat = Number(o.latitude);
-  const lon = Number(o.longitude);
-  if (!name || !Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
-  return { name, latitude: lat, longitude: lon };
 }
 
 export const setupRoutes: FastifyPluginAsync = async (app) => {
@@ -205,7 +194,7 @@ export const setupRoutes: FastifyPluginAsync = async (app) => {
     const displayName =
       typeof request.body?.displayName === "string" ? request.body.displayName.replace(/\s+/g, " ").trim().slice(0, 100) || null : null;
     const themePrefs = parseThemePrefsInput(request.body?.themePrefs) ?? null;
-    const place = setupPlace(request.body?.place);
+    const place = parsePlace(request.body?.place);
     // Wi-Fi for your devices (optional step): checked before anything is created.
     const wifiRaw = request.body?.devicesWifi as { ssid?: unknown; password?: unknown } | undefined;
     const devicesWifi =
@@ -260,6 +249,7 @@ export const setupRoutes: FastifyPluginAsync = async (app) => {
         request.log.warn({ err }, "Wi-Fi for devices not saved during setup");
       }
     }
+    if (place) await setPlace(place).catch((err) => request.log.warn({ err }, "place not kept"));
     await ensureStarterDashboard(user.id, { place }).catch((err) => {
       request.log.warn({ err }, "starter dashboard not created");
     });

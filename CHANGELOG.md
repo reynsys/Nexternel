@@ -2,6 +2,12 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.7.1 — 10/12/2026
+
+- **Automations (new, in the side menu):** when something changes, Nexternel switches what you choose. Start from a reading, a door, motion or a switch, a time, or sunrise / sunset; add checks ("only if"); switch lights, sockets, heating, fans and blinds or send a notification; and turn things off again afterwards. It works without the internet.
+- **You see what happened:** each automation shows its last run, and its Activity lists every run and the reason when one did not run. Problems also go to Notifications (Settings → Notifications → Automation problems).
+- **Garage doors and gates:** an automation can close one, never open it.
+
 ## V5.6.14 — 10/12/2026
 
 - **Dashboards on a phone or upright tablet:** every panel is now as tall as its content needs. Charts, blinds, fans and lights go under each other at a readable size, lists show every row, switches and sliders are bigger, and section names show in full. Nothing to set up; the computer view stays the same.

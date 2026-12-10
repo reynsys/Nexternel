@@ -1,3 +1,4 @@
+import type { AutomationDefinition, AutomationWords } from "@nexternel/domain";
 import { pushDiagnosticError } from "./diagnostics/errorRing";
 import type { CameraPlay } from "./lib/camera-player";
 import { dashboardHistoryScheduler } from "./lib/dashboard-data-runtime/history-scheduler";
@@ -1565,6 +1566,17 @@ export const api = {
 
   clearNotifications: () => apiFetch<{ ok: true }>("/api/v1/notifications", { method: "DELETE" }),
   /** Which of Nexternel's own kinds of message reach the bell. */
+  automations: () => apiFetch<{ automations: Automation[]; place: AutomationPlace | null }>("/api/v1/automations"),
+  saveAutomation: (id: string | null, body: { name: string; definition: AutomationDefinition }) =>
+    apiFetch<{ id?: string }>(id ? `/api/v1/automations/${encodeURIComponent(id)}` : "/api/v1/automations", { method: id ? "PUT" : "POST", body: JSON.stringify(body) }),
+  enableAutomation: (id: string, enabled: boolean) =>
+    apiFetch<{ ok: true }>(`/api/v1/automations/${encodeURIComponent(id)}/enabled`, { method: "PUT", body: JSON.stringify({ enabled }) }),
+  deleteAutomation: (id: string, force = false) =>
+    apiFetch<{ ok: true }>(`/api/v1/automations/${encodeURIComponent(id)}${force ? "?force=1" : ""}`, { method: "DELETE" }),
+  tryAutomation: (then: AutomationDefinition["then"]) =>
+    apiFetch<{ results: { text: string; problem: string | null }[] }>("/api/v1/automations/test", { method: "POST", body: JSON.stringify({ then }) }),
+  setAutomationPlace: (place: AutomationPlace) =>
+    apiFetch<{ place: AutomationPlace }>("/api/v1/automations/place", { method: "PUT", body: JSON.stringify(place) }),
   bellTopics: () => apiFetch<{ topics: BellTopics; offlineMinutes: number }>("/api/v1/notifications/topics"),
   setBellTopics: (topics: Partial<BellTopics>, offlineMinutes?: number) =>
     apiFetch<{ topics: BellTopics; offlineMinutes: number }>("/api/v1/notifications/topics", {
@@ -1572,7 +1584,7 @@ export const api = {
       body: JSON.stringify({ topics, offlineMinutes }),
     }),
   /** When a device was online and offline in the last 24 hours. */
-  activity: (q: { kind?: ActivityKind; deviceId?: string; before?: string; limit?: number } = {}) => {
+  activity: (q: { kind?: ActivityKind; deviceId?: string; automationId?: string; before?: string; limit?: number } = {}) => {
     const p = new URLSearchParams();
     for (const [k, v] of Object.entries(q)) if (v !== undefined && v !== "") p.set(k, String(v));
     return apiFetch<{ entries: ActivityEntry[] }>(`/api/v1/activity${p.size ? `?${p}` : ""}`);
@@ -2661,12 +2673,16 @@ export type AddonInfo = {
 export type AddonsResponse = { available: boolean; serverId: string; addons: AddonInfo[] };
 
 /** Nexternel's own kinds of message, each on or off for the bell (Settings → Notifications). */
-export type BellTopics = { readings: boolean; devices: boolean; mqtt: boolean; disk: boolean; backup: boolean; updates: boolean };
+export type BellTopics = { readings: boolean; devices: boolean; mqtt: boolean; disk: boolean; backup: boolean; updates: boolean; automations: boolean };
 
 /** A device's connection in the last 24 hours (Devices → the device). */
+export type AutomationPlace = { name: string; latitude: number; longitude: number };
+export type AutomationStatus = { kind: "off" | "running" | "problem" | "waiting" | "ok" | "never"; at: string | null; text: string | null; nextAt: string | null };
+export type Automation = { id: string; name: string; enabled: boolean; definition: AutomationDefinition; words: AutomationWords; status: AutomationStatus | null };
+
 /** One line of the Activity log. */
-export type ActivityKind = "device" | "switch" | "update" | "dashboard" | "system";
-export type ActivityEntry = { at: string; kind: ActivityKind; deviceId: string | null; device: string | null; text: string; who: string | null };
+export type ActivityKind = "device" | "switch" | "update" | "dashboard" | "system" | "automation";
+export type ActivityEntry = { at: string; kind: ActivityKind; deviceId: string | null; device: string | null; text: string; who: string | null; /** An automation's entry: its name, how it went, and what each item did. */ automation?: string | null; result?: "ok" | "problem" | "stopped" | null; detail?: string | null };
 
 /** A board's health report (every minute, and on Check now). */
 export type BoardHealthReport = {

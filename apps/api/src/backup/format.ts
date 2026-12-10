@@ -108,8 +108,7 @@ export async function packInnerArchive(files: {
     components: {
       home: true,
       esphome: files.esphome.length > 0,
-      // Node-RED automations were removed in V5.2.76; older backups may still carry them.
-      automations: false,
+      automations: (files.domain.automations?.length ?? 0) > 0,
       history: files.includeHistory && files.influx.length > 0,
       operational: !!files.operational,
     },

@@ -1,6 +1,7 @@
 import type { ComponentType } from "react";
 import DashboardRoundedIcon from "@mui/icons-material/DashboardRounded";
 import SettingsRoundedIcon from "@mui/icons-material/SettingsRounded";
+import AutoModeRoundedIcon from "@mui/icons-material/AutoModeRounded";
 import PlaceRoundedIcon from "@mui/icons-material/PlaceRounded";
 import DevicesRoundedIcon from "@mui/icons-material/DevicesRounded";
 import type { PermissionKey, RolePermissions } from "../lib/permissions";
@@ -54,6 +55,13 @@ export const MAIN_NAV: NavItem[] = [
     label: "Devices",
     to: "/admin/devices",
     icon: DevicesRoundedIcon,
+    auth: true,
+    permission: "viewDevices",
+  },
+  {
+    label: "Automations",
+    to: "/admin/automations",
+    icon: AutoModeRoundedIcon,
     auth: true,
     permission: "viewDevices",
   },

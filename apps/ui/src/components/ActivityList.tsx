@@ -4,6 +4,10 @@ import type { SvgIconComponent } from "@mui/icons-material";
 import WifiTetheringRoundedIcon from "@mui/icons-material/WifiTetheringRounded";
 import ToggleOnOutlinedIcon from "@mui/icons-material/ToggleOnOutlined";
 import SystemUpdateAltRoundedIcon from "@mui/icons-material/SystemUpdateAltRounded";
+import AutoModeRoundedIcon from "@mui/icons-material/AutoModeRounded";
+import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
+import RemoveCircleOutlineIcon from "@mui/icons-material/RemoveCircleOutline";
+import WarningAmberRoundedIcon from "@mui/icons-material/WarningAmberRounded";
 import DashboardRoundedIcon from "@mui/icons-material/DashboardRounded";
 import SettingsSuggestRoundedIcon from "@mui/icons-material/SettingsSuggestRounded";
 import { api, type ActivityEntry, type ActivityKind } from "../api";
@@ -16,8 +20,16 @@ const KIND: Record<ActivityKind, { label: string; icon: SvgIconComponent }> = {
   switch: { label: "Switches", icon: ToggleOnOutlinedIcon },
   update: { label: "Updates", icon: SystemUpdateAltRoundedIcon },
   dashboard: { label: "Dashboards", icon: DashboardRoundedIcon },
+  automation: { label: "Automations", icon: AutoModeRoundedIcon },
   system: { label: "Nexternel", icon: SettingsSuggestRoundedIcon },
 };
+
+/** How an automation's run went. */
+const RESULT = {
+  ok: { icon: CheckCircleOutlineIcon, color: "success.main" },
+  problem: { icon: WarningAmberRoundedIcon, color: "warning.main" },
+  stopped: { icon: RemoveCircleOutlineIcon, color: "text.secondary" },
+} as const;
 
 /** Words that mean something went wrong, shown in the warning colour. */
 const BAD = /offline|failed|lost|restarted|could not/i;
@@ -30,9 +42,9 @@ function dayLabel(iso: string): string {
 /**
  * The Activity log as a list, newest first and grouped by day: time, what happened, and who did it
  * (for switches turned from Nexternel and dashboards). Filter by kind (`showFilters`) or one device;
- * new entries appear by themselves; Show older pages back.
+ * or one automation; new entries appear by themselves; Show older pages back.
  */
-export function ActivityList({ deviceId, showFilters = true, pageSize = 100 }: { deviceId?: string; showFilters?: boolean; pageSize?: number }) {
+export function ActivityList({ deviceId, automationId, showFilters = true, pageSize = 100 }: { deviceId?: string; automationId?: string; showFilters?: boolean; pageSize?: number }) {
   const [kind, setKind] = useState<ActivityKind | "">("");
   const [entries, setEntries] = useState<ActivityEntry[] | null>(null);
   const [more, setMore] = useState(false);
@@ -40,14 +52,14 @@ export function ActivityList({ deviceId, showFilters = true, pageSize = 100 }: {
 
   const load = useCallback(() => {
     api
-      .activity({ kind: kind || undefined, deviceId, limit: pageSize })
+      .activity({ kind: kind || undefined, deviceId, automationId, limit: pageSize })
       .then((r) => {
         setEntries(r.entries);
         setMore(r.entries.length === pageSize);
         setError(null);
       })
       .catch((err) => setError(err instanceof Error ? err.message : "Could not load the activity"));
-  }, [kind, deviceId, pageSize]);
+  }, [kind, deviceId, automationId, pageSize]);
   useEffect(load, [load]);
   // New entries (this screen or another): reload; a board going on- or offline changes "devices".
   useLiveChanges(["activity", "devices"], load);
@@ -55,7 +67,7 @@ export function ActivityList({ deviceId, showFilters = true, pageSize = 100 }: {
   function older() {
     const last = entries?.[entries.length - 1];
     if (!last) return;
-    void api.activity({ kind: kind || undefined, deviceId, before: last.at, limit: pageSize }).then((r) => {
+    void api.activity({ kind: kind || undefined, deviceId, automationId, before: last.at, limit: pageSize }).then((r) => {
       setEntries((list) => [...(list ?? []), ...r.entries]);
       setMore(r.entries.length === pageSize);
     });
@@ -87,7 +99,9 @@ export function ActivityList({ deviceId, showFilters = true, pageSize = 100 }: {
           const day = dayLabel(e.at);
           const head = day !== lastDay;
           lastDay = day;
-          const Icon = KIND[e.kind]?.icon ?? SettingsSuggestRoundedIcon;
+          const result = e.result ? RESULT[e.result] : null;
+          const bad = result ? e.result === "problem" : BAD.test(e.text);
+          const Icon = (automationId && result?.icon) || (KIND[e.kind]?.icon ?? SettingsSuggestRoundedIcon);
           return (
             <Box key={`${e.at}-${n}`}>
               {head ? (
@@ -99,12 +113,17 @@ export function ActivityList({ deviceId, showFilters = true, pageSize = 100 }: {
                 <Typography variant="body2" color="text.secondary" sx={{ width: 64, flexShrink: 0, fontVariantNumeric: "tabular-nums" }}>
                   {new Date(e.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
                 </Typography>
-                <Icon sx={{ fontSize: ICON_SIZE.title, color: BAD.test(e.text) ? "warning.main" : "primary.main", flexShrink: 0, mt: "1px" }} />
-                <Typography variant="body2" sx={{ flex: 1, minWidth: 0 }} color={BAD.test(e.text) ? "warning.main" : "text.primary"}>
-                  {e.text}
+                <Icon sx={{ fontSize: ICON_SIZE.title, color: bad ? "warning.main" : automationId && result ? result.color : "primary.main", flexShrink: 0, mt: "1px" }} />
+                <Typography variant="body2" sx={{ flex: 1, minWidth: 0 }} color={bad ? "warning.main" : "text.primary"}>
+                  {e.automation && !automationId ? `${e.automation}: ${e.text.charAt(0).toLowerCase()}${e.text.slice(1)}` : e.text}
                   {e.who ? (
                     <Typography component="span" variant="body2" color="text.secondary">
                       {" "}— by {e.who}
+                    </Typography>
+                  ) : null}
+                  {e.detail ? (
+                    <Typography component="span" variant="body2" color="text.secondary" sx={{ display: "block" }}>
+                      {e.detail}
                     </Typography>
                   ) : null}
                 </Typography>

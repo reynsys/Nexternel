@@ -1,6 +1,6 @@
 /**
  * Facts about the home as a whole, kept with the installation (installation_meta) and in backups:
- * its name (kept for backups; the browser tab now shows the Nexternel Anywhere name) and which terms of use the owner agreed to.
+ * its place (for sunrise and sunset), its name (kept for backups; the browser tab now shows the Nexternel Anywhere name) and which terms of use the owner agreed to.
  */
 import { getPool } from "../db.js";
 
@@ -54,4 +54,26 @@ export async function recordTermsAccepted(version: string, username: string): Pr
 /** Put a terms record back as it was (restore from a backup). */
 export async function writeTermsRecord(rec: TermsRecord): Promise<void> {
   await writeMeta("terms", rec);
+}
+
+export type HomePlace = { name: string; latitude: number; longitude: number };
+
+/** A place as sent by a screen or kept in a backup; null when it is not a real place. */
+export function parsePlace(raw: unknown): HomePlace | null {
+  if (!raw || typeof raw !== "object") return null;
+  const o = raw as Record<string, unknown>;
+  const name = typeof o.name === "string" ? o.name.replace(/\s+/g, " ").trim().slice(0, 120) : "";
+  const { latitude, longitude } = o;
+  if (!name || typeof latitude !== "number" || typeof longitude !== "number") return null;
+  if (!(Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180)) return null;
+  return { name, latitude, longitude };
+}
+
+/** Where this Nexternel is (chosen in setup or with the first sunrise / sunset automation). */
+export async function getPlace(): Promise<HomePlace | null> {
+  return parsePlace(await readMeta("place"));
+}
+
+export async function setPlace(place: HomePlace): Promise<void> {
+  await writeMeta("place", place);
 }

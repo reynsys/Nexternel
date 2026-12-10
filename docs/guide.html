@@ -40,6 +40,7 @@ main > nav ol { columns: 2; column-gap: 32px; }
       <li><a href="#dashboards">Dashboards</a></li>
       <li><a href="#areas">Areas</a></li>
       <li><a href="#devices">Devices</a></li>
+      <li><a href="#automations">Automations</a></li>
       <li><a href="#settings">Settings</a></li>
       <li><a href="#anywhere">Nexternel Anywhere</a></li>
       <li><a href="#extensions">Manage extensions</a></li>
@@ -60,11 +61,12 @@ main > nav ol { columns: 2; column-gap: 32px; }
   </ul>
   <h3>Install on a Raspberry Pi</h3>
   <ol>
-    <li>Download the <a href="https://github.com/reynsys/nexternel/releases/latest/download/nexternel-pi.img.xz">Nexternel image</a> (1.7 GB).</li>
+    <li>Download the <a href="https://github.com/reynsys/Nexternel/releases/download/pi-image/nexternel-pi.img.xz">Nexternel image</a> (1.7 GB).</li>
     <li>Install <a href="https://www.raspberrypi.com/software/" target="_blank" rel="noopener">Raspberry Pi Imager</a>.</li>
     <li>In Imager: Device <b>Raspberry Pi 4</b> or <b>5</b>, OS <b>Use custom</b> (the Nexternel image), Storage your microSD card. Press <b>Write</b>.</li>
     <li>Put the card in the Pi. Plug in the network cable, then the power.</li>
     <li>Wait 10 minutes. Then open <b>http://nexternel.local</b>.</li>
+    <li>After the <a href="#setup">first setup</a>, install the newest version (see <a href="#update">Update Nexternel</a>). The image is not renewed with every version.</li>
   </ol>
   <h3>On a mini PC, laptop or server</h3>
   <ul>
@@ -237,7 +239,33 @@ main > nav ol { columns: 2; column-gap: 32px; }
     <li>Or switch off blockers for that page, such as uBlock Origin.</li>
   </ul>
 
-  <h2 id="settings">8. Settings</h2>
+  <h2 id="automations">8. Automations</h2>
+  <p>When something changes, Nexternel switches what you choose. Automations run on your own server, without the internet. They do not run while the server is off.</p>
+  <h3>Add an automation</h3>
+  <ol>
+    <li>Open <span class="screen">Automations</span> in the menu. Press <span class="screen">Add automation</span>. Type a <span class="screen">Name</span>.</li>
+    <li><span class="screen">When</span>: what starts it. <span class="screen">Reading</span> (a number, a door, motion), <span class="screen">Switch</span>, <span class="screen">Time</span> or <span class="screen">Sunrise / sunset</span>. <span class="screen">For (min)</span> is how long it must stay so.</li>
+    <li><span class="screen">Only if (optional)</span>: press <span class="screen">Add a check</span>, for example only between 22:00 and 07:00. All checks must be true.</li>
+    <li><span class="screen">Then</span>: the items to switch. <span class="screen">Add a notification</span> sends you a message in Nexternel.</li>
+    <li><span class="screen">Afterwards</span>: turn off after a time, at a time, or when the reading is back. <span class="screen">Nothing</span> leaves it on.</li>
+    <li>Read the sentence at the bottom: it says what Nexternel will do. <span class="screen">Try now</span> does the <span class="screen">Then</span> part straight away.</li>
+    <li>Press <span class="screen">Save</span>.</li>
+  </ol>
+  <p>The first time you use sunrise or sunset, find your town or postcode. Only this search needs the internet.</p>
+  <h3>See what happened</h3>
+  <p>Each automation shows its last run. <span class="screen">Activity</span> lists every run, and the reason when it did not run. Problems also go to your notifications.</p>
+  <h3>Good to know</h3>
+  <ul>
+    <li>If you switch an item yourself during a run, the automation leaves that item alone until its next run.</li>
+    <li>A device that does not answer is tried 3 times. If it does not turn off, Nexternel tries again every minute for 24 hours.</li>
+    <li>A start missed while the server was off is not done later.</li>
+    <li>An automation that runs more than 20 times in 10 minutes is switched off.</li>
+    <li>If you switch off or delete an automation while it runs, what it turned on is turned off.</li>
+  </ul>
+  <p class="note">An automation can close a garage door or gate, never open it. Nexternel cannot know that a plain switch or relay opens a door: do not use such a switch in an automation.</p>
+  <p class="note">For a pump or heater that must never stay on, also set a timer on the device itself. It works when the server is off.</p>
+
+  <h2 id="settings">9. Settings</h2>
   <ul>
     <li><span class="screen">Appearance</span>: the Look and the theme.</li>
     <li><span class="screen">System</span>: <span class="screen">Overview</span>, <span class="screen">Addresses</span>, <span class="screen">Activity</span>, <span class="screen">Help &amp; troubleshooting</span>.</li>
@@ -245,7 +273,7 @@ main > nav ol { columns: 2; column-gap: 32px; }
     <li><span class="screen">Notifications</span>: which messages you get.</li>
     <li><span class="screen">Backup &amp; Restore</span>.</li>
   </ul>
-  <h3>Update Nexternel</h3>
+  <h3 id="update">Update Nexternel</h3>
   <ol>
     <li>Settings → <span class="screen">System</span> → <span class="screen">Overview</span>.</li>
     <li>When a new version is ready, press <span class="screen">Update to V…</span>.</li>
@@ -258,7 +286,7 @@ main > nav ol { columns: 2; column-gap: 32px; }
   </ol>
   <p>For a wall screen, switch on <span class="screen">This account is for a wall screen</span>.</p>
   <h3>Notifications</h3>
-  <p>Choose which you get: <span class="screen">Readings at "Act now"</span>, <span class="screen">Devices going offline</span>, <span class="screen">Device messages stopped</span>, <span class="screen">Disk getting full</span>, <span class="screen">Automatic backup failed</span>, <span class="screen">New Nexternel version</span>.</p>
+  <p>Choose which you get: <span class="screen">Readings at "Act now"</span>, <span class="screen">Devices going offline</span>, <span class="screen">Device messages stopped</span>, <span class="screen">Disk getting full</span>, <span class="screen">Automatic backup failed</span>, <span class="screen">New Nexternel version</span>, <span class="screen">Automation problems</span>.</p>
   <h3>Backups</h3>
   <ol>
     <li>Settings → <span class="screen">Backup &amp; Restore</span>.</li>
@@ -277,7 +305,7 @@ main > nav ol { columns: 2; column-gap: 32px; }
   </ol>
   <p>On a new computer, use <span class="screen">Restore from a backup</span> in the first setup instead (see <a href="#setup">First setup</a>).</p>
 
-  <h2 id="anywhere">9. Nexternel Anywhere</h2>
+  <h2 id="anywhere">10. Nexternel Anywhere</h2>
   <p>Nexternel Anywhere opens your Nexternel from outside its network, with the padlock. It is a paid service.</p>
   <h3>Turn it on</h3>
   <ol>
@@ -297,7 +325,7 @@ main > nav ol { columns: 2; column-gap: 32px; }
   <h3>Change the name</h3>
   <p>Press <span class="screen">Change name</span>. <span class="screen">The old address stops working at once.</span></p>
 
-  <h2 id="extensions">10. Manage extensions</h2>
+  <h2 id="extensions">11. Manage extensions</h2>
   <p>Extensions add more to Nexternel, free or paid.</p>
   <ol>
     <li>Open <span class="screen">Extensions</span> → <span class="screen">Manage extensions</span>.</li>
@@ -306,7 +334,7 @@ main > nav ol { columns: 2; column-gap: 32px; }
   </ol>
   <p>To remove one: <span class="screen">Remove</span>. <span class="screen">Its devices and settings are removed.</span></p>
 
-  <h2 id="android">11. Nexternel for Android</h2>
+  <h2 id="android">12. Nexternel for Android</h2>
   <p>Nexternel full screen on Android 10 or newer, with its own icon.</p>
   <ol>
     <li>On the phone or tablet, open <a href="/android/">www.nexternel.com/android</a> and tap <strong>Download for Android</strong>. Open the downloaded file.</li>
@@ -317,7 +345,7 @@ main > nav ol { columns: 2; column-gap: 32px; }
   <p>The app checks for a new version once a day and asks first. <span class="screen">Check for update</span> looks now. To change the name or address: <span class="screen">Change address</span>.</p>
   <p><span class="screen">Can't reach Nexternel</span>: check the connection, then <span class="screen">Try again</span>.</p>
 
-  <h2 id="help">12. Help</h2>
+  <h2 id="help">13. Help</h2>
   <p>Email <a href="mailto:support@nexternel.com">support@nexternel.com</a>.</p>
 </main>
 

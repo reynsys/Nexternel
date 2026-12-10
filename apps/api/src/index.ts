@@ -77,6 +77,9 @@ import { startSharedSettingsWatch } from "./esphome/shared-settings.js";
 import { esphomeGateRoutes } from "./esphome/gate.js";
 import { boardUpdateRoutes } from "./devices/board-update-routes.js";
 import { activityRoutes } from "./activity/routes.js";
+import { automationRoutes } from "./automations/routes.js";
+import { ensureAutomationSchema } from "./automations/store.js";
+import { automations } from "./automations/service.js";
 import { ensureActivitySchema, logActivity } from "./activity/activity.js";
 import { ensureBoardHealthSchema } from "./devices/board-health-history.js";
 import { maintenanceGuard } from "./system/maintenance.js";
@@ -177,6 +180,7 @@ await app.register(async (api) => {
   await api.register(esphomeGateRoutes);
   await api.register(boardUpdateRoutes);
   await api.register(activityRoutes);
+  await api.register(automationRoutes);
   await api.register(updateRoutes);
   await api.register(httpsRoutes);
   await api.register(anywhereRoutes);
@@ -209,6 +213,7 @@ try {
   await ensureDevicesSchema();
   await ensureZherodiusSchema();
   await ensureActivitySchema();
+  await ensureAutomationSchema();
   await ensureBoardHealthSchema();
   // Readable names for readings named automatically before (e.g. "Pm 2 5" → "PM2.5").
   await repairAutoSensorNames();
@@ -405,6 +410,7 @@ try {
   }
   const { startOctopusPoller } = await import("./octopus/poll.js");
   startOctopusPoller();
+  await automations.start(app.log);
   startUpdateChecks();
   void ensurePluginServicesAtStart().catch((err) => app.log.error(err, "plugin services did not start"));
   startAddonChecks();

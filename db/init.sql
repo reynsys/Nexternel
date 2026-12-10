@@ -1,5 +1,5 @@
 -- Nexternel - PostgreSQL Schema (package version: see VERSION at repo root)
--- Admin metadata: rooms, devices, sensors, relays, automations, users
+-- Admin metadata: rooms, devices, sensors, relays, users
 
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
@@ -81,20 +81,6 @@ CREATE TABLE relays (
     UNIQUE (device_id, slug)
 );
 
--- Automation rules (evaluated by Node-RED or future worker; stored here for admin UI)
-CREATE TABLE automations (
-    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    name            VARCHAR(150) NOT NULL,
-    description     TEXT,
-    is_enabled      BOOLEAN NOT NULL DEFAULT TRUE,
-    trigger_type    VARCHAR(50) NOT NULL,
-    trigger_config  JSONB NOT NULL DEFAULT '{}',
-    action_type     VARCHAR(50) NOT NULL,
-    action_config   JSONB NOT NULL DEFAULT '{}',
-    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-
 -- Admin users
 CREATE TABLE users (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -113,7 +99,6 @@ CREATE TABLE users (
 CREATE INDEX idx_devices_room ON devices(room_id);
 CREATE INDEX idx_sensors_device ON sensors(device_id);
 CREATE INDEX idx_relays_device ON relays(device_id);
-CREATE INDEX idx_automations_enabled ON automations(is_enabled);
 
 -- Roles (Administrator / Viewer + custom)
 CREATE TABLE IF NOT EXISTS roles (

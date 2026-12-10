@@ -3,7 +3,8 @@ import type { PluginManifest } from "@nexternel/plugin-sdk";
 import { loadCustomStatusSettings } from "../capabilities/status-lights.js";
 import { decryptSecret, isEncryptedSecret } from "../plugins/secrets.js";
 import { getBellTopics, getOfflineMinutes } from "../notifications/topics.js";
-import { getHome, getTermsRecord } from "../system/home.js";
+import { listAutomations } from "../automations/store.js";
+import { getHome, getPlace, getTermsRecord, type HomePlace } from "../system/home.js";
 import { getPool } from "../db.js";
 import { buildConfigPayload } from "../migrate/export-config.js";
 import type { ExportedDashboard } from "../migrate/types.js";
@@ -105,6 +106,9 @@ export type DomainExport = {
   anywhere?: { name: string; key: string; doorDomain: string; gpsPort?: number | null };
   /** The home's name and the terms of use the owner agreed to (V5.3.28+). */
   home?: { name: string; terms: { version: string; acceptedAt: string; username: string } | null };
+  /** Automations, and the place for sunrise and sunset (V5.7.1+). */
+  automations?: { id: string; name: string; enabled: boolean; definition: unknown }[];
+  place?: HomePlace | null;
   integrations: {
     octopus: ExportedOctopus | null;
     /** Installed plugins (V5.2.86+). Secret settings are stored readable here — the backup itself is encrypted. */
@@ -341,6 +345,8 @@ export async function exportDomain(): Promise<DomainExport> {
     bellOfflineMinutes,
     ...(await anywhereForBackup()),
     home: { name: (await getHome()).name, terms: await getTermsRecord() },
+    automations: (await listAutomations()).list.map(({ id, name, enabled, definition }) => ({ id, name, enabled, definition })),
+    place: await getPlace(),
   });
 }
 

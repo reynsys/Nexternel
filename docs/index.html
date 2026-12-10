@@ -31,7 +31,6 @@ h3 { font-size: 18px; margin: 0 0 6px; }
 .phone { display: block; max-width: 280px; width: 100%; justify-self: center; border-radius: 28px; border: 6px solid var(--raised); overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.35); }
 .grid { display: grid; gap: 16px; grid-template-columns: repeat(4, 1fr); }
 .grid .card { border-top: 3px solid var(--second); }
-.soon { border-style: dashed; }
 .two { display: grid; grid-template-columns: 1fr 280px; gap: 40px; align-items: center; }
 .zh { display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: center; }
 ol.steps { list-style: none; padding: 0; margin: 0 0 20px; counter-reset: s; display: grid; gap: 14px; max-width: 760px; }
@@ -80,7 +79,7 @@ ol.steps p { margin: 2px 0 0; color: var(--soft); }
       <div class="card"><h3>Your look</h3><p>Light or dark, your own colours, and a name and icon for every panel.</p></div>
       <div class="card"><h3>Safe sign-in</h3><p>Accounts for everyone who uses it, with a second check by Authenticator app from outside your network.</p></div>
       <div class="card"><h3>Extensions</h3><p>Add more to Nexternel from the official list in Settings, free, with one press.</p></div>
-      <div class="card soon"><h3>Automations <span class="tag">Coming soon</span></h3><p>Let things happen by themselves: when something changes, Nexternel switches what you choose. We are working on it now.</p></div>
+      <div class="card"><h3>Automations</h3><p>When a reading, a door, a switch or the time changes, Nexternel switches what you choose, and shows every run. No internet needed.</p></div>
     </div>
   </section>
 
@@ -112,9 +111,10 @@ ol.steps p { margin: 2px 0 0; color: var(--soft); }
     <p class="sub">Nexternel runs on a machine that stays on, on the same network as your devices: a Raspberry Pi, or a mini PC, old laptop or server with Debian, Ubuntu or Raspberry Pi OS. It does not install on Windows, macOS, or other Linux distributions.</p>
     <h3>Raspberry Pi 4 or 5: ready image</h3>
     <ol class="steps">
-      <li><div><strong>Download the Nexternel image</strong><p><a href="https://github.com/reynsys/nexternel/releases/latest/download/nexternel-pi.img.xz">nexternel-pi.img.xz</a> (1.7 GB)</p></div></li>
+      <li><div><strong>Download the Nexternel image</strong><p><a href="https://github.com/reynsys/Nexternel/releases/download/pi-image/nexternel-pi.img.xz">nexternel-pi.img.xz</a> (1.7 GB)</p></div></li>
       <li><div><strong>Write it to a microSD card with Raspberry Pi Imager</strong><p>Choose Use custom, then the image file.</p></div></li>
       <li><div><strong>Put the card in the Pi. Plug in the network cable, then the power</strong><p>Wait 10 minutes, then open http://nexternel.local.</p></div></li>
+      <li><div><strong>Install the newest version</strong><p>The image is not renewed with every version. After the first setup, go to Settings → System → Overview and press Update if it is there.</p></div></li>
     </ol>
     <h3>Mini PC, laptop or server</h3>
     <ol class="steps">

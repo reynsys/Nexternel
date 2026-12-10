@@ -1,0 +1,458 @@
+import { useMemo, useState, type ReactNode } from "react";
+import { Alert, Autocomplete, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Paper, Stack, TextField, Tooltip, Typography } from "@mui/material";
+import AddIcon from "@mui/icons-material/Add";
+import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
+import PlayArrowRoundedIcon from "@mui/icons-material/PlayArrowRounded";
+import { AUTOMATION_NAME_MAX, AutomationError, automationItemGroup, describeAutomation, type AutomationItem } from "@nexternel/domain";
+import { api, type AutomationPlace, type Capability } from "../../../api";
+import { ButtonRow } from "../../../components/ButtonRow";
+import { PanelTile } from "../../../components/PanelTile";
+import { PlaceSearch } from "../../../components/PlaceSearch";
+import { Segmented } from "../../../components/Segmented";
+import { capabilityDeviceGroupLabel, capabilityMatchesSearch, capabilityOptionPrimary, sortCapabilitiesForPicker } from "../../../lib/capability-picker";
+import { parseCapabilityReading, yesNoWord } from "../../../panels/parse-capability-reading";
+import { actionsFor, canBeTold, isOnOff, isReading, newAction, newCheck, toDefinition, toThen, undoWord, type Draft, type DraftAction, type DraftAfter, type DraftCheck, type DraftWhen, type WhenKind } from "./draft";
+
+const DAYS = [["Mon", 1], ["Tue", 2], ["Wed", 3], ["Thu", 4], ["Fri", 5], ["Sat", 6], ["Sun", 0]] as const;
+
+function Part({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <Paper variant="inset" component="section" aria-label={title} sx={{ p: { xs: 1.5, sm: 2 } }}>
+      <Typography variant="subtitle1" component="h3" color="primary.main" sx={{ mb: 1.5 }}>
+        {title}
+      </Typography>
+      <Stack spacing={2}>{children}</Stack>
+    </Paper>
+  );
+}
+
+const Row = ({ children }: { children: ReactNode }) => <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1.5, alignItems: "center" }}>{children}</Box>;
+
+function Choice({ label, value, options, onChange, width = 220 }: { label: string; value: string; options: readonly { value: string; label: string }[]; onChange: (v: string) => void; width?: number }) {
+  return (
+    <TextField select size="small" label={label} value={options.some((o) => o.value === value) ? value : ""} onChange={(e) => onChange(e.target.value)} sx={{ width, maxWidth: "100%" }}>
+      {options.map((o) => (
+        <MenuItem key={o.value} value={o.value}>
+          {o.label}
+        </MenuItem>
+      ))}
+    </TextField>
+  );
+}
+
+const NumberBox = ({ label, value, onChange, width = 112 }: { label: string; value: string; onChange: (v: string) => void; width?: number }) => (
+  <TextField size="small" label={label} value={value} onChange={(e) => onChange(e.target.value)} slotProps={{ htmlInput: { inputMode: "decimal" } }} sx={{ width }} />
+);
+const TimeBox = ({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) => (
+  <TextField size="small" type="time" label={label} value={value} onChange={(e) => onChange(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} sx={{ width: 128 }} />
+);
+
+function ItemBox({ label, items, value, onChange }: { label: string; items: Capability[]; value: string; onChange: (id: string) => void }) {
+  const sorted = useMemo(() => sortCapabilitiesForPicker(items), [items]);
+  return (
+    <Autocomplete
+      size="small"
+      options={sorted}
+      value={sorted.find((c) => c.id === value) ?? null}
+      onChange={(_e, c) => onChange(c?.id ?? "")}
+      groupBy={capabilityDeviceGroupLabel}
+      getOptionLabel={(c) => `${c.deviceName} · ${c.name}`}
+      getOptionKey={(c) => c.id}
+      isOptionEqualToValue={(a, b) => a.id === b.id}
+      filterOptions={(list, s) => list.filter((c) => capabilityMatchesSearch(c, s.inputValue))}
+      renderOption={({ key, ...props }, c) => (
+        <li key={key} {...props}>
+          {capabilityOptionPrimary(c)}
+        </li>
+      )}
+      noOptionsText="Nothing found"
+      renderInput={(p) => <TextField {...p} label={label} />}
+      sx={{ width: "100%", maxWidth: 460 }}
+    />
+  );
+}
+
+function Now({ item }: { item: Capability | undefined }) {
+  if (!item) return null;
+  const { value, unit } = parseCapabilityReading(item);
+  return (
+    <Typography variant="body2" color="text.secondary">
+      Now: {value}
+      {unit ? ` ${unit}` : ""}
+    </Typography>
+  );
+}
+
+const yesNo = (c: Capability | undefined) => {
+  const kind = c && automationItemGroup(c.kind) === "yesno" ? c.kind : "switch";
+  return [{ value: "yes", label: yesNoWord(kind, true) }, { value: "no", label: yesNoWord(kind, false) }];
+};
+const SIDES = [{ value: "above", label: "Above" }, { value: "below", label: "Below" }];
+
+function RemoveButton({ what, onClick }: { what: string; onClick: () => void }) {
+  return (
+    <Tooltip title={what}>
+      <Button variant="outlined" size="small" aria-label={what} onClick={onClick} sx={{ minWidth: 36, width: 36, minHeight: 36, height: 36, p: 0 }}>
+        <DeleteOutlineIcon fontSize="small" />
+      </Button>
+    </Tooltip>
+  );
+}
+
+/** Make or change one automation: the four parts, and the sentence of what Nexternel will do. */
+export function AutomationEditor({
+  start,
+  items,
+  place,
+  onPlace,
+  onClose,
+  onSaved,
+  onDelete,
+}: {
+  start: Draft;
+  items: Capability[];
+  place: AutomationPlace | null;
+  onPlace: (p: AutomationPlace) => void;
+  onClose: () => void;
+  onSaved: () => void;
+  onDelete: (() => void) | null;
+}) {
+  const [d, setD] = useState(start);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [tried, setTried] = useState<{ text: string; problem: string | null }[] | null>(null);
+  const [findPlace, setFindPlace] = useState(false);
+
+  const byId = useMemo(() => new Map(items.map((c) => [c.id, c])), [items]);
+  const words: AutomationItem[] = items;
+  const readings = useMemo(() => items.filter(isReading), [items]);
+  const onOff = useMemo(() => items.filter(isOnOff), [items]);
+  const tellable = useMemo(() => items.filter(canBeTold), [items]);
+
+  const made = useMemo(() => {
+    try {
+      return { definition: toDefinition(d, byId), missing: null };
+    } catch (err) {
+      if (!(err instanceof AutomationError)) throw err;
+      return { definition: null, missing: err.message };
+    }
+  }, [d, byId]);
+  const needsPlace = d.when.kind === "sun" && !place;
+  const missing = !d.name.trim() ? "Give the automation a name." : (made.missing ?? (needsPlace ? "When: choose the place." : null));
+
+  const w = d.when;
+  const whenItem = byId.get(w.itemId);
+  const whenNumber = w.kind === "reading" && whenItem && automationItemGroup(whenItem.kind) === "number";
+  const undo = undoWord(d, byId);
+  const setWhen = (p: Partial<DraftWhen>) =>
+    setD((x) => {
+      const when = { ...x.when, ...p };
+      const clock = when.kind === "time" || when.kind === "sun";
+      return { ...x, when, after: clock && x.after.type === "back" ? { ...x.after, type: "stay" } : x.after };
+    });
+  const setCheck = (key: number, p: Partial<DraftCheck>) => setD((x) => ({ ...x, onlyIf: x.onlyIf.map((c) => (c.key === key ? { ...c, ...p } : c)) }));
+  const setAction = (key: number, p: Partial<DraftAction>) => {
+    setTried(null);
+    setD((x) => ({ ...x, then: x.then.map((a) => (a.key === key ? { ...a, ...p } : a)) }));
+  };
+  const setAfter = (p: Partial<DraftAfter>) => setD((x) => ({ ...x, after: { ...x.after, ...p } }));
+
+  async function run(what: () => Promise<void>, failed: string) {
+    setBusy(true);
+    setError(null);
+    try {
+      await what();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : failed);
+    } finally {
+      setBusy(false);
+    }
+  }
+  const save = () =>
+    run(async () => {
+      if (!made.definition) return;
+      await api.saveAutomation(d.id, { name: d.name.trim(), definition: made.definition });
+      onSaved();
+    }, "Could not save the automation");
+  const tryNow = () => {
+    setTried(null);
+    return run(async () => setTried((await api.tryAutomation(toThen(d, byId))).results), "Could not try it");
+  };
+  const unit = whenItem?.unit ? ` (${whenItem.unit})` : "";
+  const backLabel = whenNumber
+    ? `when ${w.is === "above" ? "below" : "above"}`
+    : `when ${yesNoWord(w.kind === "switch" ? "switch" : whenItem?.kind, !w.yes).toLowerCase()}`;
+
+  return (
+    <Dialog
+      open
+      onClose={(_e, reason) => reason === "escapeKeyDown" && !busy && onClose()}
+      fullWidth
+      maxWidth="md"
+      sx={(t) => ({ [t.breakpoints.down("sm")]: { "& .MuiDialog-paper": { m: 1, width: "calc(100% - 16px)", maxWidth: "none", maxHeight: "calc(100% - 16px)" } } })}
+    >
+      <DialogTitle sx={{ px: { xs: 2, sm: 3 } }}>{d.id ? "Edit automation" : "Add automation"}</DialogTitle>
+      <DialogContent sx={{ px: { xs: 2, sm: 3 } }}>
+        <Stack spacing={2} sx={{ pt: 1 }}>
+          <TextField size="small" label="Name" value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} slotProps={{ htmlInput: { maxLength: AUTOMATION_NAME_MAX } }} fullWidth autoFocus={!d.id} />
+
+          <Part title="When">
+            <Segmented<WhenKind>
+              label="When"
+              value={w.kind}
+              onChange={(kind) => setWhen({ kind, itemId: "", forMin: kind === "switch" ? "0" : "5" })}
+              options={[{ value: "reading", label: "Reading" }, { value: "switch", label: "Switch" }, { value: "time", label: "Time" }, { value: "sun", label: "Sunrise / sunset" }]}
+            />
+            {w.kind === "reading" || w.kind === "switch" ? (
+              <>
+                <ItemBox
+                  label={w.kind === "reading" ? "Reading" : "Switch"}
+                  items={w.kind === "reading" ? readings : onOff}
+                  value={w.itemId}
+                  onChange={(itemId) => {
+                    const c = byId.get(itemId);
+                    // Motion counts at once; a number or a door after some minutes.
+                    const quick = w.kind === "switch" || c?.kind === "motion" || c?.kind === "binary_sensor";
+                    setWhen({ itemId, forMin: quick ? "0" : "5" });
+                  }}
+                />
+                {whenItem ? (
+                  <Row>
+                    {whenNumber ? (
+                      <>
+                        <Choice label="Is" value={w.is} options={SIDES} onChange={(v) => setWhen({ is: v as "above" | "below" })} />
+                        <NumberBox label={`Value${unit}`} value={w.value} onChange={(value) => setWhen({ value })} />
+                      </>
+                    ) : (
+                      <Choice label="Is" value={w.yes ? "yes" : "no"} options={yesNo(whenItem)} onChange={(v) => setWhen({ yes: v === "yes" })} />
+                    )}
+                    <NumberBox label="For (min)" value={w.forMin} onChange={(forMin) => setWhen({ forMin })} />
+                    {w.kind === "reading" ? <Now item={whenItem} /> : null}
+                  </Row>
+                ) : null}
+              </>
+            ) : (
+              <>
+                {w.kind === "time" ? (
+                  <Row>
+                    <TimeBox label="Time" value={w.at} onChange={(at) => setWhen({ at })} />
+                  </Row>
+                ) : (
+                  <>
+                    <Segmented label="Sunrise or sunset" value={w.event} onChange={(event) => setWhen({ event })} options={[{ value: "sunrise", label: "Sunrise" }, { value: "sunset", label: "Sunset" }]} />
+                    {place && !findPlace ? (
+                      <Row>
+                        <Typography variant="body2">Place: {place.name}</Typography>
+                        <Button variant="outlined" size="small" onClick={() => setFindPlace(true)}>
+                          Change
+                        </Button>
+                      </Row>
+                    ) : (
+                      <PlaceSearch
+                        value={place}
+                        search={api.weatherGeocode}
+                        onChange={(p) =>
+                          p &&
+                          void run(async () => {
+                            onPlace((await api.setAutomationPlace({ name: p.name, latitude: p.latitude, longitude: p.longitude })).place);
+                            setFindPlace(false);
+                          }, "Could not save the place")
+                        }
+                      />
+                    )}
+                  </>
+                )}
+                <ButtonRow role="group" aria-label="Days">
+                  {DAYS.map(([name, n]) => {
+                    const on = w.days.includes(n);
+                    return (
+                      <Button key={n} variant={on ? "contained" : "outlined"} aria-pressed={on} onClick={() => setWhen({ days: on ? w.days.filter((x) => x !== n) : [...w.days, n] })} sx={{ minWidth: 56, px: 1 }}>
+                        {name}
+                      </Button>
+                    );
+                  })}
+                </ButtonRow>
+              </>
+            )}
+          </Part>
+
+          <Part title="Only if (optional)">
+            {d.onlyIf.map((c) => {
+              const item = byId.get(c.itemId);
+              const isNum = c.kind === "reading" && item && automationItemGroup(item.kind) === "number";
+              return (
+                <Stack key={c.key} spacing={1.5}>
+                  <Row>
+                    <Choice
+                      label="Check"
+                      value={c.kind}
+                      options={[{ value: "time", label: "Time" }, { value: "reading", label: "Reading" }, { value: "switch", label: "Switch" }]}
+                      onChange={(kind) => setCheck(c.key, { kind: kind as DraftCheck["kind"], itemId: "" })}
+                    />
+                    {c.kind === "time" ? (
+                      <Box sx={{ order: 2, display: "flex", gap: 1.5 }}>
+                        <TimeBox label="From" value={c.from} onChange={(from) => setCheck(c.key, { from })} />
+                        <TimeBox label="Until" value={c.until} onChange={(until) => setCheck(c.key, { until })} />
+                      </Box>
+                    ) : null}
+                    <Box sx={{ order: { xs: 1, sm: 3 } }}>
+                      <RemoveButton what="Remove this check" onClick={() => setD({ ...d, onlyIf: d.onlyIf.filter((x) => x.key !== c.key) })} />
+                    </Box>
+                  </Row>
+                  {c.kind !== "time" ? (
+                    <>
+                      <ItemBox label={c.kind === "reading" ? "Reading" : "Switch"} items={c.kind === "reading" ? readings : onOff} value={c.itemId} onChange={(itemId) => setCheck(c.key, { itemId })} />
+                      {item ? (
+                        <Row>
+                          {isNum ? (
+                            <>
+                              <Choice label="Is" value={c.is} options={SIDES} onChange={(v) => setCheck(c.key, { is: v as "above" | "below" })} />
+                              <NumberBox label={`Value${item.unit ? ` (${item.unit})` : ""}`} value={c.value} onChange={(value) => setCheck(c.key, { value })} />
+                            </>
+                          ) : (
+                            <Choice label="Is" value={c.yes ? "yes" : "no"} options={yesNo(item)} onChange={(v) => setCheck(c.key, { yes: v === "yes" })} />
+                          )}
+                          {c.kind === "reading" ? <Now item={item} /> : null}
+                        </Row>
+                      ) : null}
+                    </>
+                  ) : null}
+                </Stack>
+              );
+            })}
+            <ButtonRow>
+              <Button variant="outlined" startIcon={<AddIcon />} onClick={() => setD({ ...d, onlyIf: [...d.onlyIf, newCheck()] })}>
+                Add a check
+              </Button>
+            </ButtonRow>
+          </Part>
+
+          <Part title="Then">
+            {d.then.map((a) => {
+              const item = byId.get(a.itemId);
+              const choices = actionsFor(item, a.cover);
+              const number = choices.find((x) => x.id === a.do)?.number;
+              const remove = <RemoveButton what={a.notify ? "Remove this notification" : "Remove this item"} onClick={() => { setTried(null); setD({ ...d, then: d.then.filter((x) => x.key !== a.key) }); }} />;
+              if (a.notify) {
+                return (
+                  <Box key={a.key} sx={{ display: "flex", gap: 1.5, alignItems: "center" }}>
+                    <TextField size="small" label="Notification" value={a.text} onChange={(e) => setAction(a.key, { text: e.target.value })} slotProps={{ htmlInput: { maxLength: 200 } }} sx={{ flex: 1, maxWidth: 460 }} />
+                    {remove}
+                  </Box>
+                );
+              }
+              return (
+                <Stack key={a.key} spacing={1.5}>
+                  <Box sx={{ display: "flex", gap: 1.5, alignItems: "center" }}>
+                    <ItemBox
+                      label="Item"
+                      items={tellable.filter((c) => c.id === a.itemId || !d.then.some((x) => x.itemId === c.id))}
+                      value={a.itemId}
+                      onChange={(itemId) => setAction(a.key, { itemId, cover: "", value: "", do: actionsFor(byId.get(itemId), "").find((x) => !x.number || x.number.optional)?.id ?? "" })}
+                    />
+                    {remove}
+                  </Box>
+                  {item?.kind === "cover" ? (
+                    <Segmented
+                      label="What it is"
+                      value={a.cover || null}
+                      onChange={(cover) => setAction(a.key, { cover, ...(cover === "door" ? { do: "close", value: "" } : {}) })}
+                      options={[{ value: "blinds", label: "Blinds or curtains" }, { value: "door", label: "Door or gate" }]}
+                    />
+                  ) : null}
+                  {item ? (
+                    <Row>
+                      <Choice
+                        label="Do"
+                        value={a.do}
+                        options={choices.map((x) => ({ value: x.id, label: x.label }))}
+                        onChange={(v) => {
+                          const n = choices.find((x) => x.id === v)?.number;
+                          setAction(a.key, { do: v, value: n && !n.optional ? String(n.start) : "" });
+                        }}
+                      />
+                      {number ? <NumberBox label={number.label} value={a.value} onChange={(value) => setAction(a.key, { value })} width={160} /> : null}
+                    </Row>
+                  ) : null}
+                </Stack>
+              );
+            })}
+            <ButtonRow>
+              <Button variant="outlined" startIcon={<AddIcon />} onClick={() => setD({ ...d, then: [...d.then, newAction()] })}>
+                Add an item
+              </Button>
+              <Button variant="outlined" startIcon={<AddIcon />} onClick={() => setD({ ...d, then: [...d.then, newAction(true)] })}>
+                Add a notification
+              </Button>
+            </ButtonRow>
+          </Part>
+
+          {undo ? (
+            <Part title="Afterwards">
+              <Row>
+                <Choice
+                  label="Afterwards"
+                  value={d.after.type}
+                  width={260}
+                  options={[
+                    { value: "stay", label: "Nothing" },
+                    { value: "after", label: `${undo} after a time` },
+                    { value: "at", label: `${undo} at` },
+                    ...(whenItem && (w.kind === "reading" || w.kind === "switch") ? [{ value: "back", label: `${undo} ${backLabel}` }] : []),
+                  ]}
+                  onChange={(v) => setAfter({ type: v as DraftAfter["type"], ...(v === "back" && d.after.value === "" ? { value: w.value } : {}) })}
+                />
+                {d.after.type === "after" ? <NumberBox label="After (min)" value={d.after.min} onChange={(min) => setAfter({ min })} /> : null}
+                {d.after.type === "at" ? <TimeBox label="At" value={d.after.at} onChange={(at) => setAfter({ at })} /> : null}
+                {d.after.type === "back" ? (
+                  <>
+                    {whenNumber ? <NumberBox label={`Value${unit}`} value={d.after.value} onChange={(value) => setAfter({ value })} /> : null}
+                    <NumberBox label="For (min)" value={d.after.forMin} onChange={(forMin) => setAfter({ forMin })} />
+                  </>
+                ) : null}
+              </Row>
+            </Part>
+          ) : null}
+
+          <PanelTile sx={{ p: 2, height: "auto", flex: "none" }}>
+            <Typography variant="body1" color={missing ? "text.secondary" : "text.primary"} aria-live="polite">
+              {missing ?? (made.definition ? describeAutomation(made.definition, words).sentence : "")}
+            </Typography>
+          </PanelTile>
+          {tried ? (
+            <Alert severity={tried.some((t) => t.problem) ? "warning" : "success"}>
+              {tried.map((t, n) => (
+                <div key={n}>
+                  {t.text}: {t.problem ?? "done"}
+                </div>
+              ))}
+            </Alert>
+          ) : null}
+          {error ? <Alert severity="error">{error}</Alert> : null}
+        </Stack>
+      </DialogContent>
+      <DialogActions sx={{ px: { xs: 2, sm: 3 }, pb: 2 }}>
+        <Box sx={{ flex: 1, display: "flex", flexWrap: "wrap", gap: 1.5 }}>
+          <ButtonRow>
+            <Button variant="outlined" startIcon={<PlayArrowRoundedIcon />} disabled={busy || !d.then.length} onClick={() => void tryNow()}>
+              Try now
+            </Button>
+            {onDelete ? (
+              <Button variant="outlined" color="error" disabled={busy} onClick={onDelete}>
+                Delete
+              </Button>
+            ) : null}
+          </ButtonRow>
+          <ButtonRow sx={{ ml: "auto" }}>
+            <Button variant="outlined" disabled={busy} onClick={onClose}>
+              Cancel
+            </Button>
+            <Button variant="contained" disabled={busy || Boolean(missing)} onClick={() => void save()}>
+              Save
+            </Button>
+          </ButtonRow>
+        </Box>
+      </DialogActions>
+    </Dialog>
+  );
+}

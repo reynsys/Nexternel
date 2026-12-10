@@ -4,7 +4,7 @@ import { getPool } from "../db.js";
  * Nexternel's own kinds of message, each switched on or off for the bell in Settings → Notifications
  * (extensions have their own choice each). Every kind is on until switched off.
  */
-export const BELL_TOPICS = ["readings", "devices", "mqtt", "disk", "backup", "updates"] as const;
+export const BELL_TOPICS = ["readings", "devices", "mqtt", "disk", "backup", "updates", "automations"] as const;
 export type BellTopic = (typeof BELL_TOPICS)[number];
 export type BellTopics = Record<BellTopic, boolean>;
 

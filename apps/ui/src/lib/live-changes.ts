@@ -22,6 +22,7 @@ export type ChangeTopic =
   | "plugins"
   | "notifications"
   | "activity"
+  | "automations"
   | "system"
   /** One extension panel's content (plugin id / panel id), written by its extension. */
   | `plugin-panel:${string}`;

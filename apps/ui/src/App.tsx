@@ -17,6 +17,7 @@ import { BackupSettingsPage } from "./pages/admin/settings/BackupSettingsPage";
 import { UsersPage } from "./pages/admin/UsersPage";
 import { RolesPage } from "./pages/admin/RolesPage";
 import { AreasPage } from "./pages/admin/AreasPage";
+import { AutomationsPage } from "./pages/admin/automations/AutomationsPage";
 import { DevicesPage } from "./pages/admin/DevicesPage";
 import { api, getStoredAccessToken, lastKnownUser, type User } from "./api";
 import {
@@ -214,6 +215,16 @@ export function App() {
           }
         />
 
+        <Route
+          path="admin/automations"
+          element={
+            <RequireAuth>
+              <RequirePermission permission="viewDevices">
+                <AutomationsPage />
+              </RequirePermission>
+            </RequireAuth>
+          }
+        />
         <Route
           path="app-settings"
           element={

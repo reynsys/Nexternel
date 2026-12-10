@@ -39,7 +39,8 @@ with you.
 - **Safe sign-in:** accounts for everyone who uses it, with a second check by Authenticator app from
   outside your network.
 - **Extensions:** add more to Nexternel from the official list in Settings, free, with one press.
-- **Automations (coming soon):** when something changes, Nexternel switches what you choose.
+- **Automations:** when a reading, a door, a switch or the time changes, Nexternel switches what you
+  choose, and shows every run. No internet needed.
 
 ## Install
 
@@ -55,8 +56,9 @@ Then open the address it shows (`http://nexternel.local`, or for example `http:/
 choose **Start fresh** or **Restore from a backup**.
 
 On a Raspberry Pi 4 or 5 there is a ready image instead, with no command to type: download
-[nexternel-pi.img.xz](https://github.com/reynsys/nexternel/releases/latest/download/nexternel-pi.img.xz), write it to a microSD card with Raspberry Pi Imager (Use custom), put the card in the Pi, plug in the
-network cable and power, wait 10 minutes and open `http://nexternel.local`.
+[nexternel-pi.img.xz](https://github.com/reynsys/Nexternel/releases/download/pi-image/nexternel-pi.img.xz), write it to a microSD card with Raspberry Pi Imager (Use custom), put the card in the Pi, plug in the
+network cable and power, wait 10 minutes and open `http://nexternel.local`. The image is not renewed with every version: after the
+first setup, install the newest one in **Settings → System → Overview**.
 
 The full steps cover what you need, giving the computer a fixed address, moving to a new computer,
 updating, and backups: **[INSTALL.md](INSTALL.md)**.
