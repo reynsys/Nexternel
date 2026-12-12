@@ -28,7 +28,7 @@ const STALE_COLOUR = "#5B6474";
 const DOT_OFF = "rgba(128, 138, 156, 0.28)";
 
 /**
- * Act now: a quick double flash, like an emergency beacon, once a second. Sharp steps (not a slow
+ * Alarm: a quick double flash, like an emergency beacon, once a second. Sharp steps (not a slow
  * fade) so it catches the eye from across the room; it never goes fully dark, so the colour stays readable.
  */
 const actNowFlash = keyframes`
@@ -84,7 +84,7 @@ function useLiveValue(capabilityId: string): unknown {
   return useSyncExternalStore(subscribe, get, get);
 }
 
-/** "28.4 °C, above 27 °C: act now" */
+/** "28.4 °C, above 27 °C: alarm" */
 export function statusTooltip(status: CapabilityStatus, value: unknown, unit: string | null | undefined): string {
   if (!status.state) return "";
   if (status.state === "stale") return "No recent reading";

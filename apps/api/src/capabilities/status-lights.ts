@@ -1,5 +1,5 @@
 /**
- * Status lights: each reading's colour (normal / keep an eye on it / act now / no recent reading).
+ * Status lights: each reading's colour (normal / warning / alarm / no recent reading).
  * Limits belong to the reading, so every dashboard shows the same colour, and the same limits drive
  * the bell. A colour only changes after the reading has stayed past a limit for a minute, so a
  * reading hovering on a limit does not flicker.
@@ -143,7 +143,7 @@ type Entry = {
   since: number | null;
   candidate: { state: StatusState; since: number } | null;
   lastValue: unknown;
-  /** A bell alert was sent for the current "act now" spell. */
+  /** A bell alert was sent for the current "alarm" spell. */
   alerted: boolean;
 };
 
@@ -254,7 +254,7 @@ export class StatusEngine {
       return;
     }
     // No light yet, a light going away, or a reading going quiet / coming back: show it at once.
-    // Only moves between normal / keep an eye on it / act now wait a minute.
+    // Only moves between normal / warning / alarm wait a minute.
     const waits = !immediate && e.state !== null && raw !== null && e.state !== "stale" && raw !== "stale";
     if (!waits) {
       this.commit(id, e, raw);
@@ -302,7 +302,7 @@ export class StatusEngine {
         e.alerted = true;
         void this.notify({
           level: "alert",
-          title: `${this.label(e)}: act now`,
+          title: `${this.label(e)}: alarm`,
           body: `${this.describe(e, "alert")} for ${after} minute${after === 1 ? "" : "s"}.`,
         }).catch(() => undefined);
       }

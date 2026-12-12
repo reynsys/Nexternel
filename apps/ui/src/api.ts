@@ -792,6 +792,12 @@ export const api = {
     apiFetch<{ ok: boolean }>(`/api/v1/users/${id}/second-check-off`, { method: "POST", body: "{}" }),
 
   async logout() {
+    // Signed out on this phone: its messages stop too (the app removes its own key from Nexternel).
+    try {
+      (window as unknown as { NexternelPhone?: { stopMessages?: (signedOut: boolean) => void } }).NexternelPhone?.stopMessages?.(true);
+    } catch {
+      /* an older app has no messages */
+    }
     try {
       await apiFetch<{ ok: boolean }>("/api/v1/auth/logout", { method: "POST" });
     } finally {
@@ -1570,6 +1576,14 @@ export const api = {
   clearNotifications: () => apiFetch<{ ok: true }>("/api/v1/notifications", { method: "DELETE" }),
   /** Which of Nexternel's own kinds of message reach the bell. */
   automations: () => apiFetch<{ automations: Automation[]; place: AutomationPlace | null }>("/api/v1/automations"),
+  /** People a message in an automation can go to (`phones`: how many phones each has messages on). */
+  messagePeople: () => apiFetch<{ people: { id: string; name: string; phones: number }[] }>("/api/v1/phones/people"),
+  /** Your phones that get messages, and which kinds reach them. */
+  myPhones: () => apiFetch<{ phones: PhoneRecord[]; choices: PhoneChoices }>("/api/v1/phones"),
+  /** This phone turns messages on: the key for the app's background part. */
+  linkPhone: (name: string) => apiFetch<{ id: string; key: string }>("/api/v1/phones", { method: "POST", body: JSON.stringify({ name }) }),
+  removePhone: (id: string) => apiFetch<{ ok: true }>(`/api/v1/phones/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  setPhoneChoices: (choices: Partial<PhoneChoices>) => apiFetch<{ choices: PhoneChoices }>("/api/v1/phones/choices", { method: "PUT", body: JSON.stringify({ choices }) }),
   saveAutomation: (id: string | null, body: { name: string; definition: AutomationDefinition }) =>
     apiFetch<{ id?: string }>(id ? `/api/v1/automations/${encodeURIComponent(id)}` : "/api/v1/automations", { method: id ? "PUT" : "POST", body: JSON.stringify(body) }),
   enableAutomation: (id: string, enabled: boolean) =>
@@ -2001,7 +2015,7 @@ export type PluginInfo = {
   panels: PluginPanelInfo[];
   /** Pages the plugin adds to the side menu. */
   pages?: PluginPageInfo[];
-  /** Which of its messages reach the bell: all, important (keep an eye on it) or none. */
+  /** Which of its messages reach the bell: all, important (warnings) or none. */
   bell?: "all" | "important" | "none";
   installedAt: string;
 };
@@ -2377,6 +2391,9 @@ export type EsphomeBuildPrerequisites = {
   wifiConfigured: boolean;
   secretsFileExists: boolean;
 };
+
+export type PhoneRecord = { id: string; name: string; createdAt: string; lastSeenAt: string };
+export type PhoneChoices = { automations: boolean; problems: boolean; extensions: boolean };
 
 export type CameraRecord = {
   id: string;

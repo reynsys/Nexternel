@@ -2,6 +2,14 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.9.1 — 12/12/2026
+
+- **Messages on your phone:** with Nexternel for Android 1.2.2, warnings, alarms and automation messages reach your phone even when the app is closed. They come straight from your Nexternel, without Google or any other service. Each kind has its own Nexternel sound.
+- **Choose what reaches your phones** in Settings → Notifications: messages from automations, warnings and alarms, messages from extensions. Your phones are listed there and can be removed.
+- **Automations can send a message** to chosen people or everyone, with a picture from a camera and a button (for example "Turn on Hall light").
+- **Status lights** now say Normal, Warning and Alarm.
+- **AI assistant 1.3.1:** reports readings outside your own limits, without advice.
+
 ## V5.8.2 — 10/12/2026
 
 - **Calendar:** the next days are now a table, with a row for each date, a coloured dot for each bin, and the names underneath. In a wide panel the month is bigger.

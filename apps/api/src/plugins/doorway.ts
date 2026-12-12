@@ -7,6 +7,8 @@ import { isHistoryRange, type HistoryRange } from "../history/influx.js";
 import { queryCapabilityHistory } from "../history/query.js";
 import { addNotification, normalizePluginBell, pluginMessageLevel, type PluginBell } from "../notifications/service.js";
 import { getLiveState } from "../telemetry/state-cache.js";
+import { statusEngine } from "../capabilities/status-lights.js";
+import { STATUS_WORDS, statusReason } from "@nexternel/domain";
 import { APP_VERSION } from "../version.js";
 import { definePluginDevices, parseDeviceDefs, recordPluginReadings } from "./devices.js";
 import { waitForPluginEvents } from "./events.js";
@@ -64,6 +66,17 @@ function readableAreas(grants: PluginGrants): null | "all" | Set<string> {
 // At most this many notifications per plugin per hour, so a faulty plugin cannot flood the bell.
 const NOTIFY_PER_HOUR = 30;
 const notifyTimes = new Map<string, number[]>();
+
+/**
+ * A reading's status light by the owner's own limits (Settings of the reading): "warning"
+ * or "alarm", and which limit it passed. Null when it is normal or has no light. Extensions use
+ * this instead of judging readings themselves.
+ */
+function readingStatus(id: string, value: unknown, unit: string | null): { state: "watch" | "alert"; words: string; reason: string } | null {
+  const st = statusEngine.get(id);
+  if (!st?.settings || (st.state !== "watch" && st.state !== "alert") || typeof value !== "number") return null;
+  return { state: st.state, words: STATUS_WORDS[st.state], reason: statusReason(value, st.settings.limits, st.state, unit) };
+}
 
 export const pluginDoorwayRoutes: FastifyPluginAsync = async (app) => {
   app.addHook("preHandler", async (request, reply) => {
@@ -157,6 +170,7 @@ export const pluginDoorwayRoutes: FastifyPluginAsync = async (app) => {
             quality: s?.quality ?? "unknown",
             updatedAt: s?.updatedAt ?? null,
             canControl: control.has(c.id),
+            status: readingStatus(c.id, s?.value, c.unit),
           };
         }),
     };

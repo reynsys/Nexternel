@@ -24,11 +24,23 @@ export type AutomationCheck =
 /** What a control is set to (the parts an automation can set). */
 export type AutomationChange = { on?: boolean; brightness?: number; speed?: number; target?: number; preset?: string; position?: number };
 
-export type AutomationAction =
+/** What an item is told. */
+export type AutomationItemAction =
   | { type: "switch"; itemId: string; on: boolean }
   /** `cover`: what the owner says it is. Only blinds may be opened; a door or gate is only closed. */
-  | { type: "control"; itemId: string; change: AutomationChange; cover?: "blinds" | "door" }
-  | { type: "notify"; text: string };
+  | { type: "control"; itemId: string; change: AutomationChange; cover?: "blinds" | "door" };
+
+/**
+ * A message: to the bell, and to the phones of the people it is for.
+ * `to`: people (user ids); left out = everyone. `picture`: a camera whose picture goes with it.
+ * `button`: one thing the person can do from the message itself (it is not done by the automation).
+ */
+export type AutomationNotify = { type: "notify"; text: string; to?: string[]; picture?: string; button?: AutomationItemAction };
+
+export type AutomationAction = AutomationItemAction | AutomationNotify;
+
+/** Who a message goes to and what goes with it: the names the words need. */
+export type AutomationNames = { people?: readonly { id: string; name: string }[]; cameras?: readonly { id: string; name: string }[] };
 
 export type AutomationAfter =
   | { type: "stay" }
@@ -142,7 +154,7 @@ function parseChange(raw: unknown): AutomationChange {
   return out;
 }
 
-function parseAction(raw: unknown): AutomationAction {
+function parseItemAction(raw: unknown): AutomationItemAction {
   const a = rec(raw);
   if (a.type === "switch") return { type: "switch", itemId: itemId(a.itemId, "Then"), on: a.on === true };
   if (a.type === "control") {
@@ -153,12 +165,25 @@ function parseAction(raw: unknown): AutomationAction {
     }
     return { type: "control", itemId: itemId(a.itemId, "Then"), change, ...(cover ? { cover } : {}) };
   }
-  if (a.type === "notify") {
-    const text = typeof a.text === "string" ? a.text.replace(/\s+/g, " ").trim().slice(0, 200) : "";
-    if (!text) throw new AutomationError("Then: write the notification.");
-    return { type: "notify", text };
-  }
   throw new AutomationError("Then: choose what to do.");
+}
+
+function parseAction(raw: unknown): AutomationAction {
+  const a = rec(raw);
+  if (a.type !== "notify") return parseItemAction(a);
+  const text = typeof a.text === "string" ? a.text.replace(/\s+/g, " ").trim().slice(0, 200) : "";
+  if (!text) throw new AutomationError("Then: write the message.");
+  const to = Array.isArray(a.to) ? [...new Set(a.to.filter((v): v is string => typeof v === "string" && v !== ""))].slice(0, 50) : [];
+  const picture = typeof a.picture === "string" && a.picture ? a.picture : undefined;
+  let button: AutomationItemAction | undefined;
+  if (a.button !== undefined && a.button !== null) {
+    try {
+      button = parseItemAction(a.button);
+    } catch (err) {
+      throw err instanceof AutomationError ? new AutomationError(err.message.replace(/^Then/, "Message button")) : err;
+    }
+  }
+  return { type: "notify", text, ...(to.length ? { to } : {}), ...(picture ? { picture } : {}), ...(button ? { button } : {}) };
 }
 
 /** Read and check an automation sent by a screen or kept in the database. Throws AutomationError in plain words. */
@@ -167,7 +192,7 @@ export function parseAutomation(raw: unknown): AutomationDefinition {
   const when = parseWhen(d.when);
   const onlyIf = (Array.isArray(d.onlyIf) ? d.onlyIf : []).map(parseCheck);
   const then = (Array.isArray(d.then) ? d.then : []).map(parseAction);
-  if (!then.length) throw new AutomationError("Then: add an item or a notification.");
+  if (!then.length) throw new AutomationError("Then: add an item or a message.");
   if (then.length > 50 || onlyIf.length > 20) throw new AutomationError("This automation is too long.");
   const used = then.flatMap((a) => (a.type === "notify" ? [] : [a.itemId]));
   if (new Set(used).size !== used.length) throw new AutomationError("Then: the same item is there twice.");
@@ -208,7 +233,7 @@ export function automationItemIds(d: AutomationDefinition): string[] {
   const ids = [
     ...("itemId" in d.when ? [d.when.itemId] : []),
     ...d.onlyIf.flatMap((c) => ("itemId" in c ? [c.itemId] : [])),
-    ...d.then.flatMap((a) => ("itemId" in a ? [a.itemId] : [])),
+    ...d.then.flatMap((a) => ("itemId" in a ? [a.itemId] : a.type === "notify" && a.button ? [a.button.itemId] : [])),
   ];
   return [...new Set(ids)];
 }
@@ -251,8 +276,16 @@ export function stateText(kind: string | undefined, is: boolean): string {
 export type AutomationWords = { when: string; onlyIf: string | null; then: string; after: string | null; sentence: string };
 
 /** What one action does, in words. */
-export function actionText(a: AutomationAction, items: readonly AutomationItem[]): string {
-  if (a.type === "notify") return `send the notification “${a.text}”`;
+export function actionText(a: AutomationAction, items: readonly AutomationItem[], names: AutomationNames = {}): string {
+  if (a.type === "notify") {
+    const people = (a.to ?? []).map((id) => names.people?.find((p) => p.id === id)?.name ?? "someone removed");
+    const camera = a.picture ? names.cameras?.find((c) => c.id === a.picture)?.name : undefined;
+    const extras = [
+      a.picture ? `a picture from ${camera ?? "a camera removed"}` : "",
+      a.button ? `a button to ${actionText(a.button, items)}` : "",
+    ].filter(Boolean);
+    return `send “${a.text}” to ${people.length ? joined(people) : "everyone"}${extras.length ? ` with ${joined(extras)}` : ""}`;
+  }
   const name = automationItemLabel(a.itemId, items);
   if (a.type === "switch") return `turn ${a.on ? "on" : "off"} ${name}`;
   const c = a.change;
@@ -269,7 +302,7 @@ export function actionText(a: AutomationAction, items: readonly AutomationItem[]
 
 const UNDO_WORDS: Record<AutomationUndo, string> = { off: "turn off", on: "turn on again", close: "close", before: "put back" };
 
-export function describeAutomation(d: AutomationDefinition, items: readonly AutomationItem[]): AutomationWords {
+export function describeAutomation(d: AutomationDefinition, items: readonly AutomationItem[], names: AutomationNames = {}): AutomationWords {
   const label = (id: string) => automationItemLabel(id, items);
   const unit = (id: string) => unitText(items.find((i) => i.id === id)?.unit);
   const kind = (id: string) => items.find((i) => i.id === id)?.kind;
@@ -293,7 +326,7 @@ export function describeAutomation(d: AutomationDefinition, items: readonly Auto
         ? `${label(c.itemId)} is ${c.is} ${c.value}${unit(c.itemId)}`
         : `${label(c.itemId)} ${stateText(kind(c.itemId), c.is)}`
   );
-  const actions = d.then.map((a) => actionText(a, items));
+  const actions = d.then.map((a) => actionText(a, items, names));
   const undo = d.then.flatMap((a) => {
     const u = undoOf(a);
     return u && a.type !== "notify" ? [{ u, name: label(a.itemId) }] : [];

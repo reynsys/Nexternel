@@ -63,7 +63,7 @@ export type PluginRecord = {
   panels: (PluginPanelDef & { type: string })[];
   /** Pages the plugin adds to the side menu. */
   pages: PluginPageDef[];
-  /** Which of its messages reach the bell: all, important (keep an eye on it) or none. */
+  /** Which of its messages reach the bell: all, important (warnings) or none. */
   bell: PluginBell;
   installedAt: string;
 };

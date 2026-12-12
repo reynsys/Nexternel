@@ -71,7 +71,7 @@ test("power starts with limits in watts, and its light never rings the bell by i
   assert.equal(engine.get("power")?.settings?.notifyAfterMin, null);
 });
 
-test("a reading that stays at act now rings the bell once, then says when it is back to normal", () => {
+test("a reading that stays at alarm rings the bell once, then says when it is back to normal", () => {
   const { engine, notes, advance } = setup();
   engine.update({ capabilityId: "temp", value: 21, quality: "good" });
   engine.update({ capabilityId: "temp", value: 28.4, quality: "good" });
@@ -81,7 +81,7 @@ test("a reading that stays at act now rings the bell once, then says when it is 
   assert.equal(notes.length, 0);
   advance(60_000);
   assert.equal(notes.length, 1);
-  assert.equal(notes[0]!.title, "Living Room Temperature: act now");
+  assert.equal(notes[0]!.title, "Living Room Temperature: alarm");
   assert.match(notes[0]!.body, /28\.4 °C, above 27 °C for 10 minutes/);
   advance(60_000);
   assert.equal(notes.length, 1);

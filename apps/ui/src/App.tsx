@@ -11,6 +11,7 @@ import { SettingsIndexRedirect } from "./pages/admin/settings/SettingsIndexRedir
 import { AppearanceSettingsPage } from "./pages/admin/settings/AppearanceSettingsPage";
 import { AnywherePage } from "./pages/admin/AnywherePage";
 import { AppSettingsPage } from "./pages/AppSettingsPage";
+import { PhoneMessagesStart } from "./components/AppFrame";
 import { SystemStatusPage } from "./pages/admin/settings/SystemStatusPage";
 import { NotificationsSettingsPage } from "./pages/admin/settings/NotificationsSettingsPage";
 import { BackupSettingsPage } from "./pages/admin/settings/BackupSettingsPage";
@@ -34,7 +35,12 @@ function RequireAuth({ children }: { children: ReactNode }) {
     // After signing in, come back here (e.g. a wall display's /display address).
     return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
   }
-  return children;
+  return (
+    <>
+      <PhoneMessagesStart />
+      {children}
+    </>
+  );
 }
 
 function RequirePermission({

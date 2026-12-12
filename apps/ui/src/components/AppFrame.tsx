@@ -4,6 +4,7 @@ import Button from "@mui/material/Button";
 import Tooltip from "@mui/material/Tooltip";
 import PhoneAndroidRoundedIcon from "@mui/icons-material/PhoneAndroidRounded";
 import { Link as RouterLink } from "react-router-dom";
+import { api } from "../api";
 
 /**
  * The App: Nexternel installed on a phone or tablet (Nexternel for Android today). The app offers
@@ -18,7 +19,75 @@ export type AppBridge = {
   changeHome?: () => void;
   keepScreenOn?: () => boolean;
   setKeepScreenOn?: (on: boolean) => void;
+  /** Messages on this phone (App 1.2.1 or newer): see PhoneMessagesState. */
+  messagesState?: () => string;
+  startMessages?: (key: string) => void;
+  /** `signedOut`: messages start again by themselves at the next sign-in; otherwise they stay off on this phone. */
+  stopMessages?: (signedOut: boolean) => void;
+  /** Android's own screens: this app's notifications, and "run in the background". */
+  allowNotifications?: () => void;
+  allowBackground?: () => void;
 };
+
+/**
+ * What the app says about messages on this phone. `on`: it has a key and its quiet line runs.
+ * `declined`: the person turned messages off here (they are not turned on again by themselves).
+ * `allowed`: Android lets the app show notifications. `background`: Android lets it run in the background.
+ */
+export type PhoneMessagesState = { on?: boolean; declined?: boolean; allowed?: boolean; background?: boolean; phoneName?: string; line?: "connected" | "trying" | "off" };
+
+export function readMessagesState(p: AppBridge | null): PhoneMessagesState | null {
+  if (!p || typeof p.messagesState !== "function") return null;
+  try {
+    return JSON.parse(p.messagesState()) as PhoneMessagesState;
+  } catch {
+    return null;
+  }
+}
+
+/** Messages on this phone, kept up to date by the app's "nexternel-phone-messages" event. Null: an app without messages. */
+export function usePhoneMessages() {
+  const p = appBridge();
+  const [state, setState] = useState<PhoneMessagesState | null>(() => readMessagesState(p));
+  useEffect(() => {
+    if (!p) return;
+    const onChange = () => setState(readMessagesState(p));
+    window.addEventListener("nexternel-phone-messages", onChange);
+    // Coming back from Android's own settings screens.
+    document.addEventListener("visibilitychange", onChange);
+    return () => {
+      window.removeEventListener("nexternel-phone-messages", onChange);
+      document.removeEventListener("visibilitychange", onChange);
+    };
+  }, [p]);
+  return { bridge: p, state };
+}
+
+/** Turn messages on for this phone: a key from Nexternel, handed to the app's background part. */
+export async function startPhoneMessages(p: AppBridge, phoneName: string): Promise<void> {
+  const { key } = await api.linkPhone(phoneName || "Phone");
+  p.startMessages?.(key);
+}
+
+let startTried = false;
+
+/**
+ * Signed in on a phone: messages are turned on by themselves the first time, so a new phone just
+ * signs in and gets the person's messages. Not again once the person turned them off on this phone.
+ */
+export function PhoneMessagesStart() {
+  useEffect(() => {
+    if (startTried) return;
+    startTried = true;
+    const p = appBridge();
+    const s = readMessagesState(p);
+    if (!p || !s || s.on || s.declined) return;
+    void startPhoneMessages(p, s.phoneName ?? "").catch(() => {
+      startTried = false; // tried again on the next page
+    });
+  }, []);
+  return null;
+}
 
 export const APP_SETTINGS_PATH = "/app-settings";
 

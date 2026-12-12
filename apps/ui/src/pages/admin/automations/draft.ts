@@ -17,8 +17,12 @@ import { isInternalRelayEntity } from "../../../lib/capability-labels";
 export type WhenKind = "reading" | "switch" | "time" | "sun";
 export type DraftWhen = { kind: WhenKind; itemId: string; is: "above" | "below"; yes: boolean; value: string; forMin: string; at: string; event: "sunrise" | "sunset"; days: number[] };
 export type DraftCheck = { key: number; kind: "time" | "reading" | "switch"; from: string; until: string; itemId: string; is: "above" | "below"; yes: boolean; value: string };
-/** What an item is told: one of the choices of `actionsFor`, with its number when it takes one. */
-export type DraftAction = { key: number; notify: boolean; text: string; itemId: string; do: string; value: string; cover: "blinds" | "door" | "" };
+/**
+ * What an item is told: one of the choices of `actionsFor`, with its number when it takes one.
+ * A message (`notify`): its words, who it goes to (`to`, empty = everyone), a camera's picture, and
+ * with `hasButton` a button whose item and choice are kept in the same fields as an item's.
+ */
+export type DraftAction = { key: number; notify: boolean; text: string; to: string[]; picture: string; hasButton: boolean; itemId: string; do: string; value: string; cover: "blinds" | "door" | "" };
 export type DraftAfter = { type: "stay" | "after" | "at" | "back"; min: string; at: string; value: string; forMin: string };
 export type Draft = { id: string | null; name: string; when: DraftWhen; onlyIf: DraftCheck[]; then: DraftAction[]; after: DraftAfter };
 
@@ -26,7 +30,7 @@ let keys = 0;
 export const nextKey = () => ++keys;
 
 export const newCheck = (): DraftCheck => ({ key: nextKey(), kind: "time", from: "22:00", until: "07:00", itemId: "", is: "above", yes: true, value: "" });
-export const newAction = (notify = false): DraftAction => ({ key: nextKey(), notify, text: "", itemId: "", do: "", value: "", cover: "" });
+export const newAction = (notify = false): DraftAction => ({ key: nextKey(), notify, text: "", to: [], picture: "", hasButton: false, itemId: "", do: "", value: "", cover: "" });
 export const newDraft = (): Draft => ({
   id: null,
   name: "",
@@ -91,14 +95,19 @@ function changeOf(a: DraftAction, c: Capability): unknown {
   return { on: true, ...(key && a.value.trim() !== "" ? { [key]: num(a.value) } : {}) };
 }
 
+function rawItem(a: DraftAction, caps: Map<string, Capability>): unknown {
+  const c = caps.get(a.itemId);
+  if (!c) return { type: "switch", itemId: "" };
+  if (c.kind === "switch") return { type: "switch", itemId: c.id, on: a.do === "on" };
+  return { type: "control", itemId: c.id, change: changeOf(a, c), ...(c.kind === "cover" && a.cover ? { cover: a.cover } : {}) };
+}
+
 function rawThen(d: Draft, caps: Map<string, Capability>): unknown[] {
-  return d.then.map((a) => {
-    if (a.notify) return { type: "notify", text: a.text };
-    const c = caps.get(a.itemId);
-    if (!c) return { type: "switch", itemId: "" };
-    if (c.kind === "switch") return { type: "switch", itemId: c.id, on: a.do === "on" };
-    return { type: "control", itemId: c.id, change: changeOf(a, c), ...(c.kind === "cover" && a.cover ? { cover: a.cover } : {}) };
-  });
+  return d.then.map((a) =>
+    a.notify
+      ? { type: "notify", text: a.text, ...(a.to.length ? { to: a.to } : {}), ...(a.picture ? { picture: a.picture } : {}), ...(a.hasButton ? { button: rawItem(a, caps) } : {}) }
+      : rawItem(a, caps)
+  );
 }
 
 /** What is made so far as the server takes it. Throws AutomationError (shared rules) with what is missing. */
@@ -173,7 +182,11 @@ export function fromAutomation(a: { id: string; name: string; definition: Automa
     }),
     then: then.map((t) => {
       const base = newAction(t.type === "notify");
-      if (t.type === "notify") return { ...base, text: t.text };
+      if (t.type === "notify") {
+        const b = t.button;
+        const button = !b ? {} : b.type === "switch" ? { itemId: b.itemId, do: b.on ? "on" : "off" } : { itemId: b.itemId, cover: (b.cover ?? "") as DraftAction["cover"], ...doOf(b.change) };
+        return { ...base, text: t.text, to: t.to ?? [], picture: t.picture ?? "", hasButton: Boolean(b), ...button };
+      }
       if (t.type === "switch") return { ...base, itemId: t.itemId, do: t.on ? "on" : "off" };
       return { ...base, itemId: t.itemId, cover: t.cover ?? "", ...doOf(t.change) };
     }),

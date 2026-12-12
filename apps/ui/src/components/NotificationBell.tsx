@@ -35,7 +35,7 @@ const LEVEL_COLOR: Record<NotificationItem["level"], string> = {
 /**
  * Bell with the latest messages from Nexternel and plugins. Its counter takes the status-light
  * colour of the most important unread message: accent for information, amber, red only for
- * "act now". Each person chooses in Settings → Notifications whether it shows (always, only with
+ * "alarm". Each person chooses in Settings → Notifications whether it shows (always, only with
  * new messages, never) and where: `place` says where this copy sits. "menu" = top of the side menu,
  * "menu-bottom" = bottom of the side menu beside the person's name, "dashboard" = with the
  * dashboard tools (beside the Dashboard Options cog; other pages keep it at the top of the side

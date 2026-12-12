@@ -43,6 +43,7 @@ function home(start = at(12)) {
       engine.heard(a.itemId); // the device reports its new position
     },
     notify: (_l, from, title, body) => h.bell.push(`${from}: ${title}${body ? ` (${body})` : ""}`),
+    message: (m, from) => h.bell.push(`${from}: ${m.text}`),
     log: (a, r, text, detail) => h.log.push(`${a.name} ${r}: ${text}. ${detail}`),
     save: (id, s) => h.saved.set(id, structuredClone(s)),
     disable: (id) => h.disabled.push(id),
@@ -372,14 +373,14 @@ test("the clock being moved forward is not time a reading has held", async () =>
   assert.deepEqual(t.h.sent, []);
 });
 
-test("a notification is sent with its own words", async () => {
+test("a message is sent with its own words", async () => {
   const t = home();
   await t.set("door", false);
   t.add("Door", { when: { type: "state", itemId: "door", is: true, forMin: 10 }, then: [{ type: "notify", text: "Front door is open" }] });
   await t.set("door", true);
   await t.pass(11 * MIN);
   assert.deepEqual(t.h.bell, ["Door: Front door is open"]);
-  assert.deepEqual(t.h.log, ["Door ok: Ran. Notification sent"]);
+  assert.deepEqual(t.h.log, ["Door ok: Ran. Message sent"]);
   assert.deepEqual(emptyState().run, null);
 });
 

@@ -14,6 +14,10 @@ test("an automation opened for editing and saved unchanged stays exactly the sam
     { when: { type: "switch", itemId: "lamp", is: false, forMin: 2 }, onlyIf: [], then: [{ type: "control", itemId: "heat", change: { target: 18.5 } }], after: { type: "after", min: 30 } },
     { when: { type: "sun", event: "sunrise", days: [1, 2] }, onlyIf: [], then: [{ type: "control", itemId: "blind", change: { position: 100 }, cover: "blinds" }, { type: "control", itemId: "heat", change: { preset: "Eco" } }], after: { type: "at", at: "23:00" } },
     { when: { type: "time", at: "07:00", days: [0] }, onlyIf: [], then: [{ type: "control", itemId: "blind", change: { position: 0 }, cover: "door" }], after: { type: "stay" } },
+    // Messages: to people, with a picture, with a button (switch, light at a brightness, a gate closed).
+    { when: { type: "state", itemId: "door", is: true, forMin: 0 }, onlyIf: [], then: [{ type: "notify", text: "Door open", to: ["u1", "u2"], picture: "cam", button: { type: "switch", itemId: "car", on: false } }], after: { type: "stay" } },
+    { when: { type: "state", itemId: "door", is: true, forMin: 0 }, onlyIf: [], then: [{ type: "notify", text: "Dark", button: { type: "control", itemId: "lamp", change: { on: true, brightness: 30 } } }, { type: "switch", itemId: "car", on: true }], after: { type: "after", min: 5 } },
+    { when: { type: "state", itemId: "door", is: true, forMin: 0 }, onlyIf: [], then: [{ type: "notify", text: "Gate", button: { type: "control", itemId: "blind", change: { position: 0 }, cover: "door" } }], after: { type: "stay" } },
   ];
   for (const definition of all) assert.deepEqual(toDefinition(fromAutomation({ id: "1", name: "n", definition }, caps), caps), definition);
 });

@@ -1,7 +1,8 @@
 import { isPhoneScreen } from "../../../lib/phone-screen";
 import { Fragment, useEffect, useState } from "react";
-import { Alert, Box, Card, CardContent, FormControl, FormControlLabel, InputLabel, MenuItem, Select, Stack, Switch, Typography } from "@mui/material";
-import { api, type BellTopics, type PluginInfo } from "../../../api";
+import { Alert, Box, Button, Card, CardContent, FormControl, FormControlLabel, InputLabel, MenuItem, Paper, Select, Stack, Switch, Typography } from "@mui/material";
+import { api, type BellTopics, type PhoneChoices, type PhoneRecord, type PluginInfo } from "../../../api";
+import { shortDateTime } from "../../../lib/full-date";
 import { BellFields } from "../../../components/BellFields";
 import { useSkin } from "../../../skins/SkinProvider";
 import { useShellAuth } from "../../../skins/useShellAuth";
@@ -10,7 +11,7 @@ import { useContentSurfaceSx } from "../../../skins/useSurfaceStyles";
 
 /** Nexternel's own kinds of message, in the order shown. */
 const TOPICS: { key: keyof BellTopics; label: string }[] = [
-  { key: "readings", label: 'Readings at "Act now"' },
+  { key: "readings", label: 'Readings at "Alarm"' },
   { key: "devices", label: "Devices going offline" },
   { key: "mqtt", label: "Device messages stopped" },
   { key: "disk", label: "Disk getting full" },
@@ -81,6 +82,8 @@ export function NotificationsSettingsPage() {
           <BellFields value={themePrefs.bell} showPlace={!isPhoneScreen()} onChange={(bell) => setThemePrefs((prev) => ({ ...prev, bell }))} />
         </CardContent>
       </Card>
+
+      <YourPhones surfaceSx={surfaceSx} />
 
       {canManage ? (
         <Card sx={surfaceSx}>
@@ -157,5 +160,98 @@ export function NotificationsSettingsPage() {
         </Card>
       ) : null}
     </Stack>
+  );
+}
+
+/** The kinds of message a person can let through to their phones, in the order shown. */
+const PHONE_KINDS: { key: keyof PhoneChoices; label: string }[] = [
+  { key: "automations", label: "Messages from automations" },
+  { key: "problems", label: "Warnings and alarms from Nexternel" },
+  { key: "extensions", label: "Messages from extensions" },
+];
+
+/** Your phones: which kinds of message reach them (for you only), and the phones that get them. */
+function YourPhones({ surfaceSx }: { surfaceSx: object }) {
+  const [phones, setPhones] = useState<PhoneRecord[] | null>(null);
+  const [choices, setChoices] = useState<PhoneChoices | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    void api
+      .myPhones()
+      .then((r) => {
+        setPhones(r.phones);
+        setChoices(r.choices);
+      })
+      .catch((err) => setError(err instanceof Error ? err.message : "Could not load"));
+  }, []);
+
+  async function setChoice(key: keyof PhoneChoices, on: boolean) {
+    setError(null);
+    try {
+      setChoices((await api.setPhoneChoices({ [key]: on })).choices);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save");
+    }
+  }
+
+  async function remove(id: string) {
+    setError(null);
+    try {
+      await api.removePhone(id);
+      setPhones((list) => (list ?? []).filter((p) => p.id !== id));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not remove");
+    }
+  }
+
+  return (
+    <Card sx={surfaceSx}>
+      <CardContent>
+        <Typography variant="h6" sx={{ mb: 1 }}>
+          Your phones
+        </Typography>
+        {error ? <Alert severity="error" sx={{ mb: 1.5 }}>{error}</Alert> : null}
+        <Stack spacing={0.5} sx={{ mb: 2 }}>
+          {PHONE_KINDS.map((k) => (
+            <FormControlLabel
+              key={k.key}
+              control={<Switch checked={choices?.[k.key] ?? true} disabled={!choices} onChange={(e) => void setChoice(k.key, e.target.checked)} />}
+              label={
+                <Typography variant="body2" component="span" fontWeight="fontWeightBold">
+                  {k.label}
+                </Typography>
+              }
+            />
+          ))}
+        </Stack>
+        <Typography variant="subtitle2" sx={{ mb: 1 }}>
+          Phones getting your messages
+        </Typography>
+        {phones === null ? null : phones.length ? (
+          <Stack spacing={1}>
+            {phones.map((p) => (
+              <Paper key={p.id} variant="inset" sx={{ display: "flex", alignItems: "center", gap: 1.5, px: 1.5, py: 1, flexWrap: "wrap" }}>
+                <Box sx={{ flex: 1, minWidth: 160 }}>
+                  <Typography variant="body2" fontWeight="fontWeightBold">
+                    {p.name}
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    Last connected {shortDateTime(p.lastSeenAt)}
+                  </Typography>
+                </Box>
+                <Button variant="outlined" size="small" onClick={() => void remove(p.id)}>
+                  Remove
+                </Button>
+              </Paper>
+            ))}
+          </Stack>
+        ) : (
+          <Typography variant="body2" color="text.secondary">
+            None. Sign in on Nexternel for Android to get messages.
+          </Typography>
+        )}
+      </CardContent>
+    </Card>
   );
 }

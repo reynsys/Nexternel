@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Alert, Autocomplete, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Paper, Stack, TextField, Tooltip, Typography } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
@@ -99,6 +99,62 @@ function RemoveButton({ what, onClick }: { what: string; onClick: () => void }) 
   );
 }
 
+/** An item and what it is told: in Then, and as a message's button. */
+function TellItem({
+  a,
+  label,
+  items,
+  byId,
+  setAction,
+  remove,
+}: {
+  a: DraftAction;
+  label: string;
+  items: Capability[];
+  byId: Map<string, Capability>;
+  setAction: (key: number, p: Partial<DraftAction>) => void;
+  remove: ReactNode;
+}) {
+  const item = byId.get(a.itemId);
+  const choices = actionsFor(item, a.cover);
+  const number = choices.find((x) => x.id === a.do)?.number;
+  return (
+    <Stack spacing={1.5}>
+      <Box sx={{ display: "flex", gap: 1.5, alignItems: "center" }}>
+        <ItemBox
+          label={label}
+          items={items}
+          value={a.itemId}
+          onChange={(itemId) => setAction(a.key, { itemId, cover: "", value: "", do: actionsFor(byId.get(itemId), "").find((x) => !x.number || x.number.optional)?.id ?? "" })}
+        />
+        {remove}
+      </Box>
+      {item?.kind === "cover" ? (
+        <Segmented
+          label="What it is"
+          value={a.cover || null}
+          onChange={(cover) => setAction(a.key, { cover, ...(cover === "door" ? { do: "close", value: "" } : {}) })}
+          options={[{ value: "blinds", label: "Blinds or curtains" }, { value: "door", label: "Door or gate" }]}
+        />
+      ) : null}
+      {item ? (
+        <Row>
+          <Choice
+            label="Do"
+            value={a.do}
+            options={choices.map((x) => ({ value: x.id, label: x.label }))}
+            onChange={(v) => {
+              const n = choices.find((x) => x.id === v)?.number;
+              setAction(a.key, { do: v, value: n && !n.optional ? String(n.start) : "" });
+            }}
+          />
+          {number ? <NumberBox label={number.label} value={a.value} onChange={(value) => setAction(a.key, { value })} width={160} /> : null}
+        </Row>
+      ) : null}
+    </Stack>
+  );
+}
+
 /** Make or change one automation: the four parts, and the sentence of what Nexternel will do. */
 export function AutomationEditor({
   start,
@@ -122,6 +178,13 @@ export function AutomationEditor({
   const [error, setError] = useState<string | null>(null);
   const [tried, setTried] = useState<{ text: string; problem: string | null }[] | null>(null);
   const [findPlace, setFindPlace] = useState(false);
+  // Who a message can go to, and the cameras whose picture can go with it.
+  const [people, setPeople] = useState<{ id: string; name: string }[]>([]);
+  const [cameras, setCameras] = useState<{ id: string; name: string }[]>([]);
+  useEffect(() => {
+    void api.messagePeople().then((r) => setPeople(r.people)).catch(() => undefined);
+    void api.cameras().then((r) => setCameras(r.cameras.map((c) => ({ id: c.id, name: c.name })))).catch(() => undefined);
+  }, []);
 
   const byId = useMemo(() => new Map(items.map((c) => [c.id, c])), [items]);
   const words: AutomationItem[] = items;
@@ -329,52 +392,61 @@ export function AutomationEditor({
 
           <Part title="Then">
             {d.then.map((a) => {
-              const item = byId.get(a.itemId);
-              const choices = actionsFor(item, a.cover);
-              const number = choices.find((x) => x.id === a.do)?.number;
-              const remove = <RemoveButton what={a.notify ? "Remove this notification" : "Remove this item"} onClick={() => { setTried(null); setD({ ...d, then: d.then.filter((x) => x.key !== a.key) }); }} />;
+              const remove = <RemoveButton what={a.notify ? "Remove this message" : "Remove this item"} onClick={() => { setTried(null); setD({ ...d, then: d.then.filter((x) => x.key !== a.key) }); }} />;
               if (a.notify) {
                 return (
-                  <Box key={a.key} sx={{ display: "flex", gap: 1.5, alignItems: "center" }}>
-                    <TextField size="small" label="Notification" value={a.text} onChange={(e) => setAction(a.key, { text: e.target.value })} slotProps={{ htmlInput: { maxLength: 200 } }} sx={{ flex: 1, maxWidth: 460 }} />
-                    {remove}
-                  </Box>
+                  <Stack key={a.key} spacing={1.5}>
+                    <Box sx={{ display: "flex", gap: 1.5, alignItems: "center" }}>
+                      <TextField size="small" label="Message" value={a.text} onChange={(e) => setAction(a.key, { text: e.target.value })} slotProps={{ htmlInput: { maxLength: 200 } }} sx={{ flex: 1, maxWidth: 460 }} />
+                      {remove}
+                    </Box>
+                    <Autocomplete
+                      multiple
+                      size="small"
+                      options={people.map((p) => p.id)}
+                      value={a.to}
+                      onChange={(_e, to) => setAction(a.key, { to })}
+                      getOptionLabel={(id) => people.find((p) => p.id === id)?.name ?? "Someone removed"}
+                      renderInput={(p) => <TextField {...p} label="To" placeholder={a.to.length ? "" : "Everyone"} InputLabelProps={{ ...p.InputLabelProps, shrink: true }} />}
+                      noOptionsText="Nobody else"
+                      sx={{ width: "100%", maxWidth: 460 }}
+                    />
+                    <Choice
+                      label="Picture"
+                      value={a.picture || "none"}
+                      width={460}
+                      options={[{ value: "none", label: "None" }, ...cameras.map((c) => ({ value: c.id, label: c.name }))]}
+                      onChange={(v) => setAction(a.key, { picture: v === "none" ? "" : v })}
+                    />
+                    {a.hasButton ? (
+                      <TellItem
+                        a={a}
+                        label="Button"
+                        items={tellable}
+                        byId={byId}
+                        setAction={setAction}
+                        remove={<RemoveButton what="Remove the button" onClick={() => setAction(a.key, { hasButton: false, itemId: "", do: "", value: "", cover: "" })} />}
+                      />
+                    ) : (
+                      <ButtonRow>
+                        <Button variant="outlined" startIcon={<AddIcon />} onClick={() => setAction(a.key, { hasButton: true })}>
+                          Add a button
+                        </Button>
+                      </ButtonRow>
+                    )}
+                  </Stack>
                 );
               }
               return (
-                <Stack key={a.key} spacing={1.5}>
-                  <Box sx={{ display: "flex", gap: 1.5, alignItems: "center" }}>
-                    <ItemBox
-                      label="Item"
-                      items={tellable.filter((c) => c.id === a.itemId || !d.then.some((x) => x.itemId === c.id))}
-                      value={a.itemId}
-                      onChange={(itemId) => setAction(a.key, { itemId, cover: "", value: "", do: actionsFor(byId.get(itemId), "").find((x) => !x.number || x.number.optional)?.id ?? "" })}
-                    />
-                    {remove}
-                  </Box>
-                  {item?.kind === "cover" ? (
-                    <Segmented
-                      label="What it is"
-                      value={a.cover || null}
-                      onChange={(cover) => setAction(a.key, { cover, ...(cover === "door" ? { do: "close", value: "" } : {}) })}
-                      options={[{ value: "blinds", label: "Blinds or curtains" }, { value: "door", label: "Door or gate" }]}
-                    />
-                  ) : null}
-                  {item ? (
-                    <Row>
-                      <Choice
-                        label="Do"
-                        value={a.do}
-                        options={choices.map((x) => ({ value: x.id, label: x.label }))}
-                        onChange={(v) => {
-                          const n = choices.find((x) => x.id === v)?.number;
-                          setAction(a.key, { do: v, value: n && !n.optional ? String(n.start) : "" });
-                        }}
-                      />
-                      {number ? <NumberBox label={number.label} value={a.value} onChange={(value) => setAction(a.key, { value })} width={160} /> : null}
-                    </Row>
-                  ) : null}
-                </Stack>
+                <TellItem
+                  key={a.key}
+                  a={a}
+                  label="Item"
+                  items={tellable.filter((c) => c.id === a.itemId || !d.then.some((x) => !x.notify && x.itemId === c.id))}
+                  byId={byId}
+                  setAction={setAction}
+                  remove={remove}
+                />
               );
             })}
             <ButtonRow>
@@ -382,7 +454,7 @@ export function AutomationEditor({
                 Add an item
               </Button>
               <Button variant="outlined" startIcon={<AddIcon />} onClick={() => setD({ ...d, then: [...d.then, newAction(true)] })}>
-                Add a notification
+                Add a message
               </Button>
             </ButtonRow>
           </Part>
@@ -416,7 +488,7 @@ export function AutomationEditor({
 
           <PanelTile sx={{ p: 2, height: "auto", flex: "none" }}>
             <Typography variant="body1" color={missing ? "text.secondary" : "text.primary"} aria-live="polite">
-              {missing ?? (made.definition ? describeAutomation(made.definition, words).sentence : "")}
+              {missing ?? (made.definition ? describeAutomation(made.definition, words, { people, cameras }).sentence : "")}
             </Typography>
           </PanelTile>
           {tried ? (

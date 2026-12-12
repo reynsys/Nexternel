@@ -14,7 +14,7 @@
  *
  * Everything outside (clock, database, devices, bell) comes in through EngineDeps, so tests drive time.
  */
-import { undoOf, type AutomationAction, type AutomationCheck, type AutomationDefinition } from "@nexternel/domain";
+import { undoOf, type AutomationAction, type AutomationCheck, type AutomationDefinition, type AutomationNotify } from "@nexternel/domain";
 import { reportConfirms, type ControlState } from "../devices/controls.js";
 
 export const TRIES = 3;
@@ -74,6 +74,8 @@ export type EngineDeps = {
   switchedBy(itemId: string): string | null;
   act(action: Exclude<AutomationAction, { type: "notify" }>, who: string): Promise<void>;
   notify(level: "info" | "warning", from: string, title: string, body: string, problem: boolean): void;
+  /** A message the owner put in the automation: to the bell and to the phones of the people it is for. */
+  message(m: AutomationNotify, from: string): void;
   log(a: { id: string; name: string }, result: LogResult, text: string, detail: string): void;
   save(id: string, state: AutomationState): void;
   disable(id: string): void;
@@ -321,7 +323,7 @@ export class AutomationEngine {
         def.after.type !== "stay" && items.length ? { startedAt: now, endAt: this.endOf(def, now), backSince: null, lostSince: null, items } : null;
       s.run = run;
       this.keep(a);
-      for (const t of def.then) if (t.type === "notify") this.deps.notify("info", a.name, t.text, "", false);
+      for (const t of def.then) if (t.type === "notify") this.deps.message(t, a.name);
       const results = await Promise.all(
         items.map(async (item) => {
           const problem = await this.try3(item.action as Exclude<AutomationAction, { type: "notify" }>, a.name);
@@ -503,7 +505,7 @@ export class AutomationEngine {
       const action = r.action as Exclude<AutomationAction, { type: "notify" }>;
       return `${this.deps.label(action.itemId)}: ${r.problem ?? doneText(action)}`;
     });
-    if (notified) parts.push("Notification sent");
+    if (notified) parts.push("Message sent");
     if (why) parts.unshift(why);
     const failed = results.some((r) => r.problem);
     this.result(a, failed ? "problem" : "ok", failed ? `${good}, with a problem` : good, parts.join(" · "), end);

@@ -46,7 +46,7 @@ test("days, motion and several items in words", () => {
   );
   assert.equal(
     w.sentence,
-    "At 07:00, Monday to Friday: turn on Kitchen Lights Ceiling light, set Thermostat to 21 °C and send the notification “Morning”. Turn off Kitchen Lights Ceiling light and put back Thermostat after 30 min."
+    "At 07:00, Monday to Friday: turn on Kitchen Lights Ceiling light, set Thermostat to 21 °C and send “Morning” to everyone. Turn off Kitchen Lights Ceiling light and put back Thermostat after 30 min."
   );
   const m = describeAutomation(
     parseAutomation({ when: { type: "state", itemId: "move", is: true, forMin: 0 }, then: [{ type: "switch", itemId: "k", on: true }], after: { type: "back", forMin: 5 } }),
@@ -69,7 +69,7 @@ test("a door or gate is closed, never opened; blinds are opened only when the ow
 
 test("what makes no sense is refused in plain words", () => {
   const bad = (over: object, message: RegExp) => assert.throws(() => parseAutomation({ ...car, ...over }), message);
-  bad({ then: [] }, /add an item or a notification/);
+  bad({ then: [] }, /add an item or a message/);
   bad({ when: { type: "reading", itemId: "", is: "above", value: 1, forMin: 1 } }, /choose an item/);
   bad({ when: { type: "reading", itemId: "sun", is: "above", value: "", forMin: 1 } }, /enter a number/);
   bad({ when: { type: "time", at: "25:00", days: [1] } }, /enter a time/);
@@ -81,4 +81,27 @@ test("what makes no sense is refused in plain words", () => {
 
 test("with only a notification there is nothing to do afterwards", () => {
   assert.deepEqual(parseAutomation({ ...car, then: [{ type: "notify", text: "Hi" }] }).after, { type: "stay" });
+});
+
+test("a message: to whom, with a picture and a button", () => {
+  const msg = {
+    when: { type: "state", itemId: "door", is: true, forMin: 0 },
+    then: [{ type: "notify", text: " Front  door open ", to: ["u1", "u1", "u2", ""], picture: "cam1", button: { type: "control", itemId: "gd", change: { position: 0 }, cover: "door" } }],
+  };
+  const d = parseAutomation(msg);
+  assert.deepEqual(d.then[0], { type: "notify", text: "Front door open", to: ["u1", "u2"], picture: "cam1", button: { type: "control", itemId: "gd", change: { position: 0 }, cover: "door" } });
+  // A message alone has nothing to undo afterwards.
+  assert.deepEqual(d.after, { type: "stay" });
+  const names = { people: [{ id: "u1", name: "Rey" }, { id: "u2", name: "Sam" }], cameras: [{ id: "cam1", name: "Driveway" }] };
+  assert.equal(
+    describeAutomation(d, items, names).then,
+    "Send “Front door open” to Rey and Sam with a picture from Driveway and a button to close Garage door"
+  );
+  // Left out: everyone. Older automations (text only) still read the same way.
+  assert.equal(describeAutomation(parseAutomation({ ...msg, then: [{ type: "notify", text: "Hi" }] }), items).then, "Send “Hi” to everyone");
+  // A button may not open a door either.
+  assert.throws(
+    () => parseAutomation({ ...msg, then: [{ type: "notify", text: "x", button: { type: "control", itemId: "gd", change: { position: 100 }, cover: "door" } }] }),
+    (e: unknown) => e instanceof AutomationError && /^Message button|door or gate/.test(e.message)
+  );
 });

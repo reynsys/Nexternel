@@ -188,3 +188,15 @@ export async function go2rtcStopKeepingConnected(streamId: string): Promise<void
   // 500 "preload not found" is fine: it was not kept.
   await fetch(`${go2rtcBase()}/api/preload?src=${encodeURIComponent(streamId)}`, { method: "DELETE" }).catch(() => undefined);
 }
+
+/** One still picture from a camera now (JPEG), for a message; null when the camera does not answer in time. */
+export async function go2rtcFrame(streamId: string, timeoutMs = 8_000): Promise<Buffer | null> {
+  try {
+    const res = await fetch(`${go2rtcBase()}/api/frame.jpeg?src=${encodeURIComponent(streamId)}`, { signal: AbortSignal.timeout(timeoutMs) });
+    if (!res.ok || !(res.headers.get("content-type") ?? "").includes("image")) return null;
+    const bytes = Buffer.from(await res.arrayBuffer());
+    return bytes.length > 0 && bytes.length < 4_000_000 ? bytes : null;
+  } catch {
+    return null;
+  }
+}

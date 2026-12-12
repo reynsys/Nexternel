@@ -12,6 +12,8 @@ import { requirePermission } from "../auth/rbac.js";
 import { cleanControlChange, isControlType, type ControlFeatures } from "../devices/controls.js";
 import { canCommand } from "../devices/device-path.js";
 import { getPlace, parsePlace, setPlace } from "../system/home.js";
+import { listCameras } from "../cameras/service.js";
+import { listPeople } from "../phones/service.js";
 import { automations } from "./service.js";
 import { deleteAutomation, insertAutomation, listAutomations, setAutomationEnabled, updateAutomation } from "./store.js";
 
@@ -32,8 +34,9 @@ function checkItems(d: AutomationDefinition): void {
     if (part.type !== "reading") yesNo(part.itemId, where);
     else if (automationItemGroup(item(part.itemId, where).kind) !== "number") throw new AutomationError(`${where}: choose a reading with a number.`);
   }
-  for (const a of d.then) {
-    if (a.type === "notify") continue;
+  // A message's button is checked like an item in Then: it is switched the same way when pressed.
+  const told = d.then.flatMap((a) => (a.type !== "notify" ? [a] : a.button ? [a.button] : []));
+  for (const a of told) {
     const c = item(a.itemId, "Then");
     if (!canCommand(c)) throw new AutomationError(`Then: ${c.name} cannot be switched.`);
     if (a.type === "switch") {
@@ -54,7 +57,25 @@ async function read(body: unknown): Promise<{ name: string; definition: Automati
   const definition = parseAutomation(b.definition);
   await automations.freshItems();
   checkItems(definition);
+  await checkMessages(definition);
   return { name, definition };
+}
+
+/** The people and cameras a message names are still there. */
+async function checkMessages(d: AutomationDefinition): Promise<void> {
+  const messages = d.then.filter((a) => a.type === "notify");
+  if (!messages.length) return;
+  const { people, cameras } = await messageNames();
+  for (const m of messages) {
+    if (m.to?.some((id) => !people.some((p) => p.id === id))) throw new AutomationError("Message: someone chosen is no longer in Nexternel.");
+    if (m.picture && !cameras.some((c) => c.id === m.picture)) throw new AutomationError("Message: the camera chosen is no longer in Nexternel.");
+  }
+}
+
+/** Names for the words: people a message goes to, cameras whose picture goes with it. */
+async function messageNames() {
+  const [people, cameras] = await Promise.all([listPeople(), listCameras()]);
+  return { people, cameras: cameras.map((c) => ({ id: c.id, name: c.name })) };
 }
 
 const refuse = (reply: FastifyReply, err: unknown) => {
@@ -71,13 +92,14 @@ export const automationRoutes: FastifyPluginAsync = async (app) => {
     if (!requirePermission(request, reply, "viewDevices")) return;
     const { list } = await listAutomations();
     const words = automations.words();
+    const names = await messageNames();
     return {
       automations: list.map((a) => ({
         id: a.id,
         name: a.name,
         enabled: a.enabled,
         definition: a.definition,
-        words: describeAutomation(a.definition, words),
+        words: describeAutomation(a.definition, words, names),
         status: automations.status(a.id),
       })),
       place: await getPlace(),

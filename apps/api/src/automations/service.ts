@@ -2,7 +2,7 @@
  * The automation engine (engine.ts) wired to this server: live values, the device path, the Activity
  * log, the bell and the clock. Everything else uses `automations` from here.
  */
-import { automationItemLabel, stateText, type AutomationAction, type AutomationItem } from "@nexternel/domain";
+import { actionText, automationItemLabel, stateText, type AutomationAction, type AutomationItem, type AutomationNotify } from "@nexternel/domain";
 import type { FastifyBaseLogger } from "fastify";
 import { logActivity, switchedBy } from "../activity/activity.js";
 import { listCapabilities, type CapabilityRow } from "../capabilities/store.js";
@@ -13,7 +13,10 @@ import { reportConfirms } from "../devices/controls.js";
 import { NotConfirmedError } from "../devices/device-path.js";
 import { devicePath } from "../devices/device-path-store.js";
 import { publishChange, subscribeChanges } from "../live/changes.js";
+import { getCameraPlay } from "../cameras/service.js";
+import { go2rtcFrame } from "../cameras/go2rtc.js";
 import { addNotification } from "../notifications/service.js";
+import { sendToPhones } from "../phones/service.js";
 import { bellTopicOn } from "../notifications/topics.js";
 import { getPlace, type HomePlace } from "../system/home.js";
 import { getLiveState, subscribeLive } from "../telemetry/state-cache.js";
@@ -103,6 +106,28 @@ async function act(action: SwitchAction, who: string): Promise<void> {
   }
 }
 
+/** A camera's picture now, for a message (none when the camera is gone, off or does not answer). */
+async function cameraPicture(cameraId: string): Promise<Buffer | null> {
+  const play = await getCameraPlay(cameraId).catch(() => null);
+  return play?.enabled ? go2rtcFrame(play.streamId) : null;
+}
+
+/** A message the owner put in an automation: the bell, and the phones of the people it is for. */
+async function sendMessage(m: AutomationNotify, from: string): Promise<void> {
+  await addNotification({ source: "automations", sourceName: from, level: "info", title: m.text }, { phones: false });
+  const picture = m.picture ? await cameraPicture(m.picture) : null;
+  const label = m.button ? actionText(m.button, words) : "";
+  await sendToPhones({
+    to: m.to?.length ? m.to : "everyone",
+    kind: "automations",
+    level: "info",
+    sourceName: from,
+    title: m.text,
+    picture,
+    button: m.button ? { action: m.button, label: label.charAt(0).toUpperCase() + label.slice(1) } : null,
+  });
+}
+
 const deps: EngineDeps = {
   now: () => Date.now(),
   wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
@@ -117,6 +142,9 @@ const deps: EngineDeps = {
       if (problem && !(await bellTopicOn("automations"))) return;
       await addNotification({ source: "automations", sourceName: from, level, title, body });
     })().catch(warn("automation notification not sent"));
+  },
+  message(m, from) {
+    void sendMessage(m, from).catch(warn("automation message not sent"));
   },
   log(a, result, text, detail) {
     void logActivity({ kind: "automation", text, automation: { id: a.id, name: a.name, result, detail } });
@@ -192,6 +220,8 @@ export const automations = {
     await loadDevices();
   },
   status: (id: string): AutomationStatus | null => engine?.status(id) ?? null,
+  /** A message's button pressed on a phone: by that person, through the device path. */
+  act: (action: SwitchAction, who: string) => act(action, who),
   switchedOff: (id: string) => engine?.switchedOff(id),
   endForDelete: (id: string) => engine?.endForDelete(id) ?? Promise.resolve(null),
   item: (id: string) => items.get(id) ?? null,
@@ -201,8 +231,10 @@ export const automations = {
     return Promise.all(
       then.map(async (a) => {
         if (a.type === "notify") {
-          await addNotification({ source: "automations", sourceName: who, level: "info", title: a.text });
-          return { text: "Notification", problem: null };
+          return sendMessage(a, who).then(
+            () => ({ text: "Message", problem: null }),
+            (err: unknown) => ({ text: "Message", problem: err instanceof Error ? err.message : "Not sent" })
+          );
         }
         const text = automationItemLabel(a.itemId, words);
         return act(a, who).then(

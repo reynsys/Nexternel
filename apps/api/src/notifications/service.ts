@@ -1,5 +1,6 @@
 import { getPool } from "../db.js";
 import { publishChange } from "../live/changes.js";
+import { phoneKindOfBell, sendToPhones } from "../phones/service.js";
 
 export type NotificationLevel = "info" | "warning" | "alert";
 
@@ -27,7 +28,7 @@ export function normalizePluginBell(raw: unknown): PluginBell {
 }
 
 /**
- * The level a plugin's message gets in the bell, or null when it is not shown. Red ("act now") is
+ * The level a plugin's message gets in the bell, or null when it is not shown. Red ("alarm") is
  * kept for Nexternel itself (status lights, problems with the system), so plugins reach amber at most.
  * A "reminder" is one the person set up themselves: it looks like information, and only "none" stops it.
  */
@@ -42,13 +43,17 @@ export function pluginMessageLevel(requested: unknown, bell: PluginBell): Notifi
 const LEVEL_RANK: Record<NotificationLevel, number> = { info: 1, warning: 2, alert: 3 };
 
 /** Add a message to the bell. `source` is e.g. "plugin:ai" or "system". */
-export async function addNotification(input: {
-  source: string;
-  sourceName: string;
-  level: NotificationLevel;
-  title: string;
-  body?: string;
-}): Promise<NotificationRecord> {
+export async function addNotification(
+  input: {
+    source: string;
+    sourceName: string;
+    level: NotificationLevel;
+    title: string;
+    body?: string;
+  },
+  /** `phones: false`: the sender puts it on phones itself (automations choose the people). */
+  opts: { phones?: boolean } = {}
+): Promise<NotificationRecord> {
   const pool = getPool();
   const res = await pool.query<{ id: string; created_at: Date }>(
     `INSERT INTO notifications (source, source_name, level, title, body)
@@ -64,6 +69,11 @@ export async function addNotification(input: {
   );
   const row = res.rows[0]!;
   publishChange("notifications");
+  // Also on everyone's phone, for those who want this kind (warnings and alarms, extensions).
+  const kind = opts.phones === false ? null : phoneKindOfBell(input.source, input.level);
+  if (kind) {
+    void sendToPhones({ to: "everyone", kind, level: input.level, sourceName: input.sourceName, title: input.title, body: input.body }).catch(() => undefined);
+  }
   return {
     id: row.id,
     source: input.source,

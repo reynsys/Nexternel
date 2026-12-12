@@ -18,7 +18,7 @@ export type StatusLightSettings = {
   /** false = this reading never shows a light. */
   enabled: boolean;
   limits: StatusLimits;
-  /** Send a bell notification when the reading stays at "act now" this many minutes; null = never. */
+  /** Send a bell notification when the reading stays at "alarm" this many minutes; null = never. */
   notifyAfterMin: number | null;
 };
 
@@ -34,7 +34,7 @@ export const DEFAULT_STATUS_LIMITS: Record<string, StatusLimits> = {
   pm25: { watchHigh: 12, alertHigh: 35 },
   pm10: { watchHigh: 45, alertHigh: 100 },
   battery: { alertLow: 15, watchLow: 30 },
-  // A home's power use in watts: keep an eye on it above 1 kW, act now above 3 kW.
+  // A home's power use in watts: warning above 1 kW, alarm above 3 kW.
   power: { watchHigh: 1000, alertHigh: 3000 },
 };
 
@@ -64,7 +64,7 @@ export function defaultStatusLimits(kind: string, unit?: string | null): StatusL
   return scaled;
 }
 
-/** When a reading of this kind first rings the bell at "act now" (null = never, until someone chooses). */
+/** When a reading of this kind first rings the bell at "alarm" (null = never, until someone chooses). */
 export function defaultNotifyAfterMin(kind: string): number | null {
   return QUIET_KINDS.has(kind) ? null : DEFAULT_NOTIFY_AFTER_MIN;
 }
@@ -94,10 +94,10 @@ export function statusOf(value: unknown, limits: StatusLimits): Exclude<StatusSt
 /** Check limits are in order (too-low below too-high); returns a plain-language problem or null. */
 export function checkStatusLimits(l: StatusLimits): string | null {
   const order: [keyof StatusLimits, string][] = [
-    ["alertLow", "Act now below"],
-    ["watchLow", "Keep an eye on it below"],
-    ["watchHigh", "Keep an eye on it above"],
-    ["alertHigh", "Act now above"],
+    ["alertLow", "Alarm below"],
+    ["watchLow", "Warning below"],
+    ["watchHigh", "Warning above"],
+    ["alertHigh", "Alarm above"],
   ];
   let last: { v: number; label: string } | null = null;
   for (const [key, label] of order) {
@@ -125,8 +125,8 @@ export function statusReason(value: number, limits: StatusLimits, state: StatusS
 
 export const STATUS_WORDS: Record<StatusState, string> = {
   ok: "normal",
-  watch: "keep an eye on it",
-  alert: "act now",
+  watch: "warning",
+  alert: "alarm",
   stale: "no recent reading",
 };
 

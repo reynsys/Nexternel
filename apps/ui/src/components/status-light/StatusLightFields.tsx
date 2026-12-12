@@ -38,20 +38,20 @@ const STYLE_LABELS = {
 
 const POSITION_LABELS = { title: "In the title", reading: "Under the reading" } as const;
 
-const COLOUR_LABELS = { ok: "Normal", watch: "Keep an eye", alert: "Act now" } as const;
+const COLOUR_LABELS = { ok: "Normal", watch: "Warning", alert: "Alarm" } as const;
 
-/** "Act now below 16 · keep an eye on it 18 to 24 · act now above 27 °C" */
+/** "Alarm below 16 · normal 18 to 24 · alarm above 27 °C" */
 export function limitsSummary(limits: StatusLimits, unit: string | null): string {
   const u = unit ? ` ${unit}` : "";
   const parts: string[] = [];
   const n = (v: number | null | undefined) => (typeof v === "number" ? v : null);
-  if (n(limits.alertLow) !== null) parts.push(`act now below ${limits.alertLow}`);
+  if (n(limits.alertLow) !== null) parts.push(`alarm below ${limits.alertLow}`);
   const wl = n(limits.watchLow);
   const wh = n(limits.watchHigh);
   if (wl !== null && wh !== null) parts.push(`normal ${wl} to ${wh}`);
-  else if (wl !== null) parts.push(`keep an eye on it below ${wl}`);
-  else if (wh !== null) parts.push(`keep an eye on it above ${wh}`);
-  if (n(limits.alertHigh) !== null) parts.push(`act now above ${limits.alertHigh}`);
+  else if (wl !== null) parts.push(`warning below ${wl}`);
+  else if (wh !== null) parts.push(`warning above ${wh}`);
+  if (n(limits.alertHigh) !== null) parts.push(`alarm above ${limits.alertHigh}`);
   if (!parts.length) return "No limits";
   const text = parts.join(" · ") + u;
   return text.charAt(0).toUpperCase() + text.slice(1);
@@ -112,10 +112,10 @@ export function StatusLightEditorSection({
             </Select>
           </FormControl>
           <FormControl fullWidth size="small">
-            <InputLabel id="status-light-blink">Blink on act now</InputLabel>
+            <InputLabel id="status-light-blink">Blink on alarm</InputLabel>
             <Select
               labelId="status-light-blink"
-              label="Blink on act now"
+              label="Blink on alarm"
               value={look.blink ? "on" : "off"}
               onChange={(e) => onChange({ ...value, blink: e.target.value === "on" })}
             >
@@ -219,10 +219,10 @@ function ReadingLimitsRow({
 
 type Field = keyof StatusLimits;
 const FIELDS: { key: Field; label: string }[] = [
-  { key: "alertHigh", label: "Act now above" },
-  { key: "watchHigh", label: "Keep an eye on it above" },
-  { key: "watchLow", label: "Keep an eye on it below" },
-  { key: "alertLow", label: "Act now below" },
+  { key: "alertHigh", label: "Alarm above" },
+  { key: "watchHigh", label: "Warning above" },
+  { key: "watchLow", label: "Warning below" },
+  { key: "alertLow", label: "Alarm below" },
 ];
 
 const toText = (v: number | null | undefined) => (typeof v === "number" ? String(v) : "");

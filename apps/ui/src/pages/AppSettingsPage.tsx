@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Navigate, useNavigate } from "react-router-dom";
+import { Navigate, Link as RouterLink, useNavigate } from "react-router-dom";
 import {
+  Alert,
   Box,
   Button,
   Card,
@@ -19,7 +20,7 @@ import HomeOutlinedIcon from "@mui/icons-material/HomeOutlined";
 import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
 import { PageHeader } from "../components/PageHeader";
 import { ButtonRow } from "../components/ButtonRow";
-import { useAppUpdate, type AppBridge } from "../components/AppFrame";
+import { startPhoneMessages, useAppUpdate, usePhoneMessages, type AppBridge } from "../components/AppFrame";
 import { useContentSurfaceSx } from "../skins/useSurfaceStyles";
 
 /**
@@ -81,10 +82,85 @@ export function AppSettingsPage() {
         </CardContent>
       </Card>
 
+      <Messages surfaceSx={surfaceSx} />
+
       <KeepScreenOn bridge={bridge} surfaceSx={surfaceSx} />
 
       {typeof bridge.changeHome === "function" ? <HomeCard bridge={bridge} surfaceSx={surfaceSx} /> : null}
     </Stack>
+  );
+}
+
+/** Messages on this phone (App 1.2.1 or newer): on or off here, and what Android still has to allow. */
+function Messages({ surfaceSx }: { surfaceSx: object }) {
+  const { bridge, state } = usePhoneMessages();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  if (!bridge || !state) return null;
+  const on = Boolean(state.on);
+  const turn = async (next: boolean) => {
+    setError(null);
+    if (!next) {
+      bridge.stopMessages?.(false);
+      return;
+    }
+    setBusy(true);
+    try {
+      await startPhoneMessages(bridge, state.phoneName ?? "");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not turn on");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Card sx={surfaceSx}>
+      <CardContent>
+        <Stack spacing={1.5}>
+          <Typography variant="h6">Messages</Typography>
+          <FormControlLabel
+            sx={{ mr: 0 }}
+            control={<Switch checked={on} disabled={busy} onChange={(e) => void turn(e.target.checked)} />}
+            label="Messages on this phone"
+          />
+          {on ? (
+            <Typography variant="body2" color="text.secondary" aria-live="polite">
+              {state.line === "connected" ? "Connected" : "Connecting…"}
+            </Typography>
+          ) : null}
+          {error ? <Alert severity="error">{error}</Alert> : null}
+          {on && state.allowed === false ? (
+            <Alert
+              severity="warning"
+              action={
+                <Button variant="outlined" color="inherit" size="small" onClick={() => bridge.allowNotifications?.()}>
+                  Allow
+                </Button>
+              }
+            >
+              Android notifications are off for Nexternel.
+            </Alert>
+          ) : null}
+          {on && state.background === false ? (
+            <Alert
+              severity="warning"
+              action={
+                <Button variant="outlined" color="inherit" size="small" onClick={() => bridge.allowBackground?.()}>
+                  Allow
+                </Button>
+              }
+            >
+              Android may stop messages while Nexternel is closed.
+            </Alert>
+          ) : null}
+          <ButtonRow direction="row">
+            <Button variant="outlined" component={RouterLink} to="/admin/settings/notifications">
+              What reaches your phones
+            </Button>
+          </ButtonRow>
+        </Stack>
+      </CardContent>
+    </Card>
   );
 }
 

@@ -65,6 +65,8 @@ import { ensurePluginServicesAtStart } from "./plugins/services.js";
 import { pluginPanelRoutes } from "./plugins/panels.js";
 import { ensureHostKey } from "./plugins/packages.js";
 import { notificationsRoutes } from "./notifications/routes.js";
+import { phonesRoutes } from "./phones/routes.js";
+import { ensurePhoneSchema } from "./phones/service.js";
 import { updateRoutes } from "./system/update-routes.js";
 import { httpsRoutes } from "./system/https-routes.js";
 import { anywhereRoutes } from "./system/anywhere-routes.js";
@@ -179,6 +181,7 @@ await app.register(async (api) => {
   await api.register(pluginPageRoutes);
   await api.register(calendarRoutes);
   await api.register(notificationsRoutes);
+  await api.register(phonesRoutes);
   await api.register(esphomeGateRoutes);
   await api.register(boardUpdateRoutes);
   await api.register(activityRoutes);
@@ -216,6 +219,7 @@ try {
   await ensureZherodiusSchema();
   await ensureActivitySchema();
   await ensureAutomationSchema();
+  await ensurePhoneSchema();
   await ensureBoardHealthSchema();
   // Readable names for readings named automatically before (e.g. "Pm 2 5" → "PM2.5").
   await repairAutoSensorNames();

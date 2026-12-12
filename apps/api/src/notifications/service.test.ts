@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { normalizePluginBell, pluginMessageLevel } from "./service.js";
 
-test("plugins never post red: act now becomes keep an eye on it", () => {
+test("plugins never post red: an alarm becomes a warning", () => {
   assert.equal(pluginMessageLevel("alert", "all"), "warning");
   assert.equal(pluginMessageLevel("warning", "all"), "warning");
   assert.equal(pluginMessageLevel("info", "all"), "info");
