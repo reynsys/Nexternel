@@ -44,5 +44,5 @@ test("an empty box is named, never taken as 0", () => {
   const d = newDraft();
   d.when.itemId = "sun";
   d.then = [{ ...newAction(), itemId: "car", do: "on" }];
-  assert.throws(() => toDefinition(d, caps), /When, value: enter a number/);
+  assert.throws(() => toDefinition(d, caps), /Trigger: enter a number/);
 });

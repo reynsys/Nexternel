@@ -1,15 +1,15 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Alert, Autocomplete, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Paper, Stack, TextField, Tooltip, Typography } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import PlayArrowRoundedIcon from "@mui/icons-material/PlayArrowRounded";
-import { AUTOMATION_NAME_MAX, AutomationError, automationItemGroup, describeAutomation, type AutomationItem } from "@nexternel/domain";
+import { AUTOMATION_NAME_MAX, AUTOMATION_PARTS, AutomationError, automationItemGroup, describeAutomation, type AutomationItem } from "@nexternel/domain";
 import { api, type AutomationPlace, type Capability } from "../../../api";
 import { ButtonRow } from "../../../components/ButtonRow";
+import { ItemPicker } from "../../../components/ItemPicker";
 import { PanelTile } from "../../../components/PanelTile";
 import { PlaceSearch } from "../../../components/PlaceSearch";
 import { Segmented } from "../../../components/Segmented";
-import { capabilityDeviceGroupLabel, capabilityMatchesSearch, capabilityOptionPrimary, sortCapabilitiesForPicker } from "../../../lib/capability-picker";
 import { parseCapabilityReading, yesNoWord } from "../../../panels/parse-capability-reading";
 import { actionsFor, canBeTold, isOnOff, isReading, newAction, newCheck, toDefinition, toThen, undoWord, type Draft, type DraftAction, type DraftAfter, type DraftCheck, type DraftWhen, type WhenKind } from "./draft";
 
@@ -26,11 +26,34 @@ function Part({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
+/** What is wrong with a box (its field, as AutomationError names it), once the owner pressed Save or Try now. */
+const Problems = createContext<(field: string) => string | null>(() => null);
+const useProblem = (field: string | undefined) => {
+  const of = useContext(Problems);
+  return field ? of(field) : null;
+};
+
+/** A group of buttons that can be what is missing: its words in red under it. */
+function Spot({ field, children }: { field: string; children: ReactNode }) {
+  const problem = useProblem(field);
+  return (
+    <Box data-field={field}>
+      {children}
+      {problem ? (
+        <Typography variant="caption" color="error" sx={{ display: "block", mt: 0.75, mx: 1.75 }}>
+          {problem}
+        </Typography>
+      ) : null}
+    </Box>
+  );
+}
+
 const Row = ({ children }: { children: ReactNode }) => <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1.5, alignItems: "center" }}>{children}</Box>;
 
-function Choice({ label, value, options, onChange, width = 220 }: { label: string; value: string; options: readonly { value: string; label: string }[]; onChange: (v: string) => void; width?: number }) {
+function Choice({ label, value, options, onChange, width = 220, field }: { label: string; value: string; options: readonly { value: string; label: string }[]; onChange: (v: string) => void; width?: number; field?: string }) {
+  const problem = useProblem(field);
   return (
-    <TextField select size="small" label={label} value={options.some((o) => o.value === value) ? value : ""} onChange={(e) => onChange(e.target.value)} sx={{ width, maxWidth: "100%" }}>
+    <TextField select size="small" label={label} value={options.some((o) => o.value === value) ? value : ""} onChange={(e) => onChange(e.target.value)} error={Boolean(problem)} helperText={problem} data-field={field} sx={{ width, maxWidth: "100%" }}>
       {options.map((o) => (
         <MenuItem key={o.value} value={o.value}>
           {o.label}
@@ -40,35 +63,25 @@ function Choice({ label, value, options, onChange, width = 220 }: { label: strin
   );
 }
 
-const NumberBox = ({ label, value, onChange, width = 112 }: { label: string; value: string; onChange: (v: string) => void; width?: number }) => (
-  <TextField size="small" label={label} value={value} onChange={(e) => onChange(e.target.value)} slotProps={{ htmlInput: { inputMode: "decimal" } }} sx={{ width }} />
-);
-const TimeBox = ({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) => (
-  <TextField size="small" type="time" label={label} value={value} onChange={(e) => onChange(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} sx={{ width: 128 }} />
-);
-
-function ItemBox({ label, items, value, onChange }: { label: string; items: Capability[]; value: string; onChange: (id: string) => void }) {
-  const sorted = useMemo(() => sortCapabilitiesForPicker(items), [items]);
+function NumberBox({ label, value, onChange, width = 112, field }: { label: string; value: string; onChange: (v: string) => void; width?: number; field?: string }) {
+  const problem = useProblem(field);
   return (
-    <Autocomplete
-      size="small"
-      options={sorted}
-      value={sorted.find((c) => c.id === value) ?? null}
-      onChange={(_e, c) => onChange(c?.id ?? "")}
-      groupBy={capabilityDeviceGroupLabel}
-      getOptionLabel={(c) => `${c.deviceName} · ${c.name}`}
-      getOptionKey={(c) => c.id}
-      isOptionEqualToValue={(a, b) => a.id === b.id}
-      filterOptions={(list, s) => list.filter((c) => capabilityMatchesSearch(c, s.inputValue))}
-      renderOption={({ key, ...props }, c) => (
-        <li key={key} {...props}>
-          {capabilityOptionPrimary(c)}
-        </li>
-      )}
-      noOptionsText="Nothing found"
-      renderInput={(p) => <TextField {...p} label={label} />}
-      sx={{ width: "100%", maxWidth: 460 }}
-    />
+    <TextField size="small" label={label} value={value} onChange={(e) => onChange(e.target.value)} error={Boolean(problem)} helperText={problem} data-field={field} slotProps={{ htmlInput: { inputMode: "decimal" } }} sx={{ width: problem ? Math.max(width, 160) : width }} />
+  );
+}
+function TimeBox({ label, value, onChange, field }: { label: string; value: string; onChange: (v: string) => void; field?: string }) {
+  const problem = useProblem(field);
+  return (
+    <TextField size="small" type="time" label={label} value={value} onChange={(e) => onChange(e.target.value)} error={Boolean(problem)} helperText={problem} data-field={field} slotProps={{ inputLabel: { shrink: true } }} sx={{ width: problem ? 180 : 128 }} />
+  );
+}
+
+function ItemBox({ label, items, value, onChange, field }: { label: string; items: Capability[]; value: string; onChange: (id: string) => void; field: string }) {
+  const problem = useProblem(field);
+  return (
+    <Box data-field={field} sx={{ width: "100%", maxWidth: 460 }}>
+      <ItemPicker label={label} items={items} value={value} onChange={onChange} problem={problem} />
+    </Box>
   );
 }
 
@@ -99,7 +112,7 @@ function RemoveButton({ what, onClick }: { what: string; onClick: () => void }) 
   );
 }
 
-/** An item and what it is told: in Then, and as a message's button. */
+/** A device and what it is told: in Actions, and as a message's button. */
 function TellItem({
   a,
   label,
@@ -107,9 +120,12 @@ function TellItem({
   byId,
   setAction,
   remove,
+  field,
 }: {
   a: DraftAction;
   label: string;
+  /** Where its boxes are: "then.2" or "then.2.button". */
+  field: string;
   items: Capability[];
   byId: Map<string, Capability>;
   setAction: (key: number, p: Partial<DraftAction>) => void;
@@ -123,6 +139,7 @@ function TellItem({
       <Box sx={{ display: "flex", gap: 1.5, alignItems: "center" }}>
         <ItemBox
           label={label}
+          field={`${field}.item`}
           items={items}
           value={a.itemId}
           onChange={(itemId) => setAction(a.key, { itemId, cover: "", value: "", do: actionsFor(byId.get(itemId), "").find((x) => !x.number || x.number.optional)?.id ?? "" })}
@@ -141,6 +158,7 @@ function TellItem({
         <Row>
           <Choice
             label="Do"
+            field={`${field}.do`}
             value={a.do}
             options={choices.map((x) => ({ value: x.id, label: x.label }))}
             onChange={(v) => {
@@ -148,12 +166,18 @@ function TellItem({
               setAction(a.key, { do: v, value: n && !n.optional ? String(n.start) : "" });
             }}
           />
-          {number ? <NumberBox label={number.label} value={a.value} onChange={(value) => setAction(a.key, { value })} width={160} /> : null}
+          {number ? <NumberBox label={number.label} field={`${field}.value`} value={a.value} onChange={(value) => setAction(a.key, { value })} width={160} /> : null}
         </Row>
       ) : null}
     </Stack>
   );
 }
+
+type Spotted = { field: string | null; note: string | null; message: string };
+const spotted = (err: unknown): Spotted => {
+  if (!(err instanceof AutomationError)) throw err;
+  return { field: err.field, note: err.note, message: err.message };
+};
 
 /** Make or change one automation: the four parts, and the sentence of what Nexternel will do. */
 export function AutomationEditor({
@@ -194,14 +218,42 @@ export function AutomationEditor({
 
   const made = useMemo(() => {
     try {
-      return { definition: toDefinition(d, byId), missing: null };
+      return { definition: toDefinition(d, byId), problem: null };
     } catch (err) {
-      if (!(err instanceof AutomationError)) throw err;
-      return { definition: null, missing: err.message };
+      return { definition: null, problem: spotted(err) };
+    }
+  }, [d, byId]);
+  // Try now needs only the Actions.
+  const thenProblem = useMemo(() => {
+    try {
+      toThen(d, byId);
+      return null;
+    } catch (err) {
+      return spotted(err);
     }
   }, [d, byId]);
   const needsPlace = d.when.kind === "sun" && !place;
-  const missing = !d.name.trim() ? "Give the automation a name." : (made.missing ?? (needsPlace ? "When: choose the place." : null));
+  const allProblem: Spotted | null = !d.name.trim()
+    ? { field: "name", note: "Give the automation a name.", message: "Give the automation a name." }
+    : (made.problem ?? (needsPlace ? { field: "when.place", note: "Choose the place.", message: `${AUTOMATION_PARTS.when}: choose the place.` } : null));
+  const missing = allProblem?.message ?? null;
+  // Boxes are marked once the owner pressed Save ("all") or Try now ("then"), and the window goes to the first.
+  const [shown, setShown] = useState<"all" | "then" | null>(null);
+  const [jump, setJump] = useState(0);
+  const problem = shown === "all" ? allProblem : shown === "then" ? thenProblem : null;
+  const problemOf = (field: string) => (problem?.field === field ? problem.note : null);
+  const content = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!jump || !problem?.field) return;
+    const box = content.current?.querySelector<HTMLElement>(`[data-field="${problem.field}"]`);
+    box?.scrollIntoView({ behavior: "smooth", block: "center" });
+    box?.querySelector<HTMLElement>("input, button")?.focus({ preventScroll: true });
+    // Only when a button was pressed, not while the owner fixes it.
+  }, [jump]);
+  const showProblem = (which: "all" | "then") => {
+    setShown((s) => (s === "all" ? "all" : which));
+    setJump((n) => n + 1);
+  };
 
   const w = d.when;
   const whenItem = byId.get(w.itemId);
@@ -231,14 +283,17 @@ export function AutomationEditor({
       setBusy(false);
     }
   }
-  const save = () =>
-    run(async () => {
+  const save = () => {
+    if (allProblem) return showProblem("all");
+    return run(async () => {
       if (!made.definition) return;
       await api.saveAutomation(d.id, { name: d.name.trim(), definition: made.definition });
       onSaved();
     }, "Could not save the automation");
+  };
   const tryNow = () => {
     setTried(null);
+    if (thenProblem) return showProblem("then");
     return run(async () => setTried((await api.tryAutomation(toThen(d, byId))).results), "Could not try it");
   };
   const unit = whenItem?.unit ? ` (${whenItem.unit})` : "";
@@ -255,13 +310,25 @@ export function AutomationEditor({
       sx={(t) => ({ [t.breakpoints.down("sm")]: { "& .MuiDialog-paper": { m: 1, width: "calc(100% - 16px)", maxWidth: "none", maxHeight: "calc(100% - 16px)" } } })}
     >
       <DialogTitle sx={{ px: { xs: 2, sm: 3 } }}>{d.id ? "Edit automation" : "Add automation"}</DialogTitle>
-      <DialogContent sx={{ px: { xs: 2, sm: 3 } }}>
+      <DialogContent ref={content} sx={{ px: { xs: 2, sm: 3 } }}>
+        <Problems.Provider value={problemOf}>
         <Stack spacing={2} sx={{ pt: 1 }}>
-          <TextField size="small" label="Name" value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} slotProps={{ htmlInput: { maxLength: AUTOMATION_NAME_MAX } }} fullWidth autoFocus={!d.id} />
+          <TextField
+            size="small"
+            label="Name"
+            value={d.name}
+            onChange={(e) => setD({ ...d, name: e.target.value })}
+            error={Boolean(problemOf("name"))}
+            helperText={problemOf("name")}
+            data-field="name"
+            slotProps={{ htmlInput: { maxLength: AUTOMATION_NAME_MAX } }}
+            fullWidth
+            autoFocus={!d.id}
+          />
 
-          <Part title="When">
+          <Part title={AUTOMATION_PARTS.when}>
             <Segmented<WhenKind>
-              label="When"
+              label={AUTOMATION_PARTS.when}
               value={w.kind}
               onChange={(kind) => setWhen({ kind, itemId: "", forMin: kind === "switch" ? "0" : "5" })}
               options={[{ value: "reading", label: "Reading" }, { value: "switch", label: "Switch" }, { value: "time", label: "Time" }, { value: "sun", label: "Sunrise / sunset" }]}
@@ -270,6 +337,7 @@ export function AutomationEditor({
               <>
                 <ItemBox
                   label={w.kind === "reading" ? "Reading" : "Switch"}
+                  field="when.item"
                   items={w.kind === "reading" ? readings : onOff}
                   value={w.itemId}
                   onChange={(itemId) => {
@@ -284,12 +352,12 @@ export function AutomationEditor({
                     {whenNumber ? (
                       <>
                         <Choice label="Is" value={w.is} options={SIDES} onChange={(v) => setWhen({ is: v as "above" | "below" })} />
-                        <NumberBox label={`Value${unit}`} value={w.value} onChange={(value) => setWhen({ value })} />
+                        <NumberBox label={`Value${unit}`} field="when.value" value={w.value} onChange={(value) => setWhen({ value })} />
                       </>
                     ) : (
                       <Choice label="Is" value={w.yes ? "yes" : "no"} options={yesNo(whenItem)} onChange={(v) => setWhen({ yes: v === "yes" })} />
                     )}
-                    <NumberBox label="For (min)" value={w.forMin} onChange={(forMin) => setWhen({ forMin })} />
+                    <NumberBox label="For (min)" field="when.forMin" value={w.forMin} onChange={(forMin) => setWhen({ forMin })} />
                     {w.kind === "reading" ? <Now item={whenItem} /> : null}
                   </Row>
                 ) : null}
@@ -298,7 +366,7 @@ export function AutomationEditor({
               <>
                 {w.kind === "time" ? (
                   <Row>
-                    <TimeBox label="Time" value={w.at} onChange={(at) => setWhen({ at })} />
+                    <TimeBox label="Time" field="when.at" value={w.at} onChange={(at) => setWhen({ at })} />
                   </Row>
                 ) : (
                   <>
@@ -311,6 +379,7 @@ export function AutomationEditor({
                         </Button>
                       </Row>
                     ) : (
+                      <Spot field="when.place">
                       <PlaceSearch
                         value={place}
                         search={api.weatherGeocode}
@@ -322,9 +391,11 @@ export function AutomationEditor({
                           }, "Could not save the place")
                         }
                       />
+                      </Spot>
                     )}
                   </>
                 )}
+                <Spot field="when.days">
                 <ButtonRow role="group" aria-label="Days">
                   {DAYS.map(([name, n]) => {
                     const on = w.days.includes(n);
@@ -335,42 +406,43 @@ export function AutomationEditor({
                     );
                   })}
                 </ButtonRow>
+                </Spot>
               </>
             )}
           </Part>
 
-          <Part title="Only if (optional)">
-            {d.onlyIf.map((c) => {
+          <Part title={`${AUTOMATION_PARTS.onlyIf} (optional)`}>
+            {d.onlyIf.map((c, n) => {
               const item = byId.get(c.itemId);
               const isNum = c.kind === "reading" && item && automationItemGroup(item.kind) === "number";
               return (
                 <Stack key={c.key} spacing={1.5}>
                   <Row>
                     <Choice
-                      label="Check"
+                      label="Condition"
                       value={c.kind}
                       options={[{ value: "time", label: "Time" }, { value: "reading", label: "Reading" }, { value: "switch", label: "Switch" }]}
                       onChange={(kind) => setCheck(c.key, { kind: kind as DraftCheck["kind"], itemId: "" })}
                     />
                     {c.kind === "time" ? (
                       <Box sx={{ order: 2, display: "flex", gap: 1.5 }}>
-                        <TimeBox label="From" value={c.from} onChange={(from) => setCheck(c.key, { from })} />
-                        <TimeBox label="Until" value={c.until} onChange={(until) => setCheck(c.key, { until })} />
+                        <TimeBox label="From" field={`onlyIf.${n}.from`} value={c.from} onChange={(from) => setCheck(c.key, { from })} />
+                        <TimeBox label="Until" field={`onlyIf.${n}.until`} value={c.until} onChange={(until) => setCheck(c.key, { until })} />
                       </Box>
                     ) : null}
                     <Box sx={{ order: { xs: 1, sm: 3 } }}>
-                      <RemoveButton what="Remove this check" onClick={() => setD({ ...d, onlyIf: d.onlyIf.filter((x) => x.key !== c.key) })} />
+                      <RemoveButton what="Remove this condition" onClick={() => setD({ ...d, onlyIf: d.onlyIf.filter((x) => x.key !== c.key) })} />
                     </Box>
                   </Row>
                   {c.kind !== "time" ? (
                     <>
-                      <ItemBox label={c.kind === "reading" ? "Reading" : "Switch"} items={c.kind === "reading" ? readings : onOff} value={c.itemId} onChange={(itemId) => setCheck(c.key, { itemId })} />
+                      <ItemBox label={c.kind === "reading" ? "Reading" : "Switch"} field={`onlyIf.${n}.item`} items={c.kind === "reading" ? readings : onOff} value={c.itemId} onChange={(itemId) => setCheck(c.key, { itemId })} />
                       {item ? (
                         <Row>
                           {isNum ? (
                             <>
                               <Choice label="Is" value={c.is} options={SIDES} onChange={(v) => setCheck(c.key, { is: v as "above" | "below" })} />
-                              <NumberBox label={`Value${item.unit ? ` (${item.unit})` : ""}`} value={c.value} onChange={(value) => setCheck(c.key, { value })} />
+                              <NumberBox label={`Value${item.unit ? ` (${item.unit})` : ""}`} field={`onlyIf.${n}.value`} value={c.value} onChange={(value) => setCheck(c.key, { value })} />
                             </>
                           ) : (
                             <Choice label="Is" value={c.yes ? "yes" : "no"} options={yesNo(item)} onChange={(v) => setCheck(c.key, { yes: v === "yes" })} />
@@ -385,19 +457,19 @@ export function AutomationEditor({
             })}
             <ButtonRow>
               <Button variant="outlined" startIcon={<AddIcon />} onClick={() => setD({ ...d, onlyIf: [...d.onlyIf, newCheck()] })}>
-                Add a check
+                Add a condition
               </Button>
             </ButtonRow>
           </Part>
 
-          <Part title="Then">
-            {d.then.map((a) => {
-              const remove = <RemoveButton what={a.notify ? "Remove this message" : "Remove this item"} onClick={() => { setTried(null); setD({ ...d, then: d.then.filter((x) => x.key !== a.key) }); }} />;
+          <Part title={AUTOMATION_PARTS.then}>
+            {d.then.map((a, n) => {
+              const remove = <RemoveButton what={a.notify ? "Remove this message" : "Remove this device"} onClick={() => { setTried(null); setD({ ...d, then: d.then.filter((x) => x.key !== a.key) }); }} />;
               if (a.notify) {
                 return (
                   <Stack key={a.key} spacing={1.5}>
                     <Box sx={{ display: "flex", gap: 1.5, alignItems: "center" }}>
-                      <TextField size="small" label="Message" value={a.text} onChange={(e) => setAction(a.key, { text: e.target.value })} slotProps={{ htmlInput: { maxLength: 200 } }} sx={{ flex: 1, maxWidth: 460 }} />
+                      <TextField size="small" label="Message" value={a.text} onChange={(e) => setAction(a.key, { text: e.target.value })} error={Boolean(problemOf(`then.${n}.text`))} helperText={problemOf(`then.${n}.text`)} data-field={`then.${n}.text`} slotProps={{ htmlInput: { maxLength: 200 } }} sx={{ flex: 1, maxWidth: 460 }} />
                       {remove}
                     </Box>
                     <Autocomplete
@@ -422,6 +494,7 @@ export function AutomationEditor({
                       <TellItem
                         a={a}
                         label="Button"
+                        field={`then.${n}.button`}
                         items={tellable}
                         byId={byId}
                         setAction={setAction}
@@ -441,7 +514,8 @@ export function AutomationEditor({
                 <TellItem
                   key={a.key}
                   a={a}
-                  label="Item"
+                  label="Device"
+                  field={`then.${n}`}
                   items={tellable.filter((c) => c.id === a.itemId || !d.then.some((x) => !x.notify && x.itemId === c.id))}
                   byId={byId}
                   setAction={setAction}
@@ -449,21 +523,24 @@ export function AutomationEditor({
                 />
               );
             })}
-            <ButtonRow>
-              <Button variant="outlined" startIcon={<AddIcon />} onClick={() => setD({ ...d, then: [...d.then, newAction()] })}>
-                Add an item
-              </Button>
-              <Button variant="outlined" startIcon={<AddIcon />} onClick={() => setD({ ...d, then: [...d.then, newAction(true)] })}>
-                Add a message
-              </Button>
-            </ButtonRow>
+            <Spot field="then">
+              <ButtonRow>
+                <Button variant="outlined" startIcon={<AddIcon />} onClick={() => setD({ ...d, then: [...d.then, newAction()] })}>
+                  Control a device
+                </Button>
+                <Button variant="outlined" startIcon={<AddIcon />} onClick={() => setD({ ...d, then: [...d.then, newAction(true)] })}>
+                  Send a message
+                </Button>
+              </ButtonRow>
+            </Spot>
           </Part>
 
           {undo ? (
-            <Part title="Afterwards">
+            <Part title={AUTOMATION_PARTS.after}>
               <Row>
                 <Choice
-                  label="Afterwards"
+                  label={AUTOMATION_PARTS.after}
+                  field="after.type"
                   value={d.after.type}
                   width={260}
                   options={[
@@ -474,12 +551,12 @@ export function AutomationEditor({
                   ]}
                   onChange={(v) => setAfter({ type: v as DraftAfter["type"], ...(v === "back" && d.after.value === "" ? { value: w.value } : {}) })}
                 />
-                {d.after.type === "after" ? <NumberBox label="After (min)" value={d.after.min} onChange={(min) => setAfter({ min })} /> : null}
-                {d.after.type === "at" ? <TimeBox label="At" value={d.after.at} onChange={(at) => setAfter({ at })} /> : null}
+                {d.after.type === "after" ? <NumberBox label="After (min)" field="after.min" value={d.after.min} onChange={(min) => setAfter({ min })} /> : null}
+                {d.after.type === "at" ? <TimeBox label="At" field="after.at" value={d.after.at} onChange={(at) => setAfter({ at })} /> : null}
                 {d.after.type === "back" ? (
                   <>
-                    {whenNumber ? <NumberBox label={`Value${unit}`} value={d.after.value} onChange={(value) => setAfter({ value })} /> : null}
-                    <NumberBox label="For (min)" value={d.after.forMin} onChange={(forMin) => setAfter({ forMin })} />
+                    {whenNumber ? <NumberBox label={`Value${unit}`} field="after.value" value={d.after.value} onChange={(value) => setAfter({ value })} /> : null}
+                    <NumberBox label="For (min)" field="after.forMin" value={d.after.forMin} onChange={(forMin) => setAfter({ forMin })} />
                   </>
                 ) : null}
               </Row>
@@ -502,11 +579,12 @@ export function AutomationEditor({
           ) : null}
           {error ? <Alert severity="error">{error}</Alert> : null}
         </Stack>
+        </Problems.Provider>
       </DialogContent>
       <DialogActions sx={{ px: { xs: 2, sm: 3 }, pb: 2 }}>
         <Box sx={{ flex: 1, display: "flex", flexWrap: "wrap", gap: 1.5 }}>
           <ButtonRow>
-            <Button variant="outlined" startIcon={<PlayArrowRoundedIcon />} disabled={busy || !d.then.length} onClick={() => void tryNow()}>
+            <Button variant="outlined" startIcon={<PlayArrowRoundedIcon />} disabled={busy} onClick={() => void tryNow()}>
               Try now
             </Button>
             {onDelete ? (
@@ -519,7 +597,7 @@ export function AutomationEditor({
             <Button variant="outlined" disabled={busy} onClick={onClose}>
               Cancel
             </Button>
-            <Button variant="contained" disabled={busy || Boolean(missing)} onClick={() => void save()}>
+            <Button variant="contained" disabled={busy} onClick={() => void save()}>
               Save
             </Button>
           </ButtonRow>

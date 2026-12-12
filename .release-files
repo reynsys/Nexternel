@@ -374,6 +374,7 @@ apps/ui/src/components/FactGrid.tsx
 apps/ui/src/components/FullDateTime.tsx
 apps/ui/src/components/IconPicker.tsx
 apps/ui/src/components/ItemOverrideFields.tsx
+apps/ui/src/components/ItemPicker.tsx
 apps/ui/src/components/MaintenanceBanner.tsx
 apps/ui/src/components/ManageDashboardsPanel.tsx
 apps/ui/src/components/NewDashboardDialog.tsx

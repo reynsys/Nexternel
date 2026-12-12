@@ -85,104 +85,120 @@ export function controlHasOnOff(kind: string): boolean {
   return kind === "light" || kind === "fan" || kind === "climate";
 }
 
-export class AutomationError extends Error {}
+/**
+ * A part of an automation that is missing or wrong. `field` says which box (for the screen to mark it):
+ * "name", "when.item", "when.value", "when.forMin", "when.at", "when.days", "when.place",
+ * "onlyIf.<n>.item|value|from|until", "then" (nothing in it), "then.<n>.item|do|value|text",
+ * "then.<n>.button.item|do|value", "after.type|min|at|value|forMin". `note`: the words for under that box.
+ */
+export class AutomationError extends Error {
+  readonly field: string | null;
+  readonly note: string | null;
+  constructor(message: string, field: string | null = null, note: string | null = null) {
+    super(message);
+    this.field = field;
+    this.note = note;
+  }
+}
+
+/** The part names on screen. */
+export const AUTOMATION_PARTS = { when: "Trigger", onlyIf: "Conditions", then: "Actions", after: "Reset" } as const;
 
 const rec = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 
-function number(v: unknown, what: string): number {
+/** Where a check is: the part's name on screen and the box. */
+type At = { part: string; field: string };
+const at = (part: string, field: string): At => ({ part, field });
+const fail = (where: At, note: string): never => {
+  throw new AutomationError(`${where.part}: ${note}.`, where.field, `${note.charAt(0).toUpperCase()}${note.slice(1)}.`);
+};
+
+function number(v: unknown, where: At): number {
   const n = typeof v === "number" ? v : typeof v === "string" && v.trim() !== "" ? Number(v) : Number.NaN;
-  if (!Number.isFinite(n)) throw new AutomationError(`${what}: enter a number.`);
-  return n;
+  return Number.isFinite(n) ? n : fail(where, "enter a number");
 }
-function minutes(v: unknown, what: string, least: number): number {
-  const n = number(v, what);
-  if (!Number.isInteger(n) || n < least || n > MAX_MINUTES) throw new AutomationError(`${what}: ${least} to ${MAX_MINUTES} minutes.`);
-  return n;
+function minutes(v: unknown, where: At, least: number): number {
+  const n = number(v, where);
+  return !Number.isInteger(n) || n < least || n > MAX_MINUTES ? fail(where, `${least} to ${MAX_MINUTES} minutes`) : n;
 }
-function clock(v: unknown, what: string): string {
-  if (typeof v !== "string" || !/^([01]\d|2[0-3]):[0-5]\d$/.test(v)) throw new AutomationError(`${what}: enter a time.`);
-  return v;
+function clock(v: unknown, where: At): string {
+  return typeof v !== "string" || !/^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? fail(where, "enter a time") : v;
 }
-function itemId(v: unknown, what: string): string {
-  if (typeof v !== "string" || !v) throw new AutomationError(`${what}: choose an item.`);
-  return v;
+function itemId(v: unknown, where: At, what: string): string {
+  return typeof v !== "string" || !v ? fail(where, `choose ${what}`) : v;
 }
 function days(v: unknown): number[] {
   const list = Array.isArray(v) ? ALL_DAYS.filter((d) => v.includes(d)) : [];
-  if (!list.length) throw new AutomationError("When: choose at least one day.");
-  return list;
+  return list.length ? list : fail(at(AUTOMATION_PARTS.when, "when.days"), "choose at least one day");
 }
 const side = (v: unknown): "above" | "below" => (v === "below" ? "below" : "above");
 
 function parseWhen(raw: unknown): AutomationWhen {
   const w = rec(raw);
+  const P = AUTOMATION_PARTS.when;
   switch (w.type) {
     case "reading":
-      return { type: "reading", itemId: itemId(w.itemId, "When"), is: side(w.is), value: number(w.value, "When, value"), forMin: minutes(w.forMin, "When, for", 0) };
+      return { type: "reading", itemId: itemId(w.itemId, at(P, "when.item"), "a reading"), is: side(w.is), value: number(w.value, at(P, "when.value")), forMin: minutes(w.forMin, at(P, "when.forMin"), 0) };
     case "state":
     case "switch":
-      return { type: w.type, itemId: itemId(w.itemId, "When"), is: w.is === true, forMin: minutes(w.forMin, "When, for", 0) };
+      return { type: w.type, itemId: itemId(w.itemId, at(P, "when.item"), w.type === "switch" ? "a switch" : "a reading"), is: w.is === true, forMin: minutes(w.forMin, at(P, "when.forMin"), 0) };
     case "time":
-      return { type: "time", at: clock(w.at, "When"), days: days(w.days) };
+      return { type: "time", at: clock(w.at, at(P, "when.at")), days: days(w.days) };
     case "sun":
       return { type: "sun", event: w.event === "sunrise" ? "sunrise" : "sunset", days: days(w.days) };
     default:
-      throw new AutomationError("When: choose what starts it.");
+      return fail(at(P, "when.kind"), "choose what starts it");
   }
 }
 
-function parseCheck(raw: unknown): AutomationCheck {
+function parseCheck(raw: unknown, n: number): AutomationCheck {
   const c = rec(raw);
+  const P = AUTOMATION_PARTS.onlyIf;
+  const f = (box: string) => at(P, `onlyIf.${n}.${box}`);
   if (c.type === "time") {
-    const from = clock(c.from, "Only if, from");
-    const until = clock(c.until, "Only if, until");
-    if (from === until) throw new AutomationError("Only if: the two times are the same.");
+    const from = clock(c.from, f("from"));
+    const until = clock(c.until, f("until"));
+    if (from === until) fail(f("until"), "the two times are the same");
     return { type: "time", from, until };
   }
-  if (c.type === "reading") return { type: "reading", itemId: itemId(c.itemId, "Only if"), is: side(c.is), value: number(c.value, "Only if, value") };
-  if (c.type === "state") return { type: "state", itemId: itemId(c.itemId, "Only if"), is: c.is === true };
-  throw new AutomationError("Only if: choose what to check.");
+  if (c.type === "reading") return { type: "reading", itemId: itemId(c.itemId, f("item"), "a reading"), is: side(c.is), value: number(c.value, f("value")) };
+  if (c.type === "state") return { type: "state", itemId: itemId(c.itemId, f("item"), "a reading or switch"), is: c.is === true };
+  return fail(f("kind"), "choose what to check");
 }
 
-function parseChange(raw: unknown): AutomationChange {
+function parseChange(raw: unknown, where: (box: string) => At): AutomationChange {
   const c = rec(raw);
   const out: AutomationChange = {};
   if (typeof c.on === "boolean") out.on = c.on;
-  for (const key of ["brightness", "speed", "target", "position"] as const) if (c[key] !== undefined) out[key] = number(c[key], "Then, value");
+  for (const key of ["brightness", "speed", "target", "position"] as const) if (c[key] !== undefined) out[key] = number(c[key], where("value"));
   if (typeof c.preset === "string" && c.preset) out.preset = c.preset;
-  if (!Object.keys(out).length) throw new AutomationError("Then: choose what to do.");
+  if (!Object.keys(out).length) fail(where("do"), "choose what to do");
   return out;
 }
 
-function parseItemAction(raw: unknown): AutomationItemAction {
+/** What a device is told: an action, or a message's button (`where` names the boxes). */
+function parseItemAction(raw: unknown, where: (box: string) => At): AutomationItemAction {
   const a = rec(raw);
-  if (a.type === "switch") return { type: "switch", itemId: itemId(a.itemId, "Then"), on: a.on === true };
+  if (a.type === "switch") return { type: "switch", itemId: itemId(a.itemId, where("item"), "a device"), on: a.on === true };
   if (a.type === "control") {
-    const change = parseChange(a.change);
+    const id = itemId(a.itemId, where("item"), "a device");
+    const change = parseChange(a.change, where);
     const cover = a.cover === "blinds" || a.cover === "door" ? a.cover : undefined;
-    if (change.position !== undefined && change.position !== 0 && cover !== "blinds") {
-      throw new AutomationError("An automation can close a door or gate, but not open it.");
-    }
-    return { type: "control", itemId: itemId(a.itemId, "Then"), change, ...(cover ? { cover } : {}) };
+    if (change.position !== undefined && change.position !== 0 && cover !== "blinds") fail(where("do"), "an automation can close a door or gate, but not open it");
+    return { type: "control", itemId: id, change, ...(cover ? { cover } : {}) };
   }
-  throw new AutomationError("Then: choose what to do.");
+  return fail(where("do"), "choose what to do");
 }
 
-function parseAction(raw: unknown): AutomationAction {
+function parseAction(raw: unknown, n: number): AutomationAction {
   const a = rec(raw);
-  if (a.type !== "notify") return parseItemAction(a);
+  const P = AUTOMATION_PARTS.then;
+  if (a.type !== "notify") return parseItemAction(a, (box) => at(P, `then.${n}.${box}`));
   const text = typeof a.text === "string" ? a.text.replace(/\s+/g, " ").trim().slice(0, 200) : "";
-  if (!text) throw new AutomationError("Then: write the message.");
+  if (!text) fail(at(P, `then.${n}.text`), "write the message");
   const to = Array.isArray(a.to) ? [...new Set(a.to.filter((v): v is string => typeof v === "string" && v !== ""))].slice(0, 50) : [];
   const picture = typeof a.picture === "string" && a.picture ? a.picture : undefined;
-  let button: AutomationItemAction | undefined;
-  if (a.button !== undefined && a.button !== null) {
-    try {
-      button = parseItemAction(a.button);
-    } catch (err) {
-      throw err instanceof AutomationError ? new AutomationError(err.message.replace(/^Then/, "Message button")) : err;
-    }
-  }
+  const button = a.button !== undefined && a.button !== null ? parseItemAction(a.button, (box) => at("Message button", `then.${n}.button.${box}`)) : undefined;
   return { type: "notify", text, ...(to.length ? { to } : {}), ...(picture ? { picture } : {}), ...(button ? { button } : {}) };
 }
 
@@ -192,26 +208,29 @@ export function parseAutomation(raw: unknown): AutomationDefinition {
   const when = parseWhen(d.when);
   const onlyIf = (Array.isArray(d.onlyIf) ? d.onlyIf : []).map(parseCheck);
   const then = (Array.isArray(d.then) ? d.then : []).map(parseAction);
-  if (!then.length) throw new AutomationError("Then: add an item or a message.");
+  if (!then.length) fail(at(AUTOMATION_PARTS.then, "then"), "add a device or a message");
   if (then.length > 50 || onlyIf.length > 20) throw new AutomationError("This automation is too long.");
-  const used = then.flatMap((a) => (a.type === "notify" ? [] : [a.itemId]));
-  if (new Set(used).size !== used.length) throw new AutomationError("Then: the same item is there twice.");
+  const seen = new Set<string>();
+  then.forEach((a, n) => {
+    if (a.type === "notify") return;
+    if (seen.has(a.itemId)) fail(at(AUTOMATION_PARTS.then, `then.${n}.item`), "the same device is there twice");
+    seen.add(a.itemId);
+  });
   return { when, onlyIf, then, after: parseAfter(d.after, when, then) };
 }
 
 function parseAfter(raw: unknown, when: AutomationWhen, then: AutomationAction[]): AutomationAfter {
   const a = rec(raw);
+  const P = AUTOMATION_PARTS.after;
   if (!then.some((t) => undoOf(t) !== null)) return { type: "stay" };
-  if (a.type === "after") return { type: "after", min: minutes(a.min, "Afterwards", 1) };
-  if (a.type === "at") return { type: "at", at: clock(a.at, "Afterwards") };
+  if (a.type === "after") return { type: "after", min: minutes(a.min, at(P, "after.min"), 1) };
+  if (a.type === "at") return { type: "at", at: clock(a.at, at(P, "after.at")) };
   if (a.type === "back") {
-    if (when.type === "time" || when.type === "sun") throw new AutomationError("Afterwards: choose a time.");
-    const forMin = minutes(a.forMin, "Afterwards, for", 0);
+    if (when.type === "time" || when.type === "sun") fail(at(P, "after.type"), "choose a time");
+    const forMin = minutes(a.forMin, at(P, "after.forMin"), 0);
     if (when.type !== "reading") return { type: "back", forMin };
-    const value = number(a.value, "Afterwards, value");
-    if (when.is === "above" ? value > when.value : value < when.value) {
-      throw new AutomationError(`Afterwards: the value cannot be ${when.is} ${when.value}.`);
-    }
+    const value = number(a.value, at(P, "after.value"));
+    if (when.is === "above" ? value > when.value : value < when.value) fail(at(P, "after.value"), `the value cannot be ${when.is} ${when.value}`);
     return { type: "back", value, forMin };
   }
   return { type: "stay" };
@@ -243,7 +262,7 @@ export function automationItemIds(d: AutomationDefinition): string[] {
 /** An item's name in a sentence: its own name when that is enough, else with its device. */
 export function automationItemLabel(id: string, items: readonly AutomationItem[]): string {
   const item = items.find((i) => i.id === id);
-  if (!item) return "a removed item";
+  if (!item) return "a removed device";
   const same = (n: string) => n.trim().toLowerCase() === item.name.trim().toLowerCase();
   const unique = items.filter((i) => same(i.name)).length === 1;
   const group = automationItemGroup(item.kind);

@@ -2,6 +2,12 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.9.2 — 12/12/2026
+
+- **Automations, new words:** Trigger, Conditions, Actions and Reset. Under Actions: Control a device or Send a message.
+- **A box that is missing something turns red** with a short note under it when you press Save or Try now, and the window goes to it.
+- **Clearer lists** to choose a reading, switch or device: each device under its own heading, each reading on its own row with its value now.
+
 ## V5.9.1 — 12/12/2026
 
 - **Messages on your phone:** with Nexternel for Android 1.2.2, warnings, alarms and automation messages reach your phone even when the app is closed. They come straight from your Nexternel, without Google or any other service. Each kind has its own Nexternel sound.

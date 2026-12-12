@@ -17,7 +17,7 @@ export function knownValue(
   now: number
 ): Known {
   const no = (why: string): Known => ({ live: null, why });
-  if (!item) return no("an item is no longer in Nexternel");
+  if (!item) return no("a device is no longer in Nexternel");
   if (!deviceOnline) return no(`${item.deviceName} is offline`);
   if (live?.quality === "error") return no(`${item.deviceName} ${item.name} is not answering`);
   if (!live || live.value === null || live.value === undefined) return no(`${item.deviceName} ${item.name} has no reading`);

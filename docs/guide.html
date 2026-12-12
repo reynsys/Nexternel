@@ -244,11 +244,11 @@ main > nav ol { columns: 2; column-gap: 32px; }
   <h3>Add an automation</h3>
   <ol>
     <li>Open <span class="screen">Automations</span> in the menu. Press <span class="screen">Add automation</span>. Type a <span class="screen">Name</span>.</li>
-    <li><span class="screen">When</span>: what starts it. <span class="screen">Reading</span> (a number, a door, motion), <span class="screen">Switch</span>, <span class="screen">Time</span> or <span class="screen">Sunrise / sunset</span>. <span class="screen">For (min)</span> is how long it must stay so.</li>
-    <li><span class="screen">Only if (optional)</span>: press <span class="screen">Add a check</span>, for example only between 22:00 and 07:00. All checks must be true.</li>
-    <li><span class="screen">Then</span>: the items to switch. <span class="screen">Add a notification</span> sends you a message in Nexternel.</li>
-    <li><span class="screen">Afterwards</span>: turn off after a time, at a time, or when the reading is back. <span class="screen">Nothing</span> leaves it on.</li>
-    <li>Read the sentence at the bottom: it says what Nexternel will do. <span class="screen">Try now</span> does the <span class="screen">Then</span> part straight away.</li>
+    <li><span class="screen">Trigger</span>: what starts it. <span class="screen">Reading</span> (a number, a door, motion), <span class="screen">Switch</span>, <span class="screen">Time</span> or <span class="screen">Sunrise / sunset</span>. <span class="screen">For (min)</span> is how long it must stay so.</li>
+    <li><span class="screen">Conditions (optional)</span>: press <span class="screen">Add a condition</span>, for example only between 22:00 and 07:00. All conditions must be true.</li>
+    <li><span class="screen">Actions</span>: <span class="screen">Control a device</span> switches a light, socket, heating, fan or blinds. <span class="screen">Send a message</span> sends a message to Nexternel and to the phones of the people you choose; <span class="screen">Picture</span> adds a photo from a camera, taken when the message is sent.</li>
+    <li><span class="screen">Reset</span>: turn off after a time, at a time, or when the reading is back. <span class="screen">Nothing</span> leaves it on.</li>
+    <li>Read the sentence at the bottom: it says what Nexternel will do. <span class="screen">Try now</span> does the <span class="screen">Actions</span> straight away. A box that is missing something turns red.</li>
     <li>Press <span class="screen">Save</span>.</li>
   </ol>
   <p>The first time you use sunrise or sunset, find your town or postcode. Only this search needs the internet.</p>
@@ -256,7 +256,7 @@ main > nav ol { columns: 2; column-gap: 32px; }
   <p>Each automation shows its last run. <span class="screen">Activity</span> lists every run, and the reason when it did not run. Problems also go to your notifications.</p>
   <h3>Good to know</h3>
   <ul>
-    <li>If you switch an item yourself during a run, the automation leaves that item alone until its next run.</li>
+    <li>If you switch a device yourself during a run, the automation leaves that device alone until its next run.</li>
     <li>A device that does not answer is tried 3 times. If it does not turn off, Nexternel tries again every minute for 24 hours.</li>
     <li>A start missed while the server was off is not done later.</li>
     <li>An automation that runs more than 20 times in 10 minutes is switched off.</li>

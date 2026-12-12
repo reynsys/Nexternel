@@ -1,5 +1,6 @@
 import {
   AUTOMATION_NAME_MAX,
+  AUTOMATION_PARTS,
   AutomationError,
   automationItemGroup,
   controlHasOnOff,
@@ -21,7 +22,7 @@ import { deleteAutomation, insertAutomation, listAutomations, setAutomationEnabl
 function checkItems(d: AutomationDefinition): void {
   const item = (id: string, where: string) => {
     const c = automations.item(id);
-    if (!c) throw new AutomationError(`${where}: an item is no longer in Nexternel.`);
+    if (!c) throw new AutomationError(`${where}: a device is no longer in Nexternel.`);
     return c;
   };
   const yesNo = (id: string, where: string) => {
@@ -29,7 +30,7 @@ function checkItems(d: AutomationDefinition): void {
     const g = automationItemGroup(c.kind);
     if (g === "number" || (g === "control" && !controlHasOnOff(c.kind))) throw new AutomationError(`${where}: ${c.name} is not on or off.`);
   };
-  for (const [part, where] of [[d.when, "When"], ...d.onlyIf.map((c) => [c, "Only if"] as const)] as const) {
+  for (const [part, where] of [[d.when, AUTOMATION_PARTS.when], ...d.onlyIf.map((c) => [c, AUTOMATION_PARTS.onlyIf] as const)] as const) {
     if (!("itemId" in part)) continue;
     if (part.type !== "reading") yesNo(part.itemId, where);
     else if (automationItemGroup(item(part.itemId, where).kind) !== "number") throw new AutomationError(`${where}: choose a reading with a number.`);
@@ -37,15 +38,15 @@ function checkItems(d: AutomationDefinition): void {
   // A message's button is checked like an item in Then: it is switched the same way when pressed.
   const told = d.then.flatMap((a) => (a.type !== "notify" ? [a] : a.button ? [a.button] : []));
   for (const a of told) {
-    const c = item(a.itemId, "Then");
-    if (!canCommand(c)) throw new AutomationError(`Then: ${c.name} cannot be switched.`);
+    const c = item(a.itemId, AUTOMATION_PARTS.then);
+    if (!canCommand(c)) throw new AutomationError(`${AUTOMATION_PARTS.then}: ${c.name} cannot be switched.`);
     if (a.type === "switch") {
-      if (c.kind !== "switch") throw new AutomationError(`Then: ${c.name} is not a switch.`);
+      if (c.kind !== "switch") throw new AutomationError(`${AUTOMATION_PARTS.then}: ${c.name} is not a switch.`);
       continue;
     }
     const clean = isControlType(c.kind) ? cleanControlChange(c.kind, (c.features ?? {}) as ControlFeatures, a.change) : null;
     const asked = Object.keys(a.change) as (keyof typeof a.change)[];
-    if (!clean || asked.some((k) => clean[k] !== a.change[k])) throw new AutomationError(`Then: ${c.name} cannot do that.`);
+    if (!clean || asked.some((k) => clean[k] !== a.change[k])) throw new AutomationError(`${AUTOMATION_PARTS.then}: ${c.name} cannot do that.`);
   }
 }
 

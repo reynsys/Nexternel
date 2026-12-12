@@ -36,7 +36,7 @@ export const newDraft = (): Draft => ({
   name: "",
   when: { kind: "reading", itemId: "", is: "above", yes: true, value: "", forMin: "5", at: "07:00", event: "sunset", days: [...ALL_DAYS] },
   onlyIf: [],
-  then: [newAction()],
+  then: [],
   after: { type: "stay", min: "10", at: "23:00", value: "", forMin: "5" },
 });
 

@@ -32,7 +32,7 @@ test("the sentence says exactly what will happen", () => {
 test("a name used twice is told apart by its device", () => {
   assert.equal(automationItemLabel("k", items), "Kitchen Lights Ceiling light");
   assert.equal(automationItemLabel("car", items), "Car charger");
-  assert.equal(automationItemLabel("gone", items), "a removed item");
+  assert.equal(automationItemLabel("gone", items), "a removed device");
 });
 
 test("days, motion and several items in words", () => {
@@ -69,8 +69,8 @@ test("a door or gate is closed, never opened; blinds are opened only when the ow
 
 test("what makes no sense is refused in plain words", () => {
   const bad = (over: object, message: RegExp) => assert.throws(() => parseAutomation({ ...car, ...over }), message);
-  bad({ then: [] }, /add an item or a message/);
-  bad({ when: { type: "reading", itemId: "", is: "above", value: 1, forMin: 1 } }, /choose an item/);
+  bad({ then: [] }, /Actions: add a device or a message/);
+  bad({ when: { type: "reading", itemId: "", is: "above", value: 1, forMin: 1 } }, /Trigger: choose a reading/);
   bad({ when: { type: "reading", itemId: "sun", is: "above", value: "", forMin: 1 } }, /enter a number/);
   bad({ when: { type: "time", at: "25:00", days: [1] } }, /enter a time/);
   bad({ when: { type: "time", at: "07:00", days: [] } }, /at least one day/);
@@ -104,4 +104,22 @@ test("a message: to whom, with a picture and a button", () => {
     () => parseAutomation({ ...msg, then: [{ type: "notify", text: "x", button: { type: "control", itemId: "gd", change: { position: 100 }, cover: "door" } }] }),
     (e: unknown) => e instanceof AutomationError && /^Message button|door or gate/.test(e.message)
   );
+});
+
+test("a mistake names the box it is in, with the words for under it", () => {
+  const where = (over: object) => {
+    try {
+      parseAutomation({ ...car, ...over });
+    } catch (err) {
+      assert.ok(err instanceof AutomationError);
+      return [err.field, err.note, err.message];
+    }
+    return null;
+  };
+  assert.deepEqual(where({ then: [{ type: "notify", text: "Hi" }, { type: "switch", itemId: "", on: true }] }), ["then.1.item", "Choose a device.", "Actions: choose a device."]);
+  assert.deepEqual(where({ then: [] }), ["then", "Add a device or a message.", "Actions: add a device or a message."]);
+  assert.deepEqual(where({ onlyIf: [{ type: "time", from: "08:00", until: "08:00" }] }), ["onlyIf.0.until", "The two times are the same.", "Conditions: the two times are the same."]);
+  assert.deepEqual(where({ then: [{ type: "notify", text: "Hi", button: { type: "switch", itemId: "" } }] }), ["then.0.button.item", "Choose a device.", "Message button: choose a device."]);
+  assert.deepEqual(where({ after: { type: "after", min: 0 } }), ["after.min", "1 to 1440 minutes.", "Reset: 1 to 1440 minutes."]);
+  assert.deepEqual(where({ then: [{ type: "switch", itemId: "car", on: true }, { type: "switch", itemId: "car", on: false }] })?.[0], "then.1.item");
 });

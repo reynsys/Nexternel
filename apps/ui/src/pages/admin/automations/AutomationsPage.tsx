@@ -7,6 +7,7 @@ import HourglassEmptyRoundedIcon from "@mui/icons-material/HourglassEmptyRounded
 import PlayArrowRoundedIcon from "@mui/icons-material/PlayArrowRounded";
 import RemoveCircleOutlineIcon from "@mui/icons-material/RemoveCircleOutline";
 import WarningAmberRoundedIcon from "@mui/icons-material/WarningAmberRounded";
+import { AUTOMATION_PARTS } from "@nexternel/domain";
 import { api, type Automation, type AutomationPlace, type AutomationStatus, type Capability } from "../../../api";
 import { ActivityList } from "../../../components/ActivityList";
 import { PageHeader } from "../../../components/PageHeader";
@@ -181,10 +182,10 @@ export function AutomationsPage() {
                 />
               </Stack>
               <PanelTile sx={{ p: 1.5, gap: 0.75 }}>
-                <Line label="When" text={a.words.when} />
-                {a.words.onlyIf ? <Line label="Only if" text={a.words.onlyIf} /> : null}
-                <Line label="Then" text={a.words.then} />
-                {a.words.after ? <Line label="Afterwards" text={a.words.after} /> : null}
+                <Line label={AUTOMATION_PARTS.when} text={a.words.when} />
+                {a.words.onlyIf ? <Line label={AUTOMATION_PARTS.onlyIf} text={a.words.onlyIf} /> : null}
+                <Line label={AUTOMATION_PARTS.then} text={a.words.then} />
+                {a.words.after ? <Line label={AUTOMATION_PARTS.after} text={a.words.after} /> : null}
                 <Box sx={{ flex: 1 }} />
                 <Box sx={{ display: "flex", gap: 1, alignItems: "center", pt: 1, mt: 0.5, borderTop: 1, borderColor: "divider" }}>
                   <Icon sx={{ fontSize: ICON_SIZE.title, color, flexShrink: 0 }} />
