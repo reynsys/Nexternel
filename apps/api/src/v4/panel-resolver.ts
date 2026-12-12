@@ -10,6 +10,7 @@ import {
 } from "@nexternel/domain";
 import { getPool } from "../db.js";
 import { getAllLiveStates } from "../telemetry/state-cache.js";
+import { automations } from "../automations/service.js";
 
 export type ResolvedCapability = {
   id: string;
@@ -49,6 +50,8 @@ export type ResolvePanelInput = {
   viewKind?: string;
   /** @deprecated legacy request field */
   viewScope?: unknown;
+  /** The list to choose a panel's items from (its editor): Press to Start automations are in it too. */
+  forPicking?: boolean;
 };
 
 export type ResolvePanelBatchItem =
@@ -117,6 +120,8 @@ function matchesPanelDefinition(
 
 type PanelResolutionSnapshot = {
   rows: CapabilityRow[];
+  /** Press to Start automations: switches, shown only where they are picked. */
+  buttons: { id: string; name: string; enabled: boolean; on: boolean }[];
   live: Map<
     string,
     {
@@ -148,6 +153,7 @@ async function loadPanelResolutionSnapshot(): Promise<PanelResolutionSnapshot> {
   );
   return {
     rows: result.rows,
+    buttons: automations.buttons(),
     live: new Map(getAllLiveStates().map((state) => [state.capabilityId, state])),
   };
 }
@@ -198,7 +204,33 @@ function resolvePanelFromSnapshot(
     });
   }
 
+  // A Press to Start automation is a switch (on: what it did is still so). It has no area, so it is
+  // never in a panel that fills itself: only where it is picked, and in the list to pick from.
   const contentMode = resolvePanelContentMode(panelScope);
+  if (def.supportedKinds.includes("switch")) {
+    for (const b of snapshot.buttons) {
+      const picked = contentMode === "manual" && panelScope.capabilityIds.includes(b.id);
+      if (!picked && !input.forPicking) continue;
+      capabilities.push({
+        id: b.id,
+        deviceId: b.id,
+        deviceName: "Automations",
+        kind: "switch",
+        name: b.name,
+        icon: "auto",
+        unit: null,
+        sourceType: "automation",
+        sourceEntityId: null,
+        hasCommand: b.enabled || b.on,
+        features: null,
+        systemId: null,
+        areaId: null,
+        groupId: null,
+        areaName: null,
+        state: { value: b.on, quality: "good", updatedAt: new Date().toISOString() },
+      });
+    }
+  }
   if (contentMode === "manual" && panelScope.capabilityIds.length > 0) {
     const order = new Map(panelScope.capabilityIds.map((id, index) => [id, index]));
     capabilities.sort(

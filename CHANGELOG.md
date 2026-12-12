@@ -2,6 +2,12 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.10.1 — 12/12/2026
+
+- **One press, several things (scenes):** in Automations choose the Trigger **Press to Start**. Then add the automation to a Controls panel on a dashboard, like any switch, in any switch style. On does all its Actions at once; Off puts every device back as it was before.
+- **Switches move at once** when you press them. If a device does not answer, the switch goes back and says No answer.
+- **Smaller panels:** a panel with one switch or one reading can now be one square wide.
+
 ## V5.9.2 — 12/12/2026
 
 - **Automations, new words:** Trigger, Conditions, Actions and Reset. Under Actions: Control a device or Send a message.

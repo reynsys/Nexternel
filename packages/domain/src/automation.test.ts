@@ -123,3 +123,11 @@ test("a mistake names the box it is in, with the words for under it", () => {
   assert.deepEqual(where({ after: { type: "after", min: 0 } }), ["after.min", "1 to 1440 minutes.", "Reset: 1 to 1440 minutes."]);
   assert.deepEqual(where({ then: [{ type: "switch", itemId: "car", on: true }, { type: "switch", itemId: "car", on: false }] })?.[0], "then.1.item");
 });
+
+test("Press to Start: several devices at once, in words; Reset only at a time", () => {
+  const scene = { when: { type: "press" }, onlyIf: [], then: [{ type: "switch", itemId: "car", on: true }, { type: "control", itemId: "l", change: { on: true, brightness: 30 } }], after: { type: "after", min: 20 } };
+  const w = describeAutomation(parseAutomation(scene), items);
+  assert.equal(w.when, "Press to Start");
+  assert.equal(w.sentence, "When its Button is pressed: turn on Car charger and turn on Living Room Lights Ceiling light at 30%. Turn off Car charger and Living Room Lights Ceiling light after 20 min.");
+  assert.throws(() => parseAutomation({ ...scene, after: { type: "back", forMin: 5 } }), /choose a time/);
+});

@@ -421,6 +421,8 @@ export type PanelResolveScopeRequest = {
 export type PanelResolveRequest = {
   panelKind: string;
   panelScope?: PanelResolveScopeRequest;
+  /** The list to choose a panel's items from (its editor): Press to Start automations are in it too. */
+  forPicking?: boolean;
 };
 
 export type PanelResolveResult = {

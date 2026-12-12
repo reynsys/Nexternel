@@ -19,7 +19,7 @@ import { addNotification } from "../notifications/service.js";
 import { sendToPhones } from "../phones/service.js";
 import { bellTopicOn } from "../notifications/topics.js";
 import { getPlace, type HomePlace } from "../system/home.js";
-import { getLiveState, subscribeLive } from "../telemetry/state-cache.js";
+import { getLiveState, subscribeLive, type LiveCapabilityState } from "../telemetry/state-cache.js";
 import { AutomationEngine, type AutomationStatus, type EngineDeps, type Known } from "./engine.js";
 import { knownValue } from "./known.js";
 import { listAutomations, readAlive, saveAutomationState, setAutomationEnabled, writeAlive } from "./store.js";
@@ -128,6 +128,24 @@ async function sendMessage(m: AutomationNotify, from: string): Promise<void> {
   });
 }
 
+/**
+ * Press to Start automations are switches on dashboards: their On / Off goes to the screens in the
+ * same form as a switch's value, from here (not the devices' own store of values).
+ */
+type ButtonEvent = { type: "capability.updated"; state: LiveCapabilityState };
+const buttonListeners = new Set<(e: ButtonEvent) => void>();
+const buttonSent = new Map<string, LiveCapabilityState>();
+function publishButtons(): void {
+  const now = engine?.buttons() ?? [];
+  for (const id of [...buttonSent.keys()]) if (!now.some((b) => b.id === id)) buttonSent.delete(id);
+  for (const b of now) {
+    if (buttonSent.get(b.id)?.value === b.on) continue;
+    const state: LiveCapabilityState = { capabilityId: b.id, value: b.on, quality: "good", updatedAt: new Date().toISOString() };
+    buttonSent.set(b.id, state);
+    for (const l of buttonListeners) l({ type: "capability.updated", state });
+  }
+}
+
 const deps: EngineDeps = {
   now: () => Date.now(),
   wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
@@ -155,7 +173,10 @@ const deps: EngineDeps = {
     saving.set(id, (saving.get(id) ?? Promise.resolve()).then(() => saveAutomationState(id, json)).catch(warn("automation state not kept")));
   },
   disable: (id) => void setAutomationEnabled(id, false).catch(warn("automation not switched off")),
-  changed: () => publishChange("automations"),
+  changed: () => {
+    publishButtons();
+    publishChange("automations");
+  },
   sun: (day) => (place ? sunTimes(day, place.latitude, place.longitude) : null),
   hasPlace: () => place !== null,
 };
@@ -170,6 +191,7 @@ async function reload(): Promise<void> {
     list.map(({ state: _state, ...a }) => a),
     new Map(list.map((a) => [a.id, a.state]))
   );
+  publishButtons();
 }
 
 function every(ms: number, what: string, fn: () => Promise<void>): void {
@@ -223,6 +245,17 @@ export const automations = {
   /** A message's button pressed on a phone: by that person, through the device path. */
   act: (action: SwitchAction, who: string) => act(action, who),
   switchedOff: (id: string) => engine?.switchedOff(id),
+  /** Press to Start automations: the switches they are on dashboards. */
+  buttons: () => engine?.buttons() ?? [],
+  isButton: (id: string) => Boolean(engine?.buttons().some((b) => b.id === id)),
+  /** Its switch on a dashboard set on, off or the other way, by this person. */
+  setButton: (id: string, to: boolean | "toggle", by: string) => engine?.setButton(id, to, by) ?? Promise.resolve({ ok: false, text: "Automations are not running yet", on: false }),
+  /** Their On / Off now, and every change, for the screens' live connection. */
+  buttonStates: () => [...buttonSent.values()],
+  subscribeButtons(listener: (e: ButtonEvent) => void): () => void {
+    buttonListeners.add(listener);
+    return () => buttonListeners.delete(listener);
+  },
   endForDelete: (id: string) => engine?.endForDelete(id) ?? Promise.resolve(null),
   item: (id: string) => items.get(id) ?? null,
   words: () => words,

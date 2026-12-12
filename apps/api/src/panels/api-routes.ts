@@ -38,6 +38,7 @@ export async function handleResolvePanel(
     panelScope?: unknown;
     viewKind?: string;
     viewScope?: unknown;
+    forPicking?: unknown;
   } | undefined
 ) {
   const panelKind =
@@ -60,6 +61,7 @@ export async function handleResolvePanel(
       panelScope: body?.panelScope,
       viewKind: body?.viewKind,
       viewScope: body?.viewScope,
+      forPicking: body?.forPicking === true,
     });
     return { status: 200 as const, body: result };
   } catch (err) {
@@ -108,6 +110,7 @@ export const panelApiRoutes: FastifyPluginAsync<PanelApiRoutesOptions> = async (
         requestId?: string;
         panelKind?: string;
         panelScope?: unknown;
+        forPicking?: boolean;
       }[];
     };
   }>(`${base}/resolve-batch`, async (request, reply) => {

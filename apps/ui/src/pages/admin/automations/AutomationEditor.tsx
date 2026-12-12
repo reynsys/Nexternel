@@ -3,7 +3,7 @@ import { Alert, Autocomplete, Box, Button, Dialog, DialogActions, DialogContent,
 import AddIcon from "@mui/icons-material/Add";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import PlayArrowRoundedIcon from "@mui/icons-material/PlayArrowRounded";
-import { AUTOMATION_NAME_MAX, AUTOMATION_PARTS, AutomationError, automationItemGroup, describeAutomation, type AutomationItem } from "@nexternel/domain";
+import { AUTOMATION_NAME_MAX, AUTOMATION_PARTS, AutomationError, PRESS_TO_START, automationItemGroup, describeAutomation, type AutomationItem } from "@nexternel/domain";
 import { api, type AutomationPlace, type Capability } from "../../../api";
 import { ButtonRow } from "../../../components/ButtonRow";
 import { ItemPicker } from "../../../components/ItemPicker";
@@ -262,7 +262,7 @@ export function AutomationEditor({
   const setWhen = (p: Partial<DraftWhen>) =>
     setD((x) => {
       const when = { ...x.when, ...p };
-      const clock = when.kind === "time" || when.kind === "sun";
+      const clock = when.kind === "time" || when.kind === "sun" || when.kind === "press";
       return { ...x, when, after: clock && x.after.type === "back" ? { ...x.after, type: "stay" } : x.after };
     });
   const setCheck = (key: number, p: Partial<DraftCheck>) => setD((x) => ({ ...x, onlyIf: x.onlyIf.map((c) => (c.key === key ? { ...c, ...p } : c)) }));
@@ -331,7 +331,7 @@ export function AutomationEditor({
               label={AUTOMATION_PARTS.when}
               value={w.kind}
               onChange={(kind) => setWhen({ kind, itemId: "", forMin: kind === "switch" ? "0" : "5" })}
-              options={[{ value: "reading", label: "Reading" }, { value: "switch", label: "Switch" }, { value: "time", label: "Time" }, { value: "sun", label: "Sunrise / sunset" }]}
+              options={[{ value: "reading", label: "Reading" }, { value: "switch", label: "Switch" }, { value: "time", label: "Time" }, { value: "sun", label: "Sunrise / sunset" }, { value: "press", label: PRESS_TO_START }]}
             />
             {w.kind === "reading" || w.kind === "switch" ? (
               <>
@@ -362,6 +362,10 @@ export function AutomationEditor({
                   </Row>
                 ) : null}
               </>
+            ) : w.kind === "press" ? (
+              <Typography variant="body2" color="text.secondary">
+                Dashboard → Edit → Controls panel → Content
+              </Typography>
             ) : (
               <>
                 {w.kind === "time" ? (

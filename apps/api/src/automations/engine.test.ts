@@ -393,3 +393,143 @@ test("sunrise and sunset match the almanac within 3 minutes", () => {
   }
   assert.equal(sunTimes(new Date(2026, 11, 21), 78.2, 15.6), null); // polar night
 });
+
+const movieNight = (after: object = { type: "stay" }, onlyIf: object[] = []) => ({
+  when: { type: "press" },
+  onlyIf,
+  then: [
+    { type: "switch", itemId: "lamp", on: true },
+    { type: "switch", itemId: "tv", on: false },
+  ],
+  after,
+});
+async function room(t: ReturnType<typeof home>) {
+  await t.set("lamp", false);
+  await t.set("tv", true);
+}
+
+test("Press to Start: one press does every Action; pressing again puts everything back", async () => {
+  const t = home();
+  await room(t);
+  t.add("a", movieNight());
+  await t.pass(5 * MIN);
+  assert.deepEqual(t.h.sent, []); // nothing starts it but the Button
+  assert.deepEqual(await t.engine.press("a", "rey"), { ok: true, text: "", on: true });
+  assert.deepEqual(t.h.sent, ["lamp on", "tv off"]);
+  assert.match(t.h.log.at(-1)!, /a ok: Ran\. Pressed by rey · lamp: on · tv: off/);
+  assert.equal(t.engine.isOn("a"), true);
+  await t.pass(60 * MIN);
+  assert.equal(t.engine.isOn("a"), true); // Reset "Nothing": on until pressed again
+  assert.deepEqual(await t.engine.press("a", "rey"), { ok: true, text: "", on: false });
+  assert.deepEqual(t.h.sent, ["lamp on", "tv off", "lamp off", "tv on"]);
+  assert.match(t.h.log.at(-1)!, /a ok: Ended\. Turned off by rey/);
+});
+
+test("Press to Start: Reset after a time turns it off by itself; then a press turns it on again", async () => {
+  const t = home();
+  await room(t);
+  t.add("a", movieNight({ type: "after", min: 20 }));
+  await t.engine.press("a", "rey");
+  await t.pass(21 * MIN);
+  assert.deepEqual(t.h.sent, ["lamp on", "tv off", "lamp off", "tv on"]);
+  assert.equal(t.engine.isOn("a"), false);
+  assert.equal((await t.engine.press("a", "rey")).on, true);
+});
+
+test("Press to Start: everything changed by hand makes it Off", async () => {
+  const t = home();
+  await room(t);
+  t.add("a", movieNight());
+  await t.engine.press("a", "rey");
+  t.h.now += 1000;
+  await t.set("lamp", false);
+  assert.equal(t.engine.isOn("a"), true); // the tv is still as it left it
+  await t.set("tv", true);
+  assert.equal(t.engine.isOn("a"), false);
+});
+
+test("Press to Start: a device with no answer is named on the Button", async () => {
+  const t = home();
+  await room(t);
+  t.h.dead.add("tv");
+  t.add("a", movieNight());
+  const r = await t.engine.press("a", "rey");
+  assert.equal(r.ok, false);
+  assert.equal(r.on, true); // the lamp is on
+  assert.match(r.text, /^tv: no answer\. Tried 3 times$/);
+});
+
+test("Press to Start: a Condition that is not so, or switched off, does nothing and says why; turning off always works", async () => {
+  const t = home(at(12));
+  await room(t);
+  t.add("a", movieNight({ type: "stay" }, [{ type: "time", from: "18:00", until: "23:00" }]));
+  assert.deepEqual(await t.engine.press("a", "rey"), { ok: false, text: "Not between 18:00 and 23:00", on: false });
+  assert.deepEqual(t.h.sent, []);
+  assert.match(t.h.log.at(-1)!, /a stopped: Did not run\. Pressed by rey · Not between/);
+  t.add("b", movieNight(), { enabled: false });
+  assert.deepEqual(await t.engine.press("b", "rey"), { ok: false, text: "This automation is switched off", on: false });
+});
+
+test("Press to Start: many presses by a person do not switch the automation off", async () => {
+  const t = home();
+  await room(t);
+  t.add("a", movieNight());
+  for (let n = 0; n < LOOP_RUNS + 5; n++) assert.equal((await t.engine.press("a", "rey")).ok, true);
+  assert.deepEqual(t.h.disabled, []);
+});
+
+test("Press to Start: only a message: nothing to put back, every press sends it", async () => {
+  const t = home();
+  t.add("a", { when: { type: "press" }, then: [{ type: "notify", text: "Dinner" }] });
+  assert.deepEqual(await t.engine.press("a", "rey"), { ok: true, text: "", on: false });
+  assert.deepEqual(await t.engine.press("a", "rey"), { ok: true, text: "", on: false });
+  assert.equal(t.h.bell.filter((b) => b.endsWith("Dinner")).length, 2);
+});
+
+test("Press to Start: pressing again puts every device back as it was, not just the other way", async () => {
+  const t = home();
+  await t.set("lamp", { on: true, brightness: 70 });
+  await t.set("fan", { on: false, speed: 40 });
+  await t.set("blinds", { position: 60 });
+  await t.set("gate", { position: 100 });
+  await t.set("tv", false);
+  t.add("a", {
+    when: { type: "press" },
+    then: [
+      { type: "control", itemId: "lamp", change: { on: true, brightness: 20 } },
+      { type: "control", itemId: "fan", change: { on: true, speed: 80 } },
+      { type: "control", itemId: "blinds", change: { position: 0 }, cover: "blinds" },
+      { type: "control", itemId: "gate", change: { position: 0 }, cover: "door" },
+      { type: "switch", itemId: "tv", on: false },
+    ],
+  });
+  await t.engine.press("a", "rey");
+  t.h.sent = [];
+  assert.equal((await t.engine.press("a", "rey")).on, false);
+  assert.deepEqual(t.h.sent.sort(), [
+    'blinds {"position":60}',
+    'fan {"on":false}',
+    'lamp {"on":true,"brightness":70}',
+  ]); // the gate is not opened; the tv was off already
+});
+
+test("Press to Start: only an automation started by a Button can be pressed", async () => {
+  const t = home();
+  t.add("a", lampAt());
+  assert.equal((await t.engine.press("a", "rey")).ok, false);
+  assert.equal((await t.engine.press("gone", "rey")).ok, false);
+});
+
+test("Press to Start as a switch: on and off do something only when it changes anything", async () => {
+  const t = home();
+  await room(t);
+  t.add("a", movieNight());
+  assert.deepEqual(t.engine.buttons(), [{ id: "a", name: "a", enabled: true, on: false }]);
+  assert.equal((await t.engine.setButton("a", false, "rey")).on, false);
+  assert.deepEqual(t.h.sent, []);
+  assert.equal((await t.engine.setButton("a", true, "rey")).on, true);
+  assert.equal((await t.engine.setButton("a", true, "rey")).on, true);
+  assert.deepEqual(t.h.sent, ["lamp on", "tv off"]);
+  assert.equal((await t.engine.setButton("a", "toggle", "rey")).on, false);
+  assert.deepEqual(t.h.sent, ["lamp on", "tv off", "lamp off", "tv on"]);
+});

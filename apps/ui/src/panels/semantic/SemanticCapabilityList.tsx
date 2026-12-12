@@ -109,19 +109,19 @@ function DeviceControlRow({ item }: { item: SemanticCapabilityView }) {
 
 function ControlRow({ item }: { item: SemanticCapabilityView }) {
   const cap = item.source;
-  const { on, busy, error, toggle } = useSwitchControl(asSwitchCapability(cap), false);
+  const { on, error, toggle } = useSwitchControl(asSwitchCapability(cap), false);
   const narrow = useNarrowScreen();
   return (
     <RowShell item={item}>
-      {busy || error ? (
-        <Typography variant="caption" color={error ? "error" : "text.secondary"} noWrap title={error ?? undefined} sx={{ minWidth: 0 }}>
-          {error ? "No answer" : "Switching…"}
+      {error ? (
+        <Typography variant="caption" color="error" noWrap title={error} sx={{ minWidth: 0 }}>
+          No answer
         </Typography>
       ) : null}
       <Switch
         size={narrow ? "medium" : "small"}
         checked={on}
-        disabled={busy || !cap.hasCommand}
+        disabled={!cap.hasCommand}
         onChange={() => toggle()}
         inputProps={{ "aria-label": `${item.label} switch` }}
       />

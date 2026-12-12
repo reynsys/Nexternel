@@ -7,6 +7,7 @@ import { getAllLiveStates, subscribeLive } from "../telemetry/state-cache.js";
 import { statusEngine } from "../capabilities/status-lights.js";
 import { subscribeChanges } from "../live/changes.js";
 import { APP_VERSION } from "../version.js";
+import { automations } from "../automations/service.js";
 
 function tokenFromRequest(request: {
   headers: { authorization?: string; cookie?: string };
@@ -72,11 +73,11 @@ export const wsRoutes: FastifyPluginAsync = async (app) => {
         socket.send(
           JSON.stringify({
             type: "hello",
-            states: getAllLiveStates(),
+            states: [...getAllLiveStates(), ...automations.buttonStates()],
             statuses: statusEngine.all(),
           })
         );
-        stops.push(subscribeLive(send), statusEngine.subscribe(send));
+        stops.push(subscribeLive(send), statusEngine.subscribe(send), automations.subscribeButtons(send));
       }
 
       socket.on("close", () => {

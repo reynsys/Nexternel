@@ -13,7 +13,9 @@ export type AutomationWhen =
   | { type: "switch"; itemId: string; is: boolean; forMin: number }
   /** A time ("07:00") on these days (0 = Sunday). */
   | { type: "time"; at: string; days: number[] }
-  | { type: "sun"; event: "sunrise" | "sunset"; days: number[] };
+  | { type: "sun"; event: "sunrise" | "sunset"; days: number[] }
+  /** Someone presses its Button on a dashboard (Press to Start). */
+  | { type: "press" };
 
 export type AutomationCheck =
   | { type: "time"; from: string; until: string }
@@ -104,6 +106,9 @@ export class AutomationError extends Error {
 /** The part names on screen. */
 export const AUTOMATION_PARTS = { when: "Trigger", onlyIf: "Conditions", then: "Actions", after: "Reset" } as const;
 
+/** The Trigger that is a Button on a dashboard (Rey's words, 12/12/2026). */
+export const PRESS_TO_START = "Press to Start";
+
 const rec = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 
 /** Where a check is: the part's name on screen and the box. */
@@ -146,6 +151,8 @@ function parseWhen(raw: unknown): AutomationWhen {
       return { type: "time", at: clock(w.at, at(P, "when.at")), days: days(w.days) };
     case "sun":
       return { type: "sun", event: w.event === "sunrise" ? "sunrise" : "sunset", days: days(w.days) };
+    case "press":
+      return { type: "press" };
     default:
       return fail(at(P, "when.kind"), "choose what starts it");
   }
@@ -226,7 +233,7 @@ function parseAfter(raw: unknown, when: AutomationWhen, then: AutomationAction[]
   if (a.type === "after") return { type: "after", min: minutes(a.min, at(P, "after.min"), 1) };
   if (a.type === "at") return { type: "at", at: clock(a.at, at(P, "after.at")) };
   if (a.type === "back") {
-    if (when.type === "time" || when.type === "sun") fail(at(P, "after.type"), "choose a time");
+    if (when.type === "time" || when.type === "sun" || when.type === "press") fail(at(P, "after.type"), "choose a time");
     const forMin = minutes(a.forMin, at(P, "after.forMin"), 0);
     if (when.type !== "reading") return { type: "back", forMin };
     const value = number(a.value, at(P, "after.value"));
@@ -337,7 +344,9 @@ export function describeAutomation(d: AutomationDefinition, items: readonly Auto
             : `${label(w.itemId)} is turned ${w.is ? "on" : "off"}`
           : w.type === "time"
             ? `${w.at}${daysText(w.days)}`
-            : `${w.event === "sunrise" ? "Sunrise" : "Sunset"}${daysText(w.days)}`;
+            : w.type === "sun"
+              ? `${w.event === "sunrise" ? "Sunrise" : "Sunset"}${daysText(w.days)}`
+              : PRESS_TO_START;
   const checks = d.onlyIf.map((c) =>
     c.type === "time"
       ? `between ${c.from} and ${c.until}`
@@ -367,7 +376,8 @@ export function describeAutomation(d: AutomationDefinition, items: readonly Auto
     .map((x) => `${UNDO_WORDS[x.u]} ${joined(x.names)}`);
   const after = at && undoText.length ? `${joined(undoText)} ${at}` : null;
   const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-  const start = w.type === "time" ? `At ${when}` : w.type === "sun" ? `At ${when.charAt(0).toLowerCase()}${when.slice(1)}` : `When ${when}`;
+  const start =
+    w.type === "time" ? `At ${when}` : w.type === "sun" ? `At ${when.charAt(0).toLowerCase()}${when.slice(1)}` : w.type === "press" ? "When its Button is pressed" : `When ${when}`;
   const only = checks.length ? `, only if ${joined(d.onlyIf.map((c, i) => (c.type === "time" ? `it is ${checks[i]}` : checks[i]!)))}` : "";
   return {
     when,

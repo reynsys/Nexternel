@@ -20,6 +20,9 @@ import { DeviceControlBody } from "../../widgets/control/DeviceControlBody";
 import { isDeviceControlKind } from "../../widgets/control/control-view";
 import type { SemanticCapabilityView } from "./types";
 
+/** Narrower than this, a switch tile shows the switch without the word On / Off. */
+const WORD_FITS_PX = 120;
+
 type Props = {
   item: SemanticCapabilityView;
   layout?: PanelAppearanceLayout;
@@ -49,7 +52,7 @@ export function SemanticCapabilityTile({ item, showSecondary }: Props) {
 
   if (item.presentationClass === "control") {
     const switchCap = asSwitchCapability(cap);
-    const { on, busy, error, toggle, setOn } = useSwitchControl(switchCap, false);
+    const { on, error, toggle, setOn } = useSwitchControl(switchCap, false);
     const classic = switchStyle === "toggle";
     const accent = theme.palette.primary.main;
     const muted = alpha(theme.palette.text.primary, theme.palette.mode === "dark" ? 0.38 : 0.42);
@@ -69,7 +72,7 @@ export function SemanticCapabilityTile({ item, showSecondary }: Props) {
               if (half) void setOn(half === "on");
               else toggle();
             }}
-            disabled={busy || !cap.hasCommand}
+            disabled={!cap.hasCommand}
             aria-label={classic ? undefined : `${item.label}: ${on ? "on" : "off"}`}
             aria-pressed={classic ? undefined : on}
             // The classic toggle keeps its old sizing; the new styles fit inside the tile.
@@ -98,10 +101,13 @@ export function SemanticCapabilityTile({ item, showSecondary }: Props) {
             >
               {/* The item's icon lives in its heading (or the title tile); the tile shows the state like any reading. */}
               <AdaptiveReading
-                value={busy ? "Switching…" : on ? "On" : "Off"}
-                valueColor={busy ? muted : on ? accent : muted}
+                value={on ? "On" : "Off"}
+                valueColor={on ? accent : muted}
                 sx={{
                   "& > div": { fontSize: PANEL_TEXT.value },
+                  // A tile one square wide: the switch alone shows On or Off (the word does not fit
+                  // beside it). "Tile lights up" has no switch: its word stays.
+                  ...(switchStyle === "tile" ? {} : { [`@container (max-width: ${WORD_FITS_PX}px)`]: { display: "none" } }),
                   ...(on && !classic ? { textShadow: "var(--nx-text-glow, none)" } : {}),
                 }}
               />
@@ -109,7 +115,7 @@ export function SemanticCapabilityTile({ item, showSecondary }: Props) {
                 <Switch
                   size="small"
                   checked={on}
-                  disabled={busy || !cap.hasCommand}
+                  disabled={!cap.hasCommand}
                   onClick={(e) => e.stopPropagation()}
                   onChange={() => toggle()}
                   inputProps={{ "aria-label": `${item.label} switch` }}

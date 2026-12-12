@@ -170,6 +170,15 @@ function manualCapabilityCount(panel: PlacementPanel): number {
   return Math.max(1, count);
 }
 
+/** The narrowest a panel with one picked switch or reading may be (squares). */
+export const ONE_ITEM_MIN_SQUARES = 1;
+
+function isOneManualItem(panel: PlacementPanel): boolean {
+  const scope = readPanelScopeRecord(panelConfigRecord(panel));
+  if (!scope || scope.contentMode === "auto" || !Array.isArray(scope.capabilityIds)) return false;
+  return scope.capabilityIds.filter((id) => typeof id === "string" && id.trim().length > 0).length === 1;
+}
+
 function stacksDown(panel: PlacementPanel): boolean {
   const appearance = panelConfigRecord(panel).appearance;
   if (!appearance || typeof appearance !== "object" || Array.isArray(appearance)) return false;
@@ -184,6 +193,10 @@ export function panelItemPlacementFloor(panel: PlacementPanel): { minW: number; 
   const base = panelPlacementLimits(panel.type);
   const kind = migrateContributionPanelType(panel.type);
   const count = manualCapabilityCount(panel);
+  // One picked switch or reading draws itself to fit (Rey 12/12/2026): one square wide is enough.
+  if (MULTI_ITEM_PANELS.has(kind) && isOneManualItem(panel)) {
+    return { minW: ONE_ITEM_MIN_SQUARES * GRID_STEPS_PER_SQUARE, minH: base.minH };
+  }
   if (!MULTI_ITEM_PANELS.has(kind) || count <= 1) {
     return { minW: base.minW, minH: base.minH };
   }

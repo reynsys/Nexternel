@@ -244,7 +244,7 @@ main > nav ol { columns: 2; column-gap: 32px; }
   <h3>Add an automation</h3>
   <ol>
     <li>Open <span class="screen">Automations</span> in the menu. Press <span class="screen">Add automation</span>. Type a <span class="screen">Name</span>.</li>
-    <li><span class="screen">Trigger</span>: what starts it. <span class="screen">Reading</span> (a number, a door, motion), <span class="screen">Switch</span>, <span class="screen">Time</span> or <span class="screen">Sunrise / sunset</span>. <span class="screen">For (min)</span> is how long it must stay so.</li>
+    <li><span class="screen">Trigger</span>: what starts it. <span class="screen">Reading</span> (a number, a door, motion), <span class="screen">Switch</span>, <span class="screen">Time</span>, <span class="screen">Sunrise / sunset</span> or <span class="screen">Press to Start</span> (a switch on a dashboard, see below). <span class="screen">For (min)</span> is how long it must stay so.</li>
     <li><span class="screen">Conditions (optional)</span>: press <span class="screen">Add a condition</span>, for example only between 22:00 and 07:00. All conditions must be true.</li>
     <li><span class="screen">Actions</span>: <span class="screen">Control a device</span> switches a light, socket, heating, fan or blinds. <span class="screen">Send a message</span> sends a message to Nexternel and to the phones of the people you choose; <span class="screen">Picture</span> adds a photo from a camera, taken when the message is sent.</li>
     <li><span class="screen">Reset</span>: turn off after a time, at a time, or when the reading is back. <span class="screen">Nothing</span> leaves it on.</li>
@@ -252,6 +252,13 @@ main > nav ol { columns: 2; column-gap: 32px; }
     <li>Press <span class="screen">Save</span>.</li>
   </ol>
   <p>The first time you use sunrise or sunset, find your town or postcode. Only this search needs the internet.</p>
+  <h3>One press, several things</h3>
+  <p>For example "Movie night": dim the living room light, turn off the floor lamp and the kitchen light.</p>
+  <ol>
+    <li>Add an automation with the <span class="screen">Trigger</span> <span class="screen">Press to Start</span> and the devices under <span class="screen">Actions</span>.</li>
+    <li>On a dashboard, press <span class="screen">Edit dashboard</span>, then the pencil on a <span class="screen">Controls</span> panel (or add one). Under <span class="screen">Content</span>, choose the automation in <span class="screen">Add item</span> (it is listed with <span class="screen">Automations</span>). Press <span class="screen">Apply</span>, then <span class="screen">Save</span>.</li>
+  </ol>
+  <p>It works like a switch. <span class="screen">On</span> does all the Actions. <span class="screen">Off</span> puts every device back as it was before. If you change all the devices back yourself, it shows <span class="screen">Off</span> by itself. Conditions only count for turning it on.</p>
   <h3>See what happened</h3>
   <p>Each automation shows its last run. <span class="screen">Activity</span> lists every run, and the reason when it did not run. Problems also go to your notifications.</p>
   <h3>Good to know</h3>
@@ -259,7 +266,7 @@ main > nav ol { columns: 2; column-gap: 32px; }
     <li>If you switch a device yourself during a run, the automation leaves that device alone until its next run.</li>
     <li>A device that does not answer is tried 3 times. If it does not turn off, Nexternel tries again every minute for 24 hours.</li>
     <li>A start missed while the server was off is not done later.</li>
-    <li>An automation that runs more than 20 times in 10 minutes is switched off.</li>
+    <li>An automation that runs more than 20 times in 10 minutes is switched off. Pressing it yourself never counts.</li>
     <li>If you switch off or delete an automation while it runs, what it turned on is turned off.</li>
   </ul>
   <p class="note">An automation can close a garage door or gate, never open it. Nexternel cannot know that a plain switch or relay opens a door: do not use such a switch in an automation.</p>

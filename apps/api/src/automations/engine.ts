@@ -36,7 +36,14 @@ export type Live = { value: unknown; at: number; fresh: boolean };
 /** An item's value now, or why it is not known. */
 export type Known = { live: Live; why: null } | { live: null; why: string };
 
-type RunItem = { action: AutomationAction; /** Heating: the setting from before. */ before?: ControlState; doneAt: number };
+type RunItem = {
+  action: AutomationAction;
+  /** Heating, and every device of a Button: how it was before (a switch: on or off). */
+  before?: ControlState | boolean;
+  /** A Button's device: put back as it was before, not just the other way. */
+  restore?: boolean;
+  doneAt: number;
+};
 export type RunState = {
   startedAt: number;
   endAt: number | null;
@@ -119,11 +126,22 @@ function stillSo(action: AutomationAction, value: unknown): boolean {
   return reportConfirms((value ?? {}) as ControlState, action.change as ControlState);
 }
 
+/** The item is already exactly as this action sets it (brightness and all). */
+function exactlySo(action: AutomationAction, value: unknown): boolean {
+  if (action.type === "notify") return true;
+  if (action.type === "switch") return asYesNo(value) === action.on;
+  return reportConfirms((value ?? {}) as ControlState, action.change as ControlState);
+}
+
 /** The action that undoes one (Afterwards), or null. */
 export function undoAction(item: RunItem): Exclude<AutomationAction, { type: "notify" }> | null {
-  const { action, before } = item;
+  const { action } = item;
+  if (action.type === "notify") return null;
+  const back = item.restore ? restoreAction(action, item.before) : null;
+  if (back) return back;
+  const before = typeof item.before === "object" ? item.before : undefined;
   const undo = undoOf(action);
-  if (!undo || action.type === "notify") return null;
+  if (!undo) return null;
   if (action.type === "switch") return { type: "switch", itemId: action.itemId, on: !action.on };
   if (undo === "close") return { type: "control", itemId: action.itemId, change: { position: 0 } };
   if (undo === "before") {
@@ -132,6 +150,32 @@ export function undoAction(item: RunItem): Exclude<AutomationAction, { type: "no
     return change ? { type: "control", itemId: action.itemId, change } : null;
   }
   return { type: "control", itemId: action.itemId, change: { on: undo === "on" } };
+}
+/**
+ * A Button's device back as it was: on or off, and the brightness, speed or temperature the Button
+ * changed; blinds to their position. A door or gate is never opened. Null: the usual undo.
+ */
+function restoreAction(action: Exclude<AutomationAction, { type: "notify" }>, before: ControlState | boolean | undefined): Exclude<AutomationAction, { type: "notify" }> | null {
+  if (before === undefined) return null;
+  if (action.type === "switch") return typeof before === "boolean" ? { type: "switch", itemId: action.itemId, on: before } : null;
+  if (typeof before !== "object") return null;
+  const c = action.change;
+  if (c.position !== undefined) {
+    return action.cover === "blinds" && typeof before.position === "number" ? { type: "control", itemId: action.itemId, change: { position: before.position } } : null;
+  }
+  if (c.on === undefined || typeof before.on !== "boolean") return null;
+  if (!before.on) return { type: "control", itemId: action.itemId, change: { on: false } };
+  const was = before as ControlState & { speed?: number };
+  return {
+    type: "control",
+    itemId: action.itemId,
+    change: {
+      on: true,
+      ...(c.brightness !== undefined && was.brightness !== undefined ? { brightness: was.brightness } : {}),
+      ...(c.speed !== undefined && was.speed !== undefined ? { speed: was.speed } : {}),
+      ...(c.target !== undefined && was.target !== undefined ? { target: was.target } : {}),
+    },
+  };
 }
 const makesSafe = (item: RunItem) => ["off", "close"].includes(undoOf(item.action) ?? "");
 
@@ -223,7 +267,7 @@ export class AutomationEngine {
 
   private look(a: EngineAutomation): void {
     const w = a.definition.when;
-    if (!a.enabled || w.type === "time" || w.type === "sun") return;
+    if (!a.enabled || w.type === "time" || w.type === "sun" || w.type === "press") return;
     const s = a.state;
     const now = this.deps.now();
     const so = this.holds(w);
@@ -296,11 +340,15 @@ export class AutomationEngine {
     }
   }
 
-  private async start(a: EngineAutomation): Promise<void> {
-    if (this.busy.has(a.id)) return;
+  /**
+   * `by`: the person who pressed its Button (a person's presses are not a loop).
+   * Gives the devices that did not do it, in words (empty: all did); null when it did not start.
+   */
+  private async start(a: EngineAutomation, by?: string): Promise<string[] | null> {
+    if (this.busy.has(a.id)) return null;
     const s = a.state;
     const now = this.deps.now();
-    s.recent = [...s.recent.filter((t) => now - t < LOOP_MS), now];
+    if (!by) s.recent = [...s.recent.filter((t) => now - t < LOOP_MS), now];
     if (s.recent.length > LOOP_RUNS) {
       s.recent = [];
       a.enabled = false;
@@ -309,18 +357,22 @@ export class AutomationEngine {
       this.result(a, "problem", "Switched off", `It ran more than ${LOOP_RUNS} times in 10 minutes`);
       this.deps.disable(a.id);
       this.endNow(a);
-      return;
+      return null;
     }
     this.busy.add(a.id);
     try {
       const def = a.definition;
+      // A Button puts every device back as it was; a device already so has nothing to put back.
+      const button = def.when.type === "press";
       const items: RunItem[] = def.then.filter((t) => t.type !== "notify").map((action) => {
-        const live = undoOf(action) === "before" && "itemId" in action ? this.deps.known(action.itemId).live : null;
-        return { action, doneAt: now, ...(live ? { before: live.value as ControlState } : {}) };
+        const live = (button || undoOf(action) === "before") && "itemId" in action ? this.deps.known(action.itemId).live : null;
+        return { action, doneAt: now, ...(live ? { before: live.value as ControlState | boolean } : {}), ...(button ? { restore: true } : {}) };
       });
+      const toUndo = button ? items.filter((i) => !(i.before !== undefined && exactlySo(i.action, i.before)) && undoAction(i) !== null) : items;
       // Kept before anything is switched: if Nexternel stops halfway, it still turns off what it turned on.
-      const run: RunState | null =
-        def.after.type !== "stay" && items.length ? { startedAt: now, endAt: this.endOf(def, now), backSince: null, lostSince: null, items } : null;
+      // A Button's run is kept also with Reset "Nothing": pressing again puts it back.
+      const keepRun = def.after.type !== "stay" || button;
+      const run: RunState | null = keepRun && toUndo.length ? { startedAt: now, endAt: this.endOf(def, now), backSince: null, lostSince: null, items: toUndo } : null;
       s.run = run;
       this.keep(a);
       for (const t of def.then) if (t.type === "notify") this.deps.message(t, a.name);
@@ -333,10 +385,11 @@ export class AutomationEngine {
       );
       // What never happened is not this run's to turn off.
       if (run) {
-        run.items = results.filter((r) => !r.problem).map((r) => r.item);
+        run.items = results.filter((r) => !r.problem && run.items.includes(r.item)).map((r) => r.item);
         if (!run.items.length && s.run === run) s.run = null;
       }
-      this.report(a, false, results.map((r) => ({ action: r.item.action, problem: r.problem })), def.then.some((t) => t.type === "notify"));
+      this.report(a, false, results.map((r) => ({ action: r.item.action, problem: r.problem })), def.then.some((t) => t.type === "notify"), by ? `Pressed by ${by}` : undefined);
+      return results.filter((r) => r.problem).map((r) => `${this.deps.label((r.item.action as { itemId: string }).itemId)}: ${r.problem}`);
     } finally {
       this.busy.delete(a.id);
       this.keep(a);
@@ -422,9 +475,10 @@ export class AutomationEngine {
     this.keep(a);
   }
 
-  private async finish(a: EngineAutomation, why?: string): Promise<void> {
+  /** Gives the devices that were not put back, in words (empty: all were). */
+  private async finish(a: EngineAutomation, why?: string): Promise<string[]> {
     const run = a.state.run;
-    if (!run || this.busy.has(a.id)) return;
+    if (!run || this.busy.has(a.id)) return [];
     this.busy.add(a.id);
     try {
       const todo = run.items.flatMap((item) => {
@@ -447,6 +501,7 @@ export class AutomationEngine {
         const names = left.map((i) => this.deps.label((i.action as { itemId: string }).itemId)).join(", ");
         a.state.last = { at: now, ok: false, text: `${names} not turned off yet. Trying every minute`, end: true };
       } else if (a.state.run === run) a.state.run = null;
+      return results.filter((r) => r.problem).map((r) => `${this.deps.label((r.action as { itemId: string }).itemId)}: ${r.problem}`);
     } finally {
       this.busy.delete(a.id);
       this.keep(a);
@@ -478,6 +533,33 @@ export class AutomationEngine {
     await this.finish(a, "Automation deleted");
     const run = a.state.run as RunState | null;
     return run ? (a.state.last?.text ?? "Something could not be turned off.") : null;
+  }
+
+  /**
+   * Its Button pressed on a dashboard (Press to Start). Off: does the Actions. On (what it did is
+   * still so): puts it back, as Reset would. Waits for the devices' answers and gives what the Button
+   * shows: `on` afterwards, and the devices that did not do it (empty text: all did).
+   */
+  async press(id: string, by: string): Promise<{ ok: boolean; text: string; on: boolean }> {
+    const a = this.list.get(id);
+    const on = () => Boolean(a?.state.run);
+    if (!a || a.definition.when.type !== "press") return { ok: false, text: "This automation is no longer started by a Button", on: false };
+    if (this.busy.has(id)) return { ok: false, text: "Still switching", on: on() };
+    if (a.state.run) {
+      // Turning off is never stopped by a Condition, nor by the automation being switched off.
+      const failed = await this.finish(a, `Turned off by ${by}`);
+      return { ok: !failed.length, text: failed.join(" · "), on: on() };
+    }
+    if (!a.enabled) return { ok: false, text: "This automation is switched off", on: false };
+    const no = this.firstNo(a.definition.onlyIf);
+    if (no) {
+      this.deps.log(a, "stopped", "Did not run", `Pressed by ${by} · ${no}`);
+      this.deps.changed();
+      return { ok: false, text: no, on: false };
+    }
+    const failed = await this.start(a, by);
+    if (failed === null) return { ok: false, text: "Still switching", on: on() };
+    return { ok: !failed.length, text: failed.join(" · "), on: on() };
   }
 
   // --- doing and telling ---
@@ -561,6 +643,23 @@ export class AutomationEngine {
       } else if (asYesNo(k.live.value) !== c.is) return `${this.deps.label(c.itemId)} ${this.deps.stateText(c.itemId, !c.is)}`;
     }
     return null;
+  }
+
+  /** What it did is still so (its switch shows On; pressing puts it back). */
+  isOn(id: string): boolean {
+    return Boolean(this.list.get(id)?.state.run);
+  }
+
+  /** The automations started by Press to Start: switches on dashboards. */
+  buttons(): { id: string; name: string; enabled: boolean; on: boolean }[] {
+    return [...this.list.values()].filter((a) => a.definition.when.type === "press").map((a) => ({ id: a.id, name: a.name, enabled: a.enabled, on: Boolean(a.state.run) }));
+  }
+
+  /** Its switch set on or off (or the other way): a press only when that changes anything. */
+  async setButton(id: string, to: boolean | "toggle", by: string): Promise<{ ok: boolean; text: string; on: boolean }> {
+    const want = to === "toggle" ? !this.isOn(id) : to;
+    if (want === this.isOn(id) && this.list.get(id)?.definition.when.type === "press") return { ok: true, text: "", on: want };
+    return this.press(id, by);
   }
 
   status(id: string): AutomationStatus | null {

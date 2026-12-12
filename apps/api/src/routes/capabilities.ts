@@ -16,6 +16,7 @@ import {
 } from "../telemetry/mqtt.js";
 import { devicePath } from "../devices/device-path-store.js";
 import { canCommand, ControlRefusedError, NotConfirmedError } from "../devices/device-path.js";
+import { automations } from "../automations/service.js";
 
 export const capabilitiesRoutes: FastifyPluginAsync = async (app) => {
   app.get("/api/v1/capabilities", async (request, reply) => {
@@ -147,6 +148,12 @@ export const capabilitiesRoutes: FastifyPluginAsync = async (app) => {
           message: "action must be on, off, or toggle",
         },
       });
+    }
+    // A Press to Start automation is a switch too: on does its Actions, off puts them back.
+    if (automations.isButton(request.params.id)) {
+      const r = await automations.setButton(request.params.id, action === "toggle" ? "toggle" : action === "on", request.user!.username);
+      if (r.ok) return { ok: true, value: r.on };
+      return reply.code(504).send({ error: { code: "no_answer", message: r.text } });
     }
     const cap = await getCapabilityById(request.params.id);
     if (!cap) {

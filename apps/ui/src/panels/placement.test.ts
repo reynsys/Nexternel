@@ -102,14 +102,14 @@ test("panelSectionLayoutMatches compares persisted panel layout", () => {
   assert.equal(panelSectionLayoutMatches(panels, moved), false);
 });
 
-test("one status reading may be half height (2x1)", () => {
+test("one status reading may be half height and one square wide (1x1)", () => {
   const floor = panelItemPlacementFloor({
     id: "s1",
     type: "panel.status",
     layout: { i: "s1", x: 0, y: 0, w: 4 * S, h: 2 },
     config: { panelScope: { contentMode: "manual", capabilityIds: ["co2"] } },
   });
-  assert.deepEqual(floor, { minW: 2 * S, minH: 1 });
+  assert.deepEqual(floor, { minW: 1 * S, minH: 1 });
 });
 
 test("several status readings cannot shrink below one half-height cell each", () => {

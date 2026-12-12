@@ -372,6 +372,8 @@ export function PanelWidgetEditor({
 
         panelScope: optionsScope,
 
+        forPicking: true,
+
       }, controller.signal)
 
       .then((result) => {

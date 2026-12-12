@@ -14,7 +14,7 @@ import {
 import type { Capability } from "../../../api";
 import { isInternalRelayEntity } from "../../../lib/capability-labels";
 
-export type WhenKind = "reading" | "switch" | "time" | "sun";
+export type WhenKind = "reading" | "switch" | "time" | "sun" | "press";
 export type DraftWhen = { kind: WhenKind; itemId: string; is: "above" | "below"; yes: boolean; value: string; forMin: string; at: string; event: "sunrise" | "sunset"; days: number[] };
 export type DraftCheck = { key: number; kind: "time" | "reading" | "switch"; from: string; until: string; itemId: string; is: "above" | "below"; yes: boolean; value: string };
 /**
@@ -118,6 +118,8 @@ export function toDefinition(d: Draft, caps: Map<string, Capability>): Automatio
       ? { type: "time", at: w.at, days: w.days }
       : w.kind === "sun"
         ? { type: "sun", event: w.event, days: w.days }
+        : w.kind === "press"
+          ? { type: "press" }
         : w.kind === "switch" || !isNumber(caps.get(w.itemId))
           ? { type: w.kind === "switch" ? "switch" : "state", itemId: w.itemId, is: w.yes, forMin: num(w.forMin) }
           : { type: "reading", itemId: w.itemId, is: w.is, value: num(w.value), forMin: num(w.forMin) };
@@ -165,6 +167,7 @@ export function fromAutomation(a: { id: string; name: string; definition: Automa
   const when = { ...empty.when };
   if (w.type === "time") Object.assign(when, { kind: "time", at: w.at, days: w.days });
   else if (w.type === "sun") Object.assign(when, { kind: "sun", event: w.event, days: w.days });
+  else if (w.type === "press") Object.assign(when, { kind: "press" });
   else {
     Object.assign(when, { kind: w.type === "switch" ? "switch" : "reading", itemId: w.itemId, forMin: String(w.forMin) });
     Object.assign(when, w.type === "reading" ? { is: w.is, value: String(w.value) } : { yes: w.is });
