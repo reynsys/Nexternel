@@ -1,5 +1,5 @@
 /**
- * The Sound window: which speaker plays (where the screen allows choosing), the equaliser with its
+ * The Sound window: this screen's name (shown on other screens while it plays), which speaker plays (where the screen allows choosing), the equaliser with its
  * ready settings and your own, balance, Night mode, Fade in and out, Same volume on every station.
  * Everything here belongs to this screen; your own equaliser settings are shared by every screen.
  */
@@ -24,7 +24,7 @@ import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import { api, type RadioPreset } from "../../api";
 import { useLiveChanges } from "../../lib/live-changes";
 import { EQ_BANDS, EQ_LIMIT, EQ_PRESETS, sameGains } from "../../lib/radio/eq";
-import { canChooseSpeaker, setSound, speakers, useRadioPlayer, type Speaker } from "../../lib/radio/player";
+import { SCREEN_NAME_MAX, canChooseSpeaker, setScreenName, setSound, speakers, useRadioPlayer, useScreenName, type Speaker } from "../../lib/radio/player";
 
 const errorText = (err: unknown) => (err instanceof Error && err.message ? err.message : "Can’t reach Nexternel right now.");
 const db = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v)} dB`;
@@ -66,6 +66,7 @@ function Toggle({ label, checked, onChange }: { label: string; checked: boolean;
 
 export function RadioSoundDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { sound } = useRadioPlayer();
+  const screenName = useScreenName();
   const { presets, load } = useOwnPresets();
   const [outputs, setOutputs] = useState<Speaker[]>([]);
   const [naming, setNaming] = useState<string | null>(null);
@@ -132,6 +133,15 @@ export function RadioSoundDialog({ open, onClose }: { open: boolean; onClose: ()
         </IconButton>
       </DialogTitle>
       <DialogContent dividers sx={{ display: "flex", flexDirection: "column", gap: 1.5, "& > *": { flexShrink: 0 } }}>
+        <TextField
+          size="small"
+          label="Screen name"
+          value={screenName}
+          onChange={(e) => setScreenName(e.target.value)}
+          onBlur={() => setScreenName(screenName.trim())}
+          inputProps={{ maxLength: SCREEN_NAME_MAX }}
+          sx={{ mt: 0.5 }}
+        />
         {speakerChoice ? (
           <TextField select size="small" label="Play on" value={outputs.some((o) => o.id === sound.speaker) ? sound.speaker : ""} onChange={(e) => setSound({ speaker: e.target.value })}>
             <MenuItem value="">This screen’s speaker</MenuItem>

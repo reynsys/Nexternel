@@ -2,6 +2,11 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.12.4 — 13/12/2026
+
+- **Radio:** while the radio plays on another screen, every Radio panel shows the station and **Playing on** with that screen's name, and **Stop** turns it off there. Before, a screen that was not playing said Stopped.
+- **Sound** has a new **Screen name**, the name other screens show while this one plays.
+
 ## V5.12.3 — 13/12/2026
 
 - **Radio:** **Show more** in Find stations now always appears while there are more stations to see.

@@ -26,6 +26,8 @@ import {
   savePreset,
 } from "./store.js";
 import { StreamError, nowPlaying, sendStation } from "./stream.js";
+import { PLAY_ID, SCREEN_NAME_MAX, playingNow, recentlyStopped, startPlay, stopPlay, wasStopped } from "./players.js";
+import { screenLabel } from "../auth/second-check.js";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -106,9 +108,14 @@ export const radioRoutes: FastifyPluginAsync = async (app) => {
     }
   });
 
-  app.get<{ Params: { uuid: string } }>("/api/v1/radio/listen/:uuid", async (request, reply) => {
+  app.get<{ Params: { uuid: string }; Querystring: { play?: string; screen?: string } }>("/api/v1/radio/listen/:uuid", async (request, reply) => {
     if (!requirePermission(request, reply, "viewDashboards")) return;
     if (!UUID.test(request.params.uuid)) return gone(reply);
+    const playId = typeof request.query.play === "string" && PLAY_ID.test(request.query.play) ? request.query.play : null;
+    if (playId && wasStopped(playId)) {
+      return reply.code(409).send({ error: { code: "stopped_elsewhere", message: "Stopped on another screen." } });
+    }
+    const screen = text(request.query.screen, SCREEN_NAME_MAX) || screenLabel(request.headers["user-agent"]);
     let station: RadioStation | null;
     try {
       station = await findStation(request.params.uuid);
@@ -117,10 +124,27 @@ export const radioRoutes: FastifyPluginAsync = async (app) => {
     }
     if (!station) return gone(reply);
     try {
-      await sendStation(reply, station.uuid, station.url);
+      const st = station;
+      await sendStation(reply, st.uuid, st.url, (close) =>
+        playId ? startPlay({ id: playId, screen, station: { uuid: st.uuid, name: st.name } }, close) : () => undefined
+      );
     } catch (err) {
       return unreachable(reply, err instanceof StreamError ? err.message : "Station not answering");
     }
+  });
+
+  /** Where the radio is playing now (every screen). */
+  app.get("/api/v1/radio/playing", async (request, reply) => {
+    if (!requirePermission(request, reply, "viewDashboards")) return;
+    return { playing: playingNow(), stopped: recentlyStopped() };
+  });
+
+  /** Stops the radio on another screen. */
+  app.post<{ Params: { id: string } }>("/api/v1/radio/playing/:id/stop", async (request, reply) => {
+    if (!requirePermission(request, reply, "viewDashboards")) return;
+    if (!PLAY_ID.test(request.params.id)) return reply.code(404).send({ error: { code: "not_found", message: "This is no longer playing." } });
+    stopPlay(request.params.id);
+    return { ok: true };
   });
 
   app.get<{ Params: { uuid: string } }>("/api/v1/radio/now/:uuid", async (request, reply) => {

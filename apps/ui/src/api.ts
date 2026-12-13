@@ -1563,6 +1563,8 @@ export const api = {
   },
   radioChoices: () => apiFetch<{ countries: RadioChoice[]; languages: RadioChoice[]; tags: RadioChoice[] }>("/api/v1/radio/choices"),
   radioNow: (uuid: string) => apiFetch<RadioNow>(`/api/v1/radio/now/${encodeURIComponent(uuid)}`),
+  radioPlaying: () => apiFetch<{ playing: RadioPlay[]; stopped: string[] }>("/api/v1/radio/playing"),
+  stopRadioPlay: (id: string) => apiFetch<{ ok: true }>(`/api/v1/radio/playing/${encodeURIComponent(id)}/stop`, { method: "POST" }),
   radioPresets: () => apiFetch<{ presets: RadioPreset[] }>("/api/v1/radio/presets"),
   saveRadioPreset: (name: string, gains: number[]) =>
     apiFetch<{ id: string }>("/api/v1/radio/presets", { method: "POST", body: JSON.stringify({ name, gains }) }),
@@ -2758,6 +2760,8 @@ export type RadioStation = {
 export type RadioChoice = { value: string; label: string; count: number };
 export type RadioNow = { title: string; recent: { title: string; at: string }[] };
 export type RadioPreset = { id: string; name: string; gains: number[] };
+/** The radio playing on one screen (every screen sees the whole list). */
+export type RadioPlay = { id: string; screen: string; station: { uuid: string; name: string }; since: string };
 /** Where a screen plays a station from, and its logo (both through Nexternel). */
 export const radioListenUrl = (uuid: string) => apiUrl(`/api/v1/radio/listen/${encodeURIComponent(uuid)}`);
 export const radioLogoUrl = (uuid: string) => apiUrl(`/api/v1/radio/logo/${encodeURIComponent(uuid)}`);

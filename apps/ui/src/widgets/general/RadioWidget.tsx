@@ -30,7 +30,7 @@ import { announceLocalChange, useLiveChanges } from "../../lib/live-changes";
 import { ITEM_NEEDS } from "../../lib/panel-item-grid";
 import { useReportPanelItems } from "../../lib/panel-items-context";
 import { insetSx } from "../../skins/surfaceStyles";
-import { play, retry, setSleep, setSound, stop, useRadioPlayer } from "../../lib/radio/player";
+import { play, retry, setSleep, setSound, stop, stopElsewhere, useRadioElsewhere, useRadioPlayer } from "../../lib/radio/player";
 import { readRadioShow } from "./radio-config";
 import { ICON_SIZE } from "../../lib/appearance/type";
 
@@ -99,6 +99,9 @@ function Pill({ icon, label, onClick, active = false }: { icon: React.ReactNode;
 export function RadioWidget({ widget }: { widget: WidgetInstance }) {
   const show = readRadioShow(widget.config);
   const player = useRadioPlayer();
+  /** The radio on another screen (the latest one), shown while this screen is not playing. */
+  const elsewhereAll = useRadioElsewhere();
+  const elsewhere = elsewhereAll.length ? elsewhereAll[elsewhereAll.length - 1]! : null;
   const { stations, setStations, error, setError } = useMyStations();
   const box = useSize<HTMLDivElement>();
   const [finding, setFinding] = useState(false);
@@ -107,12 +110,17 @@ export function RadioWidget({ widget }: { widget: WidgetInstance }) {
   const [sleepMenu, setSleepMenu] = useState<HTMLElement | null>(null);
   useMinute();
 
-  // The station on show: the one playing on this screen, else the last one played here, else the first.
+  // The station on show: the one playing on this screen, else the one playing on another screen,
+  // else the last one played here, else the first.
+  const playingHere = Boolean(player.station && player.status !== "stopped");
   const shown = useMemo(() => {
+    if (player.station && playingHere) return player.station;
+    const there = elsewhere ? stations?.find((s) => s.uuid === elsewhere.station.uuid) : undefined;
+    if (there) return there;
     if (player.station) return player.station;
     const last = typeof localStorage !== "undefined" ? localStorage.getItem(LAST_KEY) : null;
     return stations?.find((s) => s.uuid === last) ?? stations?.[0] ?? null;
-  }, [player.station, stations]);
+  }, [player.station, playingHere, elsewhere, stations]);
 
   useEffect(() => {
     if (player.station) localStorage.setItem(LAST_KEY, player.station.uuid);
@@ -227,6 +235,9 @@ export function RadioWidget({ widget }: { widget: WidgetInstance }) {
     </Typography>
   );
   const song = on && player.now.title ? player.now.title : "";
+  const away = !on && !problem && !needsTouch && elsewhere ? elsewhere : null;
+  /** The station's name is said only when it is not the one on show (one found outside My stations). */
+  const awayStation = away && away.station.uuid !== shown?.uuid ? away.station.name : "";
 
   const dialogs = (
     <>
@@ -276,6 +287,10 @@ export function RadioWidget({ widget }: { widget: WidgetInstance }) {
         ) : show.song && song ? (
           <Typography variant="body2" color="primary" noWrap>
             {song}
+          </Typography>
+        ) : away ? (
+          <Typography variant="body2" color="primary" noWrap>
+            On {away.screen}
           </Typography>
         ) : show.details && shown?.country ? (
           <Typography variant="body2" color="text.secondary" noWrap sx={{ display: "flex", alignItems: "center", justifyContent: column ? "center" : "flex-start", gap: 0.75 }}>
@@ -380,7 +395,7 @@ export function RadioWidget({ widget }: { widget: WidgetInstance }) {
         </Box>
       ) : null}
 
-      {/* One line that is always there (song, Playing or Stopped), so nothing below ever moves. */}
+      {/* One line that is always there (song, Playing, playing on another screen, or Stopped), so nothing below ever moves. */}
       <Box sx={{ minHeight: 28, display: "flex", alignItems: "center", flexShrink: 0, minWidth: 0 }}>
         {problem ? (
           warning
@@ -393,6 +408,25 @@ export function RadioWidget({ widget }: { widget: WidgetInstance }) {
               {song}
             </Box>
           </Typography>
+        ) : away ? (
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1, minWidth: 0, flex: 1 }}>
+            <Typography variant="body1" noWrap sx={{ minWidth: 0, flex: 1 }}>
+              Playing on{" "}
+              <Box component="span" sx={{ color: "primary.main", fontWeight: "fontWeightMedium" }}>
+                {away.screen}
+              </Box>
+              {awayStation ? `: ${awayStation}` : ""}
+            </Typography>
+            <Button
+              size="small"
+              variant="outlined"
+              startIcon={<StopRoundedIcon />}
+              onClick={() => void stopElsewhere(away.id)}
+              sx={{ flexShrink: 0, minHeight: 0, height: 28, py: 0 }}
+            >
+              Stop
+            </Button>
+          </Box>
         ) : (
           <Typography variant="body1" color="text.secondary" noWrap>
             {on ? "Playing" : "Stopped"}

@@ -5,10 +5,14 @@
  * bars read it just before the speaker.
  *
  * Sound settings and volume belong to this screen (a tablet and a phone sound different) and are
- * kept in its own storage.
+ * kept in its own storage, like the screen's name that other screens show while it plays.
+ *
+ * Every screen also knows where the radio is playing on the others (Nexternel keeps that list), and
+ * stops when another screen stops it.
  */
 import { useSyncExternalStore } from "react";
-import { api, radioListenUrl, type RadioNow, type RadioStation } from "../../api";
+import { api, radioListenUrl, type RadioNow, type RadioPlay, type RadioStation } from "../../api";
+import { onLiveChanges } from "../live-changes";
 import { EQ_BANDS, cleanGains } from "./eq";
 
 export type SoundSettings = {
@@ -60,6 +64,41 @@ function loadSound(): SoundSettings {
   } catch {
     return { ...DEFAULT_SOUND };
   }
+}
+
+const NAME_KEY = "nx.radio.screen";
+export const SCREEN_NAME_MAX = 40;
+
+function loadName(): string {
+  try {
+    return (localStorage.getItem(NAME_KEY) ?? "").replace(/\s+/g, " ").trim().slice(0, SCREEN_NAME_MAX);
+  } catch {
+    return "";
+  }
+}
+
+let screenName = loadName();
+const nameListeners = new Set<() => void>();
+
+/** This screen's name, shown on other screens while it plays ("" = a plain one from its browser). */
+export function useScreenName(): string {
+  return useSyncExternalStore(
+    (l) => {
+      nameListeners.add(l);
+      return () => nameListeners.delete(l);
+    },
+    () => screenName
+  );
+}
+
+export function setScreenName(name: string): void {
+  screenName = name.replace(/\s+/g, " ").trimStart().slice(0, SCREEN_NAME_MAX);
+  try {
+    localStorage.setItem(NAME_KEY, screenName.trim());
+  } catch {
+    /* private mode */
+  }
+  for (const l of nameListeners) l();
 }
 
 let state: PlayerState = { station: null, status: "stopped", since: null, now: { title: "", recent: [] }, sleepAt: null, sound: loadSound() };
@@ -247,6 +286,13 @@ let stallTimer: number | null = null;
 let retryTimer: number | null = null;
 let sleepTimer: number | null = null;
 let retries = 0;
+/** This press of Play (kept while the sound is fetched again after a drop). */
+let playId: string | null = null;
+/** Every play this screen started since it opened: never listed as "on another screen". */
+const ownPlays = new Set<string>();
+
+const newPlayId = () =>
+  typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
 
 async function pollNow() {
   const st = state.station;
@@ -273,7 +319,14 @@ function mediaSession(st: RadioStation | null) {
 }
 
 /** Plays a station on this screen (the one playing stops first). */
-export async function play(station: RadioStation): Promise<void> {
+export function play(station: RadioStation): Promise<void> {
+  playId = newPlayId();
+  ownPlays.add(playId);
+  follow();
+  return start(station);
+}
+
+async function start(station: RadioStation): Promise<void> {
   if (!station) return;
   const same = state.station?.uuid === station.uuid;
   clearTimers(false);
@@ -284,7 +337,9 @@ export async function play(station: RadioStation): Promise<void> {
   // A quick call first renews this screen's sign-in, so the sound request is let in.
   await api.radioNow(station.uuid).then((now) => set({ now })).catch(() => undefined);
   if (state.station?.uuid !== station.uuid) return;
-  el.src = `${radioListenUrl(station.uuid)}?t=${Date.now()}`;
+  const q = new URLSearchParams({ play: playId ?? newPlayId(), t: String(Date.now()) });
+  if (screenName.trim()) q.set("screen", screenName.trim());
+  el.src = `${radioListenUrl(station.uuid)}?${q}`;
   if (c) {
     c.volume.gain.cancelScheduledValues(c.ctx.currentTime);
     c.volume.gain.setValueAtTime(state.sound.fade ? 0 : volumeGain(state.sound.volume), c.ctx.currentTime);
@@ -313,7 +368,11 @@ function onDrop() {
     retries++;
     const st = state.station;
     retryTimer = window.setTimeout(() => {
-      if (state.station?.uuid === st.uuid && state.status !== "stopped") void play(st);
+      // Not again when another screen stopped it.
+      void stoppedElsewhere().then((yes) => {
+        if (yes) stop();
+        else if (state.station?.uuid === st.uuid && state.status !== "stopped") void start(st);
+      });
     }, 3000);
     return;
   }
@@ -337,6 +396,7 @@ function clearTimers(includeSleep: boolean) {
 export function stop(): void {
   clearTimers(true);
   retries = 0;
+  playId = null;
   const finish = () => {
     if (state.status !== "stopped") return;
     audio?.pause();
@@ -399,5 +459,64 @@ export function readBars(count: number, out: number[]): number[] {
   return out;
 }
 
+// ---- Where the radio is playing (every screen) -----------------------------------------------
+
+let playing: { list: RadioPlay[] } = { list: [] };
+const playingListeners = new Set<() => void>();
+let stopFollowing: (() => void) | null = null;
+let loadSeq = 0;
+
+async function loadPlaying(): Promise<{ list: RadioPlay[]; stopped: string[] } | null> {
+  const seq = ++loadSeq;
+  try {
+    const r = await api.radioPlaying();
+    if (seq === loadSeq) {
+      playing = { list: r.playing };
+      for (const l of playingListeners) l();
+    }
+    return { list: r.playing, stopped: r.stopped };
+  } catch {
+    return null;
+  }
+}
+
+/** Did another screen stop this screen's radio? */
+async function stoppedElsewhere(): Promise<boolean> {
+  const id = playId;
+  if (!id) return false;
+  const r = await loadPlaying();
+  return Boolean(r && r.stopped.includes(id) && playId === id);
+}
+
+function follow() {
+  stopFollowing ??= onLiveChanges(["radio-playing"], () => {
+    void loadPlaying().then((r) => {
+      if (r && playId && r.stopped.includes(playId) && state.status !== "stopped") stop();
+    });
+  });
+}
+
+/** Where the radio is playing on the other screens (this screen's own play left out). */
+export function useRadioElsewhere(): RadioPlay[] {
+  const all = useSyncExternalStore(
+    (l) => {
+      playingListeners.add(l);
+      follow();
+      void loadPlaying();
+      return () => playingListeners.delete(l);
+    },
+    () => playing.list
+  );
+  return all.filter((p) => !ownPlays.has(p.id));
+}
+
+/** Stops the radio on another screen. */
+export async function stopElsewhere(id: string): Promise<void> {
+  playing = { ...playing, list: playing.list.filter((p) => p.id !== id) };
+  for (const l of playingListeners) l();
+  await api.stopRadioPlay(id).catch(() => undefined);
+  void loadPlaying();
+}
+
 /** For tests. */
-export const __testing = { loadSound, DEFAULT_SOUND, volumeGain };
+export const __testing = { loadSound, DEFAULT_SOUND, volumeGain, loadName };
