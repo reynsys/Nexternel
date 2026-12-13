@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { Box, Button, ButtonBase, IconButton, InputBase, Typography, alpha } from "@mui/material";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { Box, Button, ButtonBase, IconButton, InputBase, Typography } from "@mui/material";
+import { ListHeading, listRowsSx } from "../../components/ListHeading";
 import AddRoundedIcon from "@mui/icons-material/AddRounded";
 import CheckRoundedIcon from "@mui/icons-material/CheckRounded";
 import { api, type ListItem, type ListWithItems, type WidgetInstance } from "../../api";
@@ -108,35 +109,6 @@ function Row({ item, onTick }: { item: ListItem; onTick: (item: ListItem) => voi
   );
 }
 
-/** A part's heading: a grey bar like the headings in Nexternel's other lists; it stays in view while the list scrolls. */
-function Heading({ label, count, action }: { label: string; count: number; action?: ReactNode }) {
-  return (
-    <Box
-      sx={(t) => ({
-        position: "sticky",
-        top: 0,
-        zIndex: 1,
-        display: "flex",
-        alignItems: "center",
-        gap: 1,
-        minHeight: 40,
-        px: 1.5,
-        flexShrink: 0,
-        backgroundColor: t.palette.background.paper,
-        backgroundImage: `linear-gradient(${alpha(t.palette.text.primary, 0.08)}, ${alpha(t.palette.text.primary, 0.08)})`,
-        borderBottom: `1px solid ${t.palette.divider}`,
-        "&:not(:first-of-type)": { borderTop: `1px solid ${t.palette.divider}` },
-      })}
-    >
-      <Typography variant="body2" sx={{ fontWeight: "fontWeightBold", flex: 1, minWidth: 0 }} noWrap>
-        {label} ({count})
-      </Typography>
-      {action}
-    </Box>
-  );
-}
-
-const rowsSx = { listStyle: "none", m: 0, p: 0, display: "flex", flexDirection: "column" } as const;
 
 export function ListWidget({ widget }: { widget: WidgetInstance }) {
   const listId = readListId(widget.config);
@@ -229,9 +201,9 @@ export function ListWidget({ widget }: { widget: WidgetInstance }) {
         // The framed list: only this part scrolls when the list is longer than the panel.
         <Box sx={[insetSx(), { flex: "0 1 auto", minHeight: 0, overflow: "hidden", display: "flex", flexDirection: "column" }]}>
           <Box data-nx-list-scroll sx={{ ...panelScrollSx, minHeight: 0, display: "flex", flexDirection: "column" }}>
-            <Heading label="To do" count={open.length} />
+            <ListHeading label="To do" count={open.length} />
             {open.length ? (
-              <Box component="ul" sx={rowsSx}>
+              <Box component="ul" sx={listRowsSx}>
                 {open.map((i) => (
                   <Row key={i.id} item={i} onTick={tick} />
                 ))}
@@ -243,7 +215,7 @@ export function ListWidget({ widget }: { widget: WidgetInstance }) {
             )}
             {done.length ? (
               <>
-                <Heading
+                <ListHeading
                   label="Done"
                   count={done.length}
                   action={
@@ -252,7 +224,7 @@ export function ListWidget({ widget }: { widget: WidgetInstance }) {
                     </Button>
                   }
                 />
-                <Box component="ul" sx={rowsSx}>
+                <Box component="ul" sx={listRowsSx}>
                   {done.map((i) => (
                     <Row key={i.id} item={i} onTick={tick} />
                   ))}

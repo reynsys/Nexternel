@@ -10,6 +10,7 @@ import { CameraPanel } from "./CameraPanel";
 import { CalendarPanel } from "./CalendarPanel";
 import { ClockPanel } from "./ClockPanel";
 import { ListPanel } from "./ListPanel";
+import { RadioPanel } from "./RadioPanel";
 import { ChartsPanel } from "./ChartsPanel";
 import { ControlsPanel } from "./ControlsPanel";
 import { DevicesPanel } from "./DevicesPanel";
@@ -99,6 +100,8 @@ export function PanelRenderer({
       return <CalendarPanel title={title} />;
     case "panel.clock":
       return <ClockPanel title={title} config={clockConfig} />;
+    case "panel.radio":
+      return <RadioPanel title={title} config={clockConfig} />;
     case "panel.list":
       return <ListPanel title={ownTitle?.trim() || undefined} config={clockConfig} />;
     case "panel.devices":

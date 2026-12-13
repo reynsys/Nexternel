@@ -84,6 +84,8 @@ import { automationRoutes } from "./automations/routes.js";
 import { ensureAutomationSchema } from "./automations/store.js";
 import { listRoutes } from "./lists/routes.js";
 import { ensureListSchema } from "./lists/store.js";
+import { radioRoutes } from "./radio/routes.js";
+import { ensureRadioSchema } from "./radio/store.js";
 import { automations } from "./automations/service.js";
 import { ensureActivitySchema, logActivity } from "./activity/activity.js";
 import { ensureBoardHealthSchema } from "./devices/board-health-history.js";
@@ -189,6 +191,7 @@ await app.register(async (api) => {
   await api.register(activityRoutes);
   await api.register(automationRoutes);
   await api.register(listRoutes);
+  await api.register(radioRoutes);
   await api.register(updateRoutes);
   await api.register(httpsRoutes);
   await api.register(anywhereRoutes);
@@ -223,6 +226,7 @@ try {
   await ensureActivitySchema();
   await ensureAutomationSchema();
   await ensureListSchema();
+  await ensureRadioSchema();
   await ensurePhoneSchema();
   await ensureBoardHealthSchema();
   // Readable names for readings named automatically before (e.g. "Pm 2 5" → "PM2.5").

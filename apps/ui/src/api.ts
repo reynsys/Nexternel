@@ -1550,6 +1550,23 @@ export const api = {
   setListItemDone: (id: string, itemId: string, done: boolean) =>
     apiFetch<{ ok: true }>(`/api/v1/lists/${encodeURIComponent(id)}/items/${encodeURIComponent(itemId)}`, { method: "PUT", body: JSON.stringify({ done }) }),
   clearListDone: (id: string) => apiFetch<{ cleared: number }>(`/api/v1/lists/${encodeURIComponent(id)}/clear-done`, { method: "POST" }),
+  /** Radio panels: My stations (shared by everyone), the world list, saved equaliser settings. */
+  radioStations: () => apiFetch<{ stations: RadioStation[] }>("/api/v1/radio/stations"),
+  addRadioStation: (uuid: string) => apiFetch<{ ok: true }>("/api/v1/radio/stations", { method: "POST", body: JSON.stringify({ uuid }) }),
+  removeRadioStation: (uuid: string) => apiFetch<{ ok: true }>(`/api/v1/radio/stations/${encodeURIComponent(uuid)}`, { method: "DELETE" }),
+  orderRadioStations: (uuids: string[]) =>
+    apiFetch<{ ok: true }>("/api/v1/radio/stations/order", { method: "PUT", body: JSON.stringify({ uuids }) }),
+  searchRadio: (q: { name?: string; country?: string; language?: string; tag?: string; offset?: number }) => {
+    const p = new URLSearchParams();
+    for (const [k, v] of Object.entries(q)) if (v !== undefined && v !== "") p.set(k, String(v));
+    return apiFetch<{ stations: RadioStation[] }>(`/api/v1/radio/search?${p}`);
+  },
+  radioChoices: () => apiFetch<{ countries: RadioChoice[]; languages: RadioChoice[]; tags: RadioChoice[] }>("/api/v1/radio/choices"),
+  radioNow: (uuid: string) => apiFetch<RadioNow>(`/api/v1/radio/now/${encodeURIComponent(uuid)}`),
+  radioPresets: () => apiFetch<{ presets: RadioPreset[] }>("/api/v1/radio/presets"),
+  saveRadioPreset: (name: string, gains: number[]) =>
+    apiFetch<{ id: string }>("/api/v1/radio/presets", { method: "POST", body: JSON.stringify({ name, gains }) }),
+  deleteRadioPreset: (id: string) => apiFetch<{ ok: true }>(`/api/v1/radio/presets/${encodeURIComponent(id)}`, { method: "DELETE" }),
 
   pluginPanelContent: (pluginId: string, panelId: string) =>
     apiFetch<{ content: { title: string; body: string; updatedAt: string } | null }>(
@@ -2724,6 +2741,26 @@ export type AutomationStatus = { kind: "off" | "running" | "problem" | "waiting"
 export type Automation = { id: string; name: string; enabled: boolean; definition: AutomationDefinition; words: AutomationWords; status: AutomationStatus | null };
 
 /** One line of the Activity log. */
+/** A radio station (Radio Browser's id, name, where it is from, its sound). */
+export type RadioStation = {
+  uuid: string;
+  name: string;
+  url: string;
+  logo: string;
+  country: string;
+  countryCode: string;
+  place: string;
+  language: string;
+  tags: string;
+  codec: string;
+  bitrate: number;
+};
+export type RadioChoice = { value: string; label: string; count: number };
+export type RadioNow = { title: string; recent: { title: string; at: string }[] };
+export type RadioPreset = { id: string; name: string; gains: number[] };
+/** Where a screen plays a station from, and its logo (both through Nexternel). */
+export const radioListenUrl = (uuid: string) => apiUrl(`/api/v1/radio/listen/${encodeURIComponent(uuid)}`);
+export const radioLogoUrl = (uuid: string) => apiUrl(`/api/v1/radio/logo/${encodeURIComponent(uuid)}`);
 export type ListSummary = { id: string; name: string; open: number; done: number };
 export type ListItem = { id: string; text: string; done: boolean; addedBy: string | null; addedAt: string; doneAt: string | null };
 export type ListWithItems = { id: string; name: string; items: ListItem[] };

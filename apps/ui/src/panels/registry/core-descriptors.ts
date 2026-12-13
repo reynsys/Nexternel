@@ -52,6 +52,7 @@ function rendererForCoreKind(kind: string): {
     kind === "panel.weather" ||
     kind === "panel.calendar" ||
     kind === "panel.list" ||
+    kind === "panel.radio" ||
     kind === "panel.clock" ||
     kind === "panel.devices" ||
     kind === "panel.system" ||
@@ -90,6 +91,7 @@ function discoveryCategoryForCoreKind(kind: string): PanelCategoryId {
 
     case "panel.calendar":
     case "panel.list":
+    case "panel.radio":
     case "panel.clock":
     case "panel.devices":
     case "panel.system":

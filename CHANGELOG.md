@@ -2,6 +2,13 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.12.1 — 13/12/2026
+
+- **Radio:** add a **Radio** panel to a dashboard and listen to stations from all over the world. **Find stations** by name, country, language or kind of music and add them to **My stations**. The panel shows the song playing now and the last 10 songs.
+- **Sound** window: an equaliser with ready settings or your own, balance, night mode, fade in and out, and the same volume on every station. **Sleep timer** up to 3 hours.
+- The sound plays on the screen showing the dashboard, or on a speaker paired with it, for example a Bluetooth speaker.
+- My stations and your own equaliser settings are kept in backups.
+
 ## V5.11.1 — 13/12/2026
 
 - **To-do lists:** add a **To-do list** panel to a dashboard and choose a list, or make a new one, for example Shopping. Type in the Add box, tick things off, and **Remove ticked** clears the ticked ones. Everyone shares the same lists, and every screen shows a change at once.

@@ -25,6 +25,7 @@ export type ChangeTopic =
   | "automations"
   | "calendar"
   | "lists"
+  | "radio"
   | "system"
   /** One extension panel's content (plugin id / panel id), written by its extension. */
   | `plugin-panel:${string}`;

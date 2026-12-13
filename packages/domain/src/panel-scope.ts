@@ -10,6 +10,7 @@ export const PANEL_KINDS = [
   "panel.weather",
   "panel.calendar",
   "panel.list",
+  "panel.radio",
   "panel.clock",
   "panel.devices",
   "panel.system",

@@ -31,6 +31,7 @@ import { readPanelMotion, writePanelMotion, type PanelMotion } from "../lib/moti
 import { PlaceSearch, type ChosenPlace } from "../components/PlaceSearch";
 import { PanelListFields } from "../components/PanelListFields";
 import { readListId } from "./general/list-config";
+import { RADIO_SHOW_LABELS, readRadioShow, type RadioShow } from "./general/radio-config";
 
 /** A weather panel that has never had a place chosen shows London (as before). */
 const DEFAULT_PLACE: ChosenPlace = { name: "London", latitude: 51.5074, longitude: -0.1278 };
@@ -49,6 +50,7 @@ type Props = {
 const TYPE_LABELS: Record<GeneralWidgetType, string> = {
   calendar: "Calendar",
   list: "To-do list",
+  radio: "Radio",
   clock: "Clock",
   weather: "Weather",
   system_info: "System",
@@ -65,6 +67,7 @@ export function GeneralWidgetEditor({ open, widget, onClose, onSave, automatic, 
   const [cameraId, setCameraId] = useState("");
   const [listId, setListId] = useState("");
   const [listName, setListName] = useState<string | null>(null);
+  const [radioShow, setRadioShow] = useState<RadioShow>(() => readRadioShow(undefined));
   const [cameras, setCameras] = useState<CameraRecord[]>([]);
   const [clockFace, setClockFace] = useState<ClockFace>("digital");
   const [clockDial, setClockDial] = useState<ClockDial>("classic");
@@ -88,6 +91,7 @@ export function GeneralWidgetEditor({ open, widget, onClose, onSave, automatic, 
     setMotion(readPanelMotion(widget.config));
     setCameraId(parseCameraConfig(widget.config).cameraId);
     setListId(readListId(widget.config));
+    setRadioShow(readRadioShow(widget.config));
     if (type === "clock") {
       const clock = parseClockConfig(widget.config);
       setClockFace(clock.face);
@@ -125,6 +129,9 @@ export function GeneralWidgetEditor({ open, widget, onClose, onSave, automatic, 
     }
     if (type === "camera") {
       config.cameraId = cameraId;
+    }
+    if (type === "radio") {
+      config.radioShow = radioShow;
     }
     if (type === "list") {
       config.listId = listId;
@@ -165,7 +172,7 @@ export function GeneralWidgetEditor({ open, widget, onClose, onSave, automatic, 
           id: "content",
           label: "Content",
           content:
-            type === "weather" || type === "device_status" || type === "camera" || type === "list" ? (
+            type === "weather" || type === "device_status" || type === "camera" || type === "list" || type === "radio" ? (
               <>
         {type === "weather" && (
           <>
@@ -177,6 +184,15 @@ export function GeneralWidgetEditor({ open, widget, onClose, onSave, automatic, 
         )}
 
         {type === "list" && <PanelListFields value={listId} onChange={setListId} onName={setListName} />}
+
+        {type === "radio" &&
+          (Object.keys(RADIO_SHOW_LABELS) as (keyof RadioShow)[]).map((k) => (
+            <FormControlLabel
+              key={k}
+              control={<Switch checked={radioShow[k]} onChange={(e) => setRadioShow((s) => ({ ...s, [k]: e.target.checked }))} />}
+              label={RADIO_SHOW_LABELS[k]}
+            />
+          ))}
 
         {type === "device_status" && (
           <FormControlLabel

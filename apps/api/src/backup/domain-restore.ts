@@ -1,3 +1,4 @@
+import { PRESETS_MAX, PRESET_NAME_MAX, STATIONS_MAX, readGains } from "../radio/store.js";
 import { normalizePluginBell } from "../notifications/service.js";
 import { forgetBellTopics, normalizeBellTopics, normalizeOfflineMinutes } from "../notifications/topics.js";
 import { encryptSecret } from "../plugins/secrets.js";
@@ -456,6 +457,34 @@ async function restoreLists(client: PoolClient, domain: DomainExport) {
   }
 }
 
+/** A restore replaces My stations and the saved equaliser settings. A backup from before the Radio has none: the server keeps its own. */
+async function restoreRadio(client: PoolClient, domain: DomainExport) {
+  const radio = domain.radio;
+  if (!radio || typeof radio !== "object") return;
+  const t = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+  if (Array.isArray(radio.stations)) {
+    await client.query(`DELETE FROM radio_stations`);
+    let position = 0;
+    for (const s of radio.stations.slice(0, STATIONS_MAX)) {
+      if (!s || !t(s.uuid, 64) || !t(s.name, 80) || !t(s.url, 600)) continue;
+      await client.query(
+        `INSERT INTO radio_stations (uuid, name, url, logo, country, country_code, place, language, tags, codec, bitrate, position)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) ON CONFLICT (uuid) DO NOTHING`,
+        [t(s.uuid, 64), t(s.name, 80), t(s.url, 600), t(s.logo, 600), t(s.country, 60), t(s.countryCode, 2), t(s.place, 60), t(s.language, 80), t(s.tags, 160), t(s.codec, 12), Number.isInteger(s.bitrate) && s.bitrate > 0 ? s.bitrate : 0, ++position]
+      );
+    }
+  }
+  if (Array.isArray(radio.presets)) {
+    await client.query(`DELETE FROM radio_presets`);
+    for (const p of radio.presets.slice(0, PRESETS_MAX)) {
+      const name = t(p?.name, PRESET_NAME_MAX);
+      const gains = readGains(p?.gains);
+      if (!name || !gains) continue;
+      await client.query(`INSERT INTO radio_presets (name, gains) VALUES ($1, $2::jsonb) ON CONFLICT (name) DO NOTHING`, [name, JSON.stringify(gains)]);
+    }
+  }
+}
+
 export async function restoreDomain(
   domain: DomainExport,
   opts?: { preserveAdminUsername?: string }
@@ -522,6 +551,7 @@ export async function restoreDomain(
     }
     await restoreAutomations(client, clean);
     await restoreLists(client, clean);
+    await restoreRadio(client, clean);
     await client.query("COMMIT");
   } catch (err) {
     await client.query("ROLLBACK");

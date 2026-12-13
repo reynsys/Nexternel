@@ -221,6 +221,14 @@ apps/api/src/plugins/secrets.ts
 apps/api/src/plugins/services.ts
 apps/api/src/plugins/service.ts
 apps/api/src/plugins/validate.ts
+apps/api/src/radio/directory.ts
+apps/api/src/radio/fetch-outside.ts
+apps/api/src/radio/icy.ts
+apps/api/src/radio/logo.ts
+apps/api/src/radio/radio.test.ts
+apps/api/src/radio/routes.ts
+apps/api/src/radio/store.ts
+apps/api/src/radio/stream.ts
 apps/api/src/routes/addons.ts
 apps/api/src/routes/auth.ts
 apps/api/src/routes/cameras.ts
@@ -377,6 +385,7 @@ apps/ui/src/components/FullDateTime.tsx
 apps/ui/src/components/IconPicker.tsx
 apps/ui/src/components/ItemOverrideFields.tsx
 apps/ui/src/components/ItemPicker.tsx
+apps/ui/src/components/ListHeading.tsx
 apps/ui/src/components/MaintenanceBanner.tsx
 apps/ui/src/components/ManageDashboardsPanel.tsx
 apps/ui/src/components/NewDashboardDialog.tsx
@@ -401,6 +410,9 @@ apps/ui/src/components/PanelTile.tsx
 apps/ui/src/components/PanelTitleFields.tsx
 apps/ui/src/components/PasswordTicks.tsx
 apps/ui/src/components/PlaceSearch.tsx
+apps/ui/src/components/radio/RadioFindDialog.tsx
+apps/ui/src/components/radio/RadioParts.tsx
+apps/ui/src/components/radio/RadioSoundDialog.tsx
 apps/ui/src/components/ReadingList.tsx
 apps/ui/src/components/RoomMenu.tsx
 apps/ui/src/components/SectionGrid.tsx
@@ -549,6 +561,8 @@ apps/ui/src/lib/panel-size.ts
 apps/ui/src/lib/panel-title-icon.ts
 apps/ui/src/lib/permissions.ts
 apps/ui/src/lib/phone-screen.ts
+apps/ui/src/lib/radio/eq.ts
+apps/ui/src/lib/radio/player.ts
 apps/ui/src/lib/room-nav.test.ts
 apps/ui/src/lib/room-nav.ts
 apps/ui/src/lib/sample-data.tsx
@@ -665,6 +679,7 @@ apps/ui/src/panels/parse-capability-reading.test.ts
 apps/ui/src/panels/parse-capability-reading.ts
 apps/ui/src/panels/placement.test.ts
 apps/ui/src/panels/placement.ts
+apps/ui/src/panels/RadioPanel.tsx
 apps/ui/src/panels/registry/bootstrap.ts
 apps/ui/src/panels/registry/catalog.ts
 apps/ui/src/panels/registry/config-migration.ts
@@ -803,6 +818,8 @@ apps/ui/src/widgets/general/DeviceStatusWidget.tsx
 apps/ui/src/widgets/general/heading.ts
 apps/ui/src/widgets/general/list-config.ts
 apps/ui/src/widgets/general/ListWidget.tsx
+apps/ui/src/widgets/general/radio-config.ts
+apps/ui/src/widgets/general/RadioWidget.tsx
 apps/ui/src/widgets/general/SystemInfoWidget.tsx
 apps/ui/src/widgets/general/tile-type.ts
 apps/ui/src/widgets/general/weather-icons.ts

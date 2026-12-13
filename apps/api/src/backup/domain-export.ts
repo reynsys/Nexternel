@@ -5,6 +5,7 @@ import { decryptSecret, isEncryptedSecret } from "../plugins/secrets.js";
 import { getBellTopics, getOfflineMinutes } from "../notifications/topics.js";
 import { listAutomations } from "../automations/store.js";
 import { exportLists, type ExportedList } from "../lists/store.js";
+import { exportRadio, type ExportedRadio } from "../radio/store.js";
 import { getHome, getPlace, getTermsRecord, type HomePlace } from "../system/home.js";
 import { getPool } from "../db.js";
 import { buildConfigPayload } from "../migrate/export-config.js";
@@ -112,6 +113,8 @@ export type DomainExport = {
   place?: HomePlace | null;
   /** Lists for List panels, with everything on them (versions after V5.10.1). */
   lists?: ExportedList[];
+  /** My stations and saved equaliser settings for Radio panels (versions after V5.11.1). */
+  radio?: ExportedRadio;
   integrations: {
     octopus: ExportedOctopus | null;
     /** Installed plugins (V5.2.86+). Secret settings are stored readable here — the backup itself is encrypted. */
@@ -351,6 +354,7 @@ export async function exportDomain(): Promise<DomainExport> {
     automations: (await listAutomations()).list.map(({ id, name, enabled, definition }) => ({ id, name, enabled, definition })),
     place: await getPlace(),
     lists: await exportLists(),
+    radio: await exportRadio(),
   });
 }
 

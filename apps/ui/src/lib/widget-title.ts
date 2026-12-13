@@ -10,6 +10,7 @@ const CORE_PLACEHOLDERS = new Set(["Switch", "Stat", "Auto", "Widget", "Panel"])
 const GENERAL_PLACEHOLDERS: Record<string, string[]> = {
   calendar: ["Calendar", "calendar"],
   list: ["To-do list", "List", "list"],
+  radio: ["Radio", "radio"],
   weather: ["Weather", "weather"],
   system_info: ["System information", "System", "system_info"],
   device_status: ["Device status", "Devices", "device_status"],
