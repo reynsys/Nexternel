@@ -2786,8 +2786,8 @@ export type SharedRadio = {
   sound: RadioSound;
   sleepAt: string | null;
 };
-/** An open screen that can play the radio: Tablet, Phone or Computer (numbered when several). */
-export type RadioScreen = { id: string; name: string };
+/** An open screen that can play the radio. */
+export type RadioScreen = { id: string };
 /** Where a screen plays a station from, and its logo (both through Nexternel). */
 export const radioListenUrl = (uuid: string) => apiUrl(`/api/v1/radio/listen/${encodeURIComponent(uuid)}`);
 export const radioLogoUrl = (uuid: string) => apiUrl(`/api/v1/radio/logo/${encodeURIComponent(uuid)}`);

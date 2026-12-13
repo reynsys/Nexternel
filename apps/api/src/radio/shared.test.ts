@@ -1,27 +1,24 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { __testing, chooseSpeaker, playStation, radioState, readSound, screenGone, screenHere, screenKind, setSleep, speakerSays, stopRadio, tidyScreens } from "./shared.js";
+import { __testing, chooseSpeaker, playStation, radioState, readSound, screenGone, screenHere, setSleep, speakerSays, stopRadio, tidyScreens } from "./shared.js";
 import { subscribeChanges } from "../live/changes.js";
 import { changeTopicFor } from "../live/changes.js";
 import type { RadioStation } from "./directory.js";
 
 const st = (uuid: string, name: string) => ({ uuid, name, url: "https://radio.example/s", logo: "", country: "", countryCode: "", place: "", language: "", tags: "", codec: "MP3", bitrate: 128 }) as unknown as RadioStation;
 const A = st("11111111-1111-1111-1111-111111111111", "One FM");
-const tablet = "Mozilla/5.0 (Linux; Android 14; SM-X710) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
-const phone = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36";
 const TABLET = "tablet-screen-1";
 const LAPTOP = "laptop-screen-1";
-const firefox = "Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0";
 
 test("one radio: the first Play chooses the screen that pressed it; after that every screen is a remote", async () => {
   __testing.reset();
-  await screenHere(TABLET, tablet);
-  await screenHere(LAPTOP, firefox);
+  await screenHere(TABLET);
+  await screenHere(LAPTOP);
   await playStation(A, TABLET);
   let { radio, screens } = await radioState();
   assert.equal(radio.speaker, TABLET);
   assert.equal(radio.status, "starting");
-  assert.deepEqual(screens.map((s) => s.name).sort(), ["Computer", "Tablet"]);
+  assert.equal(screens.length, 2);
   // Play pressed on the laptop: the sound stays in the Living Room.
   await playStation(A, LAPTOP);
   ({ radio } = await radioState());
@@ -38,10 +35,10 @@ test("one radio: the first Play chooses the screen that pressed it; after that e
   assert.equal(radio.speaker, TABLET, "the chosen speaker is kept");
 });
 
-test("Play on moves the sound; a closed speaker is said, and Play then uses the screen that pressed it", async () => {
+test("Play here moves the sound; a closed speaker is said, and Play then uses the screen that pressed it", async () => {
   __testing.reset();
-  await screenHere(TABLET, tablet);
-  await screenHere(LAPTOP, firefox);
+  await screenHere(TABLET);
+  await screenHere(LAPTOP);
   await playStation(A, TABLET);
   assert.equal(await chooseSpeaker(LAPTOP), true);
   let { radio } = await radioState();
@@ -64,29 +61,12 @@ test("Play on moves the sound; a closed speaker is said, and Play then uses the 
 
 test("a speaker that does not start within 20 s is said on every screen", async () => {
   __testing.reset();
-  await screenHere(TABLET, tablet);
+  await screenHere(TABLET);
   await playStation(A, TABLET);
   __testing.askedAgo(25_000);
   tidyScreens();
   const { radio } = await radioState();
   assert.equal(radio.status, "speakerGone");
-});
-
-test("screens are named by kind; several of a kind are numbered in the order they opened", async () => {
-  __testing.reset();
-  const topics: string[] = [];
-  const unsub = subscribeChanges((e) => topics.push(e.topic));
-  await screenHere(TABLET, tablet);
-  await screenHere("phone-screen-1", phone);
-  await screenHere(LAPTOP, tablet);
-  await screenHere(TABLET, tablet);
-  const { screens } = await radioState();
-  assert.deepEqual(screens.map((s) => s.name), ["Tablet 1", "Phone", "Tablet 2"]);
-  assert.equal(screenKind("Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X)"), "Tablet");
-  assert.equal(screenKind("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Mobile/15E148"), "Phone");
-  assert.equal(screenKind(firefox), "Computer");
-  assert.ok(topics.includes("radio-state"));
-  unsub();
 });
 
 test("sleep timer and sound settings are checked", async () => {

@@ -1,11 +1,11 @@
 /**
  * This screen's part of the home's radio. There is one radio for the home, kept by Nexternel and
  * shown the same on every screen: the station, Playing or Stopped, the volume, the sound settings,
- * the sleep timer and where the sound comes out (the speaker: one open screen: Tablet, Phone or Computer).
- * Every screen is a remote control; only the speaker screen makes the sound.
+ * the sleep timer and which open screen makes the sound (chosen with "Play here" on that screen).
+ * Every screen is a remote control; only that screen makes the sound, through whatever speaker the
+ * device itself uses (its own, or a Bluetooth speaker paired in its settings).
  *
- * Every open screen tells Nexternel it is here so it can be chosen in "Play on". The screen's own
- * speaker choice (where the screen allows it) belongs to this screen.
+ * Every open screen tells Nexternel it is here, so Nexternel knows when the playing screen closes.
  *
  * On the speaker screen the sound comes through Nexternel and goes through the equaliser, balance,
  * night mode, same-volume and volume before the speaker; the sound bars read it just before it.
@@ -20,19 +20,15 @@ export type { RadioSound };
 export type RadioView = {
   /** null until Nexternel answered. */
   radio: SharedRadio | null;
-  /** The open screens that can play, by name. */
+  /** The open screens. */
   screens: RadioScreen[];
   now: RadioNow;
-  /** This screen's id (to mark it in "Play on"). */
   me: string;
-  /** The speaker screen's name: "This screen" here, else Tablet, Phone or Computer ("" when none is open). */
-  speakerName: string;
-  /** This screen is the speaker. */
+  /** This screen makes the sound. */
   here: boolean;
 };
 
 const ID_KEY = "nx.radio.screen-id";
-const OUTPUT_KEY = "nx.radio.output";
 
 const newId = () =>
   typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
@@ -62,14 +58,13 @@ const me: string = (() => {
 
 // ---- The shared view ---------------------------------------------------------------------------
 
-let view: RadioView = { radio: null, screens: [], now: { title: "", recent: [] }, me, speakerName: "", here: false };
+let view: RadioView = { radio: null, screens: [], now: { title: "", recent: [] }, me, here: false };
 const listeners = new Set<() => void>();
 
 function publish(patch: Partial<RadioView>) {
   const next = { ...view, ...patch };
   const r = next.radio;
   next.here = Boolean(r && r.speaker === me);
-  next.speakerName = next.here ? "This screen" : ((r && next.screens.find((s) => s.id === r.speaker)?.name) ?? "");
   view = next;
   for (const l of listeners) l();
 }
@@ -203,10 +198,10 @@ export function retry(): void {
   void control({ action: "play", uuid: st.uuid, screen: me });
 }
 
-/** Where the sound comes out. */
-export function playOn(screenId: string): void {
-  if (screenId === me && view.radio?.station && view.radio.status !== "stopped") void startLocal(view.radio.station);
-  void control({ action: "speaker", screen: screenId });
+/** The sound comes out of this screen from now on (Play here). */
+export function playHere(): void {
+  if (view.radio?.station && view.radio.status !== "stopped") void startLocal(view.radio.station);
+  void control({ action: "speaker", screen: me });
 }
 
 let volumeTimer: number | null = null;
@@ -356,7 +351,6 @@ function soundPath(): Chain | null {
   chain = { ctx, source, eq, pan, night, level, volume, analyser };
   wire();
   applySound();
-  void applyOutput(stored(OUTPUT_KEY));
   return chain;
 }
 
@@ -504,53 +498,6 @@ function levelTick() {
   const current = chain.level.gain.value;
   const want = Math.max(0.3, Math.min(3, current * (0.12 / rms)));
   chain.level.gain.setTargetAtTime(want, chain.ctx.currentTime, 2.5);
-}
-
-// ---- This screen's own speaker (where the screen lets Nexternel choose) ---------------------------
-
-export type Speaker = { id: string; label: string };
-
-/** Can this screen choose its speaker? (Most phones and tablets choose by themselves.) */
-export function canChooseSpeaker(): boolean {
-  return typeof AudioContext !== "undefined" && "setSinkId" in AudioContext.prototype && Boolean(navigator.mediaDevices?.enumerateDevices);
-}
-
-/** The speakers this screen lets Nexternel see, with their names. */
-export async function speakers(): Promise<Speaker[]> {
-  if (!canChooseSpeaker()) return [];
-  try {
-    const list = await navigator.mediaDevices.enumerateDevices();
-    return list
-      .filter((d) => d.kind === "audiooutput" && d.deviceId && d.deviceId !== "default" && d.label)
-      .map((d) => ({ id: d.deviceId, label: d.label }));
-  } catch {
-    return [];
-  }
-}
-
-export function useOutput(): string {
-  return useSyncExternalStore(
-    (l) => {
-      listeners.add(l);
-      return () => listeners.delete(l);
-    },
-    () => stored(OUTPUT_KEY)
-  );
-}
-
-export function setOutput(id: string): void {
-  store(OUTPUT_KEY, id);
-  for (const l of listeners) l();
-  void applyOutput(id);
-}
-
-async function applyOutput(id: string) {
-  if (!chain || !canChooseSpeaker()) return;
-  try {
-    await (chain.ctx as AudioContext & { setSinkId(id: string): Promise<void> }).setSinkId(id);
-  } catch {
-    /* that speaker went away: the screen's own choice plays */
-  }
 }
 
 /** The sound bars: how loud each part of the sound is now (0–1), low notes first. Only the speaker screen hears it. */

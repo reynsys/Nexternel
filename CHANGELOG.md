@@ -2,6 +2,11 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.12.7 — 13/12/2026
+
+- **Radio:** press **Play here** on the screen that should play the radio; that screen shows **Playing here**. It plays through its own speaker, or a Bluetooth speaker paired in its own settings. The list of devices is gone.
+- The speaker choice in **Sound** is gone: the device picks its own speaker.
+
 ## V5.12.6 — 13/12/2026
 
 - **Radio:** the speaker button names the device the sound comes from: **This screen**, **Tablet**, **Phone** or **Computer** (numbered when there are several). Nothing to set up; the Area choice in Sound is gone.

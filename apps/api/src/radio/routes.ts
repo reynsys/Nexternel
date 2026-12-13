@@ -160,7 +160,7 @@ export const radioRoutes: FastifyPluginAsync = async (app) => {
       screenGone(screen);
       return { ok: true };
     }
-    await screenHere(screen, request.headers["user-agent"]);
+    await screenHere(screen);
     return { ok: true };
   });
 

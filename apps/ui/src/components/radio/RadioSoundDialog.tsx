@@ -1,6 +1,5 @@
 /**
- * The Sound window: which of this screen's speakers plays (where the screen allows choosing; this
- * belongs to this screen), then the home radio's equaliser (where the screen allows choosing), the equaliser with its
+ * The Sound window: the home radio's equaliser (where the screen allows choosing), the equaliser with its
  * ready settings and your own, balance, Night mode, Fade in and out, Same volume on every station.
  * The radio's sound settings are the same on every screen; so are your own equaliser settings.
  */
@@ -25,7 +24,7 @@ import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import { api, type RadioPreset } from "../../api";
 import { useLiveChanges } from "../../lib/live-changes";
 import { EQ_BANDS, EQ_LIMIT, EQ_PRESETS, sameGains } from "../../lib/radio/eq";
-import { canChooseSpeaker, setOutput, setSound, speakers, useOutput, useRadio, type Speaker } from "../../lib/radio/player";
+import { setSound, useRadio } from "../../lib/radio/player";
 
 const errorText = (err: unknown) => (err instanceof Error && err.message ? err.message : "Can’t reach Nexternel right now.");
 const db = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v)} dB`;
@@ -68,15 +67,10 @@ function Toggle({ label, checked, onChange }: { label: string; checked: boolean;
 export function RadioSoundDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { radio } = useRadio();
   const sound = radio?.sound ?? { preset: "Normal", gains: [0, 0, 0, 0, 0], balance: 0, night: false, fade: true, sameVolume: true };
-  const output = useOutput();
   const { presets, load } = useOwnPresets();
-  const [outputs, setOutputs] = useState<Speaker[]>([]);
   const [naming, setNaming] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (open) void speakers().then(setOutputs);
-  }, [open]);
 
   // The drop-down shows the chosen setting while its sliders are unchanged.
   const ready = EQ_PRESETS.find((p) => p.name === sound.preset && sameGains(p.gains, sound.gains));
@@ -124,8 +118,6 @@ export function RadioSoundDialog({ open, onClose }: { open: boolean; onClose: ()
     }
   }
 
-  const speakerChoice = canChooseSpeaker() && outputs.length > 1;
-
   return (
     <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth scroll="paper">
       <DialogTitle sx={{ display: "flex", alignItems: "center", gap: 1, pr: 1 }}>
@@ -135,17 +127,6 @@ export function RadioSoundDialog({ open, onClose }: { open: boolean; onClose: ()
         </IconButton>
       </DialogTitle>
       <DialogContent dividers sx={{ display: "flex", flexDirection: "column", gap: 1.5, "& > *": { flexShrink: 0 } }}>
-        {speakerChoice ? (
-          <TextField select size="small" label="This screen’s speaker" value={outputs.some((o) => o.id === output) ? output : ""} onChange={(e) => setOutput(e.target.value)}>
-            <MenuItem value="">The screen’s own choice</MenuItem>
-            {outputs.map((o) => (
-              <MenuItem key={o.id} value={o.id}>
-                {o.label}
-              </MenuItem>
-            ))}
-          </TextField>
-        ) : null}
-
         {naming === null ? (
           <Box sx={{ display: "flex", gap: 1, alignItems: "center" }}>
             <TextField

@@ -2,8 +2,8 @@
  * The Radio panel. Big: the station (logo, flag, country and place, language and kinds, sound
  * quality, how long it has played), the song now playing, sound bars, Previous / Play-Stop / Next,
  * volume, the Sound window, the sleep timer, Recent songs and My stations. Smaller panels keep the
- * station and the buttons. Every Radio panel on every screen shows the home's one radio; the
- * speaker button says (and chooses) where the sound comes out.
+ * station and the buttons. Every Radio panel on every screen shows the home's one radio; "Play here"
+ * makes the screen it is pressed on the one that makes the sound.
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Box, Button, IconButton, Menu, MenuItem, Slider, Typography } from "@mui/material";
@@ -21,7 +21,6 @@ import KeyboardArrowUpRoundedIcon from "@mui/icons-material/KeyboardArrowUpRound
 import KeyboardArrowDownRoundedIcon from "@mui/icons-material/KeyboardArrowDownRounded";
 import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import SpeakerRoundedIcon from "@mui/icons-material/SpeakerRounded";
-import CheckRoundedIcon from "@mui/icons-material/CheckRounded";
 import { api, type RadioStation, type WidgetInstance } from "../../api";
 import { panelContentRootSx, panelScrollSx } from "../../components/DashboardTileBody";
 import { PanelNotice } from "../../components/PanelNotice";
@@ -33,7 +32,7 @@ import { announceLocalChange, useLiveChanges } from "../../lib/live-changes";
 import { ITEM_NEEDS } from "../../lib/panel-item-grid";
 import { useReportPanelItems } from "../../lib/panel-items-context";
 import { insetSx } from "../../skins/surfaceStyles";
-import { play, playOn, retry, setSleep, setVolume, stop, useRadio } from "../../lib/radio/player";
+import { play, playHere, retry, setSleep, setVolume, stop, useRadio } from "../../lib/radio/player";
 import { useSkin } from "../../skins/SkinProvider";
 import { readRadioShow } from "./radio-config";
 import { ICON_SIZE } from "../../lib/appearance/type";
@@ -99,63 +98,32 @@ function Pill({ icon, label, onClick, active = false }: { icon: React.ReactNode;
   );
 }
 
-/** Where the sound comes out: the speaker screen's name; pressing it chooses another open screen. */
-function SpeakerButton({ iconOnly = false, grow = false }: { iconOnly?: boolean; grow?: boolean }) {
-  const { radio, screens, me, speakerName } = useRadio();
-  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
-  const label = speakerName || "Play on";
-  return (
-    <>
-      {iconOnly ? (
-        <IconButton aria-label={`Play on: ${label}`} onClick={(e) => setAnchor(e.currentTarget)} sx={{ color: "primary.main" }}>
-          <SpeakerRoundedIcon />
-        </IconButton>
-      ) : (
-        <Button
-          size="small"
-          variant="outlined"
-          startIcon={<SpeakerRoundedIcon />}
-          onClick={(e) => setAnchor(e.currentTarget)}
-          aria-label={`Play on: ${label}`}
-          sx={{ flex: grow ? 1 : "0 1 auto", minWidth: 0, maxWidth: grow ? "none" : 200, justifyContent: grow ? "flex-start" : "center", "& .MuiButton-startIcon": { flexShrink: 0 } }}
-        >
-          <Box component="span" sx={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-            {label}
-          </Box>
-        </Button>
-      )}
-      <Menu anchorEl={anchor} open={Boolean(anchor)} onClose={() => setAnchor(null)}>
-        <ListHeadingMenu />
-        {screens.map((sc) => (
-          <MenuItem
-            key={sc.id}
-            selected={radio?.speaker === sc.id}
-            onClick={() => {
-              playOn(sc.id);
-              setAnchor(null);
-            }}
-            sx={{ gap: 1.5 }}
-          >
-            <Box sx={{ width: 20, display: "flex", color: "primary.main" }}>{radio?.speaker === sc.id ? <CheckRoundedIcon fontSize="small" /> : null}</Box>
-            <Box sx={{ flex: 1 }}>{sc.name}</Box>
-            {sc.id === me ? (
-              <Typography variant="caption" color="text.secondary">
-                This screen
-              </Typography>
-            ) : null}
-          </MenuItem>
-        ))}
-      </Menu>
-    </>
-  );
-}
-
-function ListHeadingMenu() {
-  return (
-    <Typography variant="overline" color="text.secondary" sx={{ display: "block", px: 2, pt: 0.5 }}>
-      Play on
-    </Typography>
-  );
+/**
+ * Which screen makes the sound: "Playing here" on that screen while it plays; elsewhere (or before
+ * it plays) "Play here", which makes this screen the one. The device itself picks its speaker.
+ */
+function PlayHereButton({ iconOnly = false }: { iconOnly?: boolean }) {
+  const { radio, here } = useRadio();
+  const playingHere = here && (radio?.status === "playing" || radio?.status === "starting");
+  if (iconOnly) {
+    return (
+      <IconButton
+        aria-label={playingHere ? "Playing here" : "Play here"}
+        onClick={playingHere ? undefined : () => playHere()}
+        sx={playingHere ? { bgcolor: "primary.main", color: "primary.contrastText", "&:hover": { bgcolor: "primary.dark" }, flexShrink: 0 } : { color: "primary.main", flexShrink: 0 }}
+      >
+        <SpeakerRoundedIcon />
+      </IconButton>
+    );
+  }
+  if (playingHere) {
+    return (
+      <Typography variant="body2" color="primary" sx={{ display: "inline-flex", alignItems: "center", gap: 0.75, flexShrink: 0, px: 0.5, whiteSpace: "nowrap" }}>
+        <SpeakerRoundedIcon fontSize="small" /> Playing here
+      </Typography>
+    );
+  }
+  return <Pill icon={<SpeakerRoundedIcon />} label="Play here" onClick={() => playHere()} />;
 }
 
 /** Lowest room My stations keeps below the player: a heading and three stations. */
@@ -163,7 +131,7 @@ const LIST_MIN_PX = 40 + 3 * 52 + 12;
 
 export function RadioWidget({ widget }: { widget: WidgetInstance }) {
   const show = readRadioShow(widget.config);
-  const { radio, now: nowPlaying, me, here, speakerName } = useRadio();
+  const { radio, now: nowPlaying, here } = useRadio();
   const { textScale } = useSkin();
   const { stations, setStations, error, setError } = useMyStations();
   const box = useSize<HTMLDivElement>();
@@ -258,9 +226,9 @@ export function RadioWidget({ widget }: { widget: WidgetInstance }) {
     if (!smaller && top.h > 0 && (!full || Math.abs(full.h - top.h) >= 1 || Math.abs(full.w - box.w) >= 40)) setFull({ h: top.h, w: box.w });
   }, [smaller, top.h, box.w, full]);
   const small = lean || smaller;
-  /** Sound and Sleep timer as words beside the speaker button: only with room for all three. */
+  /** Sound and Sleep timer as words beside Play here: only with room for all three. */
   const rowPx = (wide ? Math.min(420, Math.round(box.w * 0.5)) : box.w) - 24;
-  const words = !smaller && rowPx >= 440;
+  const words = !smaller && rowPx >= 400;
 
   // On a phone or upright tablet the panel grows to fit: the player's measured height plus the lists.
   const playerPx = Math.ceil((fullKnown ?? top.h ?? 330) / Math.max(1, textScale));
@@ -316,16 +284,16 @@ export function RadioWidget({ widget }: { widget: WidgetInstance }) {
   );
   const touchNote = (
     <Typography variant="body2" color="text.secondary" role="status" noWrap>
-      {here || !speakerName ? "Press to play" : `Waiting for a touch: ${speakerName}`}
+      {here ? "Press to play" : "Waiting for a touch on the playing screen"}
     </Typography>
   );
   const goneNote = (
     <Box sx={{ display: "flex", alignItems: "center", gap: 1, minWidth: 0, flex: 1 }}>
       <Typography variant="body2" color="error" sx={{ display: "flex", alignItems: "center", gap: 0.75, minWidth: 0, flex: 1 }} role="status" noWrap>
         <WarningAmberRoundedIcon fontSize="small" />
-        Speaker screen not open
+        Playing screen not open
       </Typography>
-      <Button size="small" variant="outlined" onClick={() => playOn(me)} sx={{ flexShrink: 0, minHeight: 0, height: 28, py: 0 }}>
+      <Button size="small" variant="outlined" onClick={() => playHere()} sx={{ flexShrink: 0, minHeight: 0, height: 28, py: 0 }}>
         Play here
       </Button>
     </Box>
@@ -542,7 +510,7 @@ export function RadioWidget({ widget }: { widget: WidgetInstance }) {
         {tight ? (
           // Not much height: speaker, Sound and Sleep timer as icons at the end of the volume line.
           <>
-            <SpeakerButton iconOnly />
+            <PlayHereButton iconOnly />
             <IconButton aria-label="Sound" onClick={() => setSounding(true)} sx={{ color: "primary.main" }}>
               <TuneRoundedIcon />
             </IconButton>
@@ -557,9 +525,9 @@ export function RadioWidget({ widget }: { widget: WidgetInstance }) {
         ) : null}
       </Box>
 
-      {/* One row: where the sound comes out, Sound and Sleep timer (as icons when the row is short of room). */}
+      {/* One row: Play here, Sound and Sleep timer (as icons when the row is short of room). */}
       <Box sx={{ display: tight ? "none" : "flex", alignItems: "center", gap: 1, flexShrink: 0, minWidth: 0 }}>
-        <SpeakerButton grow={!words} />
+        <PlayHereButton />
         {words ? (
           <>
             <Pill icon={<TuneRoundedIcon />} label="Sound" onClick={() => setSounding(true)} />

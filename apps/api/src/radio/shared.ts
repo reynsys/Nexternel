@@ -1,11 +1,10 @@
 /**
  * The home's radio: one radio, shown the same on every screen. Nexternel keeps what it plays, where
- * the sound comes out (the speaker: one open screen: Tablet, Phone or Computer), the volume, the sound
+ * the sound comes out (the speaker: the open screen where "Play here" was last pressed), the volume, the sound
  * settings and the sleep timer. Any screen controls it; the speaker screen plays the sound and says
  * how it goes (playing, station not answering, waiting for a touch).
  *
- * Screens say every few seconds that they are open, so the "Play on" list shows
- * only screens that can play now.
+ * Screens say every few seconds that they are open, so Nexternel knows when the playing screen closed.
  *
  * Station, volume, sound settings and the chosen speaker are kept in the database, so the radio
  * looks the same after Nexternel restarts (it is stopped then: the sound stopped with it).
@@ -42,11 +41,7 @@ export type SharedRadio = {
   sleepAt: string | null;
 };
 
-export type RadioScreen = {
-  id: string;
-  /** Tablet, Phone or Computer; numbered when there are several of a kind (Tablet 1, Tablet 2). */
-  name: string;
-};
+export type RadioScreen = { id: string };
 
 export const SCREEN_ID = /^[A-Za-z0-9-]{8,64}$/;
 /** Background tabs may call only once a minute: a screen counts as open for 90 s after it last said so. */
@@ -58,17 +53,7 @@ let radio: SharedRadio = { station: null, status: "stopped", speaker: null, sinc
 let loaded = false;
 let sleepTimer: ReturnType<typeof setTimeout> | null = null;
 
-export type ScreenKind = "Tablet" | "Phone" | "Computer";
-type Seen = { id: string; kind: ScreenKind; firstSeen: number; at: number };
-
-/** The kind of device a browser says it runs on (Android tablets leave out "Mobile"). */
-export function screenKind(userAgent: string | undefined): ScreenKind {
-  const ua = userAgent ?? "";
-  if (/iPad|Tablet/i.test(ua)) return "Tablet";
-  if (/Android/i.test(ua)) return /Mobile/i.test(ua) ? "Phone" : "Tablet";
-  if (/iPhone|iPod|Mobile/i.test(ua)) return "Phone";
-  return "Computer";
-}
+type Seen = { id: string; at: number };
 const screens = new Map<string, Seen>();
 /** When the speaker was last asked to start: no answer within 20 s is said on every screen. */
 let askedAt = 0;
@@ -172,25 +157,16 @@ function forgetGone(now = Date.now()): boolean {
   return changed;
 }
 
-/** Every open screen, named by its kind; several of a kind are numbered in the order they opened. */
+/** Every open screen. */
 export function openScreens(): RadioScreen[] {
-  const list = [...screens.values()].sort((a, b) => a.firstSeen - b.firstSeen || a.id.localeCompare(b.id));
-  const count = new Map<ScreenKind, number>();
-  for (const s of list) count.set(s.kind, (count.get(s.kind) ?? 0) + 1);
-  const seq = new Map<ScreenKind, number>();
-  return list.map((s) => {
-    const n = (seq.get(s.kind) ?? 0) + 1;
-    seq.set(s.kind, n);
-    return { id: s.id, name: (count.get(s.kind) ?? 0) > 1 ? `${s.kind} ${n}` : s.kind };
-  });
+  return [...screens.keys()].map((id) => ({ id }));
 }
 
 /** A screen says it is open. */
-export async function screenHere(id: string, userAgent: string | undefined): Promise<void> {
+export async function screenHere(id: string): Promise<void> {
   await load();
   const before = screens.get(id);
-  const now = Date.now();
-  screens.set(id, { id, kind: screenKind(userAgent), firstSeen: before?.firstSeen ?? now, at: now });
+  screens.set(id, { id, at: Date.now() });
   let changed = !before;
   if (radio.status === "speakerGone" && radio.speaker === id) {
     askedAt = Date.now();
