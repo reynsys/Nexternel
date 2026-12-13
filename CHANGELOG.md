@@ -2,6 +2,14 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.12.8 — 13/12/2026
+
+- **Settings → System redesigned.** **Health** shows a light for each part: Nexternel, the computer, the database, device messages and Nexternel Anywhere.
+- **Readings of the last 24 hours:** processor, temperature, memory and storage (new), each with the highest of the day and a line.
+- **Updates** stays in one place: **Check for updates** and **Install update** never move, and the progress shows in **Status**.
+- **Addresses** shows the address from anywhere when Nexternel Anywhere is connected.
+- **Help & troubleshooting:** every tool says what it does and what it acts on. **Restart Nexternel** restarts Nexternel's programs; the computer stays on.
+
 ## V5.12.7 — 13/12/2026
 
 - **Radio:** press **Play here** on the screen that should play the radio; that screen shows **Playing here**. It plays through its own speaker, or a Bluetooth speaker paired in its own settings. The list of devices is gone.

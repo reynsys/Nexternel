@@ -1,11 +1,16 @@
 import { CODE_TEXT } from "../../../lib/appearance/type";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Alert,
   Box,
   Button,
   CircularProgress,
-  Collapse,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  LinearProgress,
+  Link,
   Stack,
   Typography,
 } from "@mui/material";
@@ -14,11 +19,11 @@ import { useConfirm } from "../../../components/confirm";
 import { useShellAuth } from "../../../skins/useShellAuth";
 import { hasPermission } from "../../../lib/permissions";
 import { ButtonRow } from "../../../components/ButtonRow";
-import { FactGrid, type FactItem } from "../../../components/FactGrid";
-import CheckRoundedIcon from "@mui/icons-material/CheckRounded";
+import { Tile, when, type Tone } from "./system-parts";
 
-const when = (iso: string) =>
-  new Date(iso).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+/** While nothing is happening the page asks now and then, so an update started on another screen shows here too. */
+const QUIET_MS = 15_000;
+const BUSY_MS = 5_000;
 
 /** Release notes: "- " lines become bullets; "**text**" is shown bold. */
 function Notes({ text }: { text: string }) {
@@ -31,7 +36,7 @@ function Notes({ text }: { text: string }) {
         const parts = clean.split(/\*\*(.+?)\*\*/g);
         return (
           <Typography key={i} variant="body2" sx={{ pl: indent, textIndent: indent ? "-0.9em" : 0 }}>
-            {indent ? "• " : ""}
+            {indent ? "• " : ""}
             {parts.map((p, j) => (j % 2 ? <strong key={j}>{p}</strong> : p))}
           </Typography>
         );
@@ -40,17 +45,28 @@ function Notes({ text }: { text: string }) {
   );
 }
 
-/** Settings → System: see whether a newer Nexternel exists, download it and install it. */
-/** Settings → System → Overview: the Updates part (a section of the System card). */
+/** A link inside a tile that opens a window. */
+function OpenLink({ onClick, children }: { onClick: () => void; children: string }) {
+  return (
+    <Link component="button" type="button" variant="body2" onClick={onClick} sx={{ mr: 1.5, verticalAlign: "baseline" }}>
+      {children}
+    </Link>
+  );
+}
+
+/**
+ * Settings → System → Overview: Updates. One steady row: Installed, Newest, Last checked, Status, and the two
+ * buttons always in the same place. Everything that happens (checking, ready, updating, did not finish) shows
+ * in the Status tile; notes and details open in a window, so nothing on the page moves.
+ */
 export function UpdatesSection() {
   const { confirm } = useConfirm();
   const { isAdmin, permissions } = useShellAuth();
   const canManage = hasPermission(permissions, "manageUsers", Boolean(isAdmin));
   const [status, setStatus] = useState<UpdateStatus | null>(null);
-  const [busy, setBusy] = useState<"check" | "download" | "start" | null>(null);
+  const [busy, setBusy] = useState<"check" | "start" | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [showNotes, setShowNotes] = useState(false);
-  const [showLog, setShowLog] = useState(false);
+  const [window_, setWindow] = useState<"notes" | "log" | null>(null);
   const [restarting, setRestarting] = useState(false);
   const target = useRef<string | null>(null);
 
@@ -67,24 +83,26 @@ export function UpdatesSection() {
   // While updating, Nexternel restarts: keep asking until the new version answers, then reload.
   const updating = status?.run.state === "updating" || restarting;
   useEffect(() => {
-    if (!updating) return;
     const timer = setInterval(async () => {
+      if (!updating && document.visibilityState !== "visible") return;
       try {
-        const health = await api.health();
-        if (target.current && health.version === target.current) {
-          window.location.reload();
-          return;
+        if (updating) {
+          const health = await api.health();
+          if (target.current && health.version === target.current) {
+            window.location.reload();
+            return;
+          }
         }
         const s = await load();
         if (s.run.state !== "updating") setRestarting(false);
       } catch {
-        setRestarting(true); // Nexternel is restarting; keep waiting
+        if (updating) setRestarting(true); // Nexternel is restarting; keep waiting
       }
-    }, 5000);
+    }, updating ? BUSY_MS : QUIET_MS);
     return () => clearInterval(timer);
   }, [updating, load]);
 
-  async function run(kind: "check" | "download" | "start", action: () => Promise<UpdateStatus>) {
+  async function run(kind: "check" | "start", action: () => Promise<UpdateStatus>) {
     setBusy(kind);
     setError(null);
     try {
@@ -96,14 +114,14 @@ export function UpdatesSection() {
     }
   }
 
-  async function update() {
+  async function install() {
     const version = status?.latest?.version;
     if (!version) return;
     const ok = await confirm({
       title: `Update to ${version}?`,
       message:
         "Nexternel is unavailable for a few minutes. Settings, devices and dashboards are kept; if anything goes wrong, " +
-        "the current version comes back by itself.",
+        "the previous version comes back by itself.",
       confirmLabel: "Update now",
       destructive: false,
     });
@@ -111,115 +129,129 @@ export function UpdatesSection() {
     target.current = version;
     // One press: the server downloads the new version first when needed, then installs it.
     await run("start", api.startUpdate);
-    // Show the maintenance banner straight away.
+    // Screens elsewhere show the maintenance message straight away.
     window.dispatchEvent(new Event("nexternel:maintenance"));
   }
 
-  const latest = status?.latest;
-  const run_ = status?.run;
-  if (run_?.target) target.current = run_.target;
+  if (!status) {
+    return (
+      <Box>
+        <Typography variant="h6" gutterBottom>
+          Updates
+        </Typography>
+        {error ? <Alert severity="error">{error}</Alert> : <CircularProgress size={24} />}
+      </Box>
+    );
+  }
 
-  /** The Status row: one short value, coloured by what it means. */
-  const statusFact = (s: UpdateStatus): FactItem => {
-    if (updating) {
-      return {
-        label: "Status",
-        value: (
-          <Stack direction="row" spacing={1} alignItems="center" component="span">
-            <CircularProgress size={14} color="inherit" />
-            <span>
-              Updating to {target.current ?? "the new version"}
-              {run_?.step ? `: ${run_.step}` : ""}
-            </span>
-          </Stack>
-        ),
-        tone: "warn",
-      };
-    }
-    if (s.lastCheckError) return { label: "Status", value: `Could not check: ${s.lastCheckError}`, tone: "warn" };
-    if (s.updateAvailable && latest) return { label: "Status", value: `${latest.version} available`, tone: "warn" };
-    if (s.lastCheckedAt) {
-      return {
-        label: "Status",
-        value: (
-          <Stack direction="row" spacing={0.5} alignItems="center" component="span">
-            <span>Up to date</span>
-            <CheckRoundedIcon fontSize="inherit" />
-          </Stack>
-        ),
-        tone: "good",
-      };
-    }
-    return { label: "Status", value: "Not checked yet" };
-  };
+  const latest = status.latest;
+  const r = status.run;
+  if (r.target) target.current = r.target;
+  const hasLog = Boolean(r.log) && (updating || r.state === "failed" || r.state === "succeeded");
+  const notesLink = status.updateAvailable && latest?.notes ? <OpenLink onClick={() => setWindow("notes")}>What is new</OpenLink> : null;
+  const logLink = hasLog ? <OpenLink onClick={() => setWindow("log")}>Details</OpenLink> : null;
+
+  /** The Status tile: one short value with a light, and a line under it. */
+  let tone: Tone = "off";
+  let value: string;
+  let sub: ReactNode = null;
+  let bar = false;
+  if (updating) {
+    tone = "warn";
+    value = `Updating to ${target.current ?? "the new version"}`;
+    sub = restarting ? "Nexternel is restarting" : r.step ?? "Starting";
+    bar = true;
+  } else if (busy === "check") {
+    value = "Checking…";
+  } else if (error) {
+    tone = "bad";
+    value = "Did not work";
+    sub = error;
+  } else if (status.lastCheckError) {
+    tone = "warn";
+    value = "Could not check";
+    sub = status.lastCheckError;
+  } else if (r.state === "failed") {
+    tone = "bad";
+    value = "Update did not finish";
+    sub = <>{r.target ? `${r.target}: ` : ""}previous version is back. {logLink}</>;
+  } else if (status.updateAvailable && latest) {
+    tone = "warn";
+    value = `${latest.version} ready to install`;
+    sub = status.canUpdate ? notesLink : <>Updating from here is switched off on this server. {notesLink}</>;
+  } else if (status.lastCheckedAt) {
+    tone = "good";
+    value = "Up to date";
+    sub = logLink;
+  } else {
+    value = "Not checked yet";
+  }
+
+  const installedSub = r.state === "succeeded" && r.startedAt && r.target === status.current ? `Installed ${when(r.startedAt)}` : undefined;
+  const canInstall = status.updateAvailable && Boolean(latest) && status.canUpdate && !updating && busy === null;
 
   return (
-        <Stack spacing={2}>
-          <Typography variant="h6">Updates</Typography>
-          {!status ? (
-            error ? <Alert severity="error">{error}</Alert> : <CircularProgress size={24} />
-          ) : (
-            <>
-              <FactGrid
-                items={[
-                  { label: "Installed", value: `Nexternel ${status.current}` },
-                  statusFact(status),
-                  ...(status.lastCheckedAt ? [{ label: "Last checked", value: when(status.lastCheckedAt) }] : []),
-                  ...(run_?.state === "succeeded" && run_.startedAt ? [{ label: "Last update", value: when(run_.startedAt) }] : []),
-                ]}
-              />
-              {run_?.state === "failed" && !updating ? (
-                <Alert severity="error">The update to {run_.target} did not finish; the previous version is back.</Alert>
-              ) : null}
-              {error ? <Alert severity="error">{error}</Alert> : null}
+    <Box>
+      <Typography variant="h6" gutterBottom>
+        Updates
+      </Typography>
+      <Box
+        sx={{
+          display: "grid",
+          gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr", lg: canManage ? "1fr 1fr 1fr 1.4fr auto" : "1fr 1fr 1fr 1.4fr" },
+          gap: 1.5,
+          alignItems: "stretch",
+        }}
+      >
+        <Tile label="Installed" value={`Nexternel ${status.current}`} sub={installedSub} />
+        <Tile label="Newest" value={status.updateAvailable && latest ? latest.version : status.lastCheckedAt ? status.current : "Not checked yet"} />
+        <Tile label="Last checked" value={status.lastCheckedAt ? when(status.lastCheckedAt) : "Not yet"} sub={`Every night at ${status.nightlyCheck}`} />
+        <Tile
+          label="Status"
+          tone={tone}
+          value={value}
+          sub={
+            sub ? (
+              // One line, so the row never grows; the whole text shows on pointing at it.
+              <Box component="span" title={typeof sub === "string" ? sub : undefined} sx={{ display: "block", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                {sub}
+              </Box>
+            ) : undefined
+          }
+        >
+          {/* The bar's place is kept in every state, so the row keeps its height when an update starts. */}
+          <LinearProgress sx={{ mt: 0.75, visibility: bar ? "visible" : "hidden" }} />
+        </Tile>
+        {canManage ? (
+          <ButtonRow direction="column" alignItems="stretch" justifyContent="center" flexWrap="nowrap" sx={{ minWidth: 190 }}>
+            <Button variant="outlined" fullWidth disabled={busy !== null || updating} onClick={() => void run("check", api.checkForUpdate)}>
+              Check for updates
+            </Button>
+            <Button variant="contained" fullWidth disabled={!canInstall} onClick={() => void install()}>
+              Install update
+            </Button>
+          </ButtonRow>
+        ) : null}
+      </Box>
 
-              {canManage ? (
-                <ButtonRow direction={{ xs: "column", sm: "row" }}>
-                  {status.updateAvailable && latest && status.canUpdate ? (
-                    <Button variant="contained" disabled={busy !== null || updating} onClick={() => void update()}>
-                      {busy === "start" ? "Starting…" : `Update to ${latest.version}`}
-                    </Button>
-                  ) : null}
-                  <Button variant="outlined" disabled={busy !== null || updating} onClick={() => void run("check", api.checkForUpdate)}>
-                    {busy === "check" ? "Checking…" : "Check for update"}
-                  </Button>
-                </ButtonRow>
-              ) : null}
-              {status.updateAvailable && !status.canUpdate ? (
-                <Typography variant="body2" color="text.secondary">
-                  Updating from here is switched off on this server.
-                </Typography>
-              ) : null}
-              {status.updateAvailable && latest?.notes ? (
-                <Box>
-                  <Button size="small" onClick={() => setShowNotes((v) => !v)}>
-                    What is new in {latest.version}
-                  </Button>
-                  <Collapse in={showNotes}>
-                    <Box sx={{ pt: 1 }}>
-                      <Notes text={latest.notes} />
-                    </Box>
-                  </Collapse>
-                </Box>
-              ) : null}
-
-              {run_?.log && (updating || run_.state === "failed" || run_.state === "succeeded") ? (
-                <Box>
-                  <Button size="small" onClick={() => setShowLog((v) => !v)}>
-                    {showLog ? "Hide" : "Show"} details
-                  </Button>
-                  <Collapse in={showLog}>
-                    <Box
-                      component="pre"
-                      sx={{ m: 0, mt: 1, p: 1.5, maxHeight: 260, overflow: "auto", borderRadius: 1, bgcolor: "action.hover", ...CODE_TEXT, whiteSpace: "pre-wrap" }}
-                    >
-                      {run_.log}
-                    </Box>
-                  </Collapse>
-                </Box>
-              ) : null}
-            </>
-          )}
-        </Stack>
+      <Dialog open={window_ === "notes"} onClose={() => setWindow(null)} maxWidth="sm" fullWidth>
+        <DialogTitle>What is new in {latest?.version}</DialogTitle>
+        <DialogContent>{latest?.notes ? <Notes text={latest.notes} /> : null}</DialogContent>
+        <DialogActions>
+          <Button onClick={() => setWindow(null)}>Close</Button>
+        </DialogActions>
+      </Dialog>
+      <Dialog open={window_ === "log"} onClose={() => setWindow(null)} maxWidth="md" fullWidth>
+        <DialogTitle>Update to {r.target ?? status.current}: details</DialogTitle>
+        <DialogContent>
+          <Box component="pre" sx={{ m: 0, p: 1.5, borderRadius: 1, bgcolor: "action.hover", ...CODE_TEXT, whiteSpace: "pre-wrap" }}>
+            {r.log}
+          </Box>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setWindow(null)}>Close</Button>
+        </DialogActions>
+      </Dialog>
+    </Box>
   );
 }

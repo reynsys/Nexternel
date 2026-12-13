@@ -275,6 +275,7 @@ apps/api/src/system/log-redact.test.ts
 apps/api/src/system/log-redact.ts
 apps/api/src/system/maintenance.test.ts
 apps/api/src/system/maintenance.ts
+apps/api/src/system/readings.ts
 apps/api/src/system/repair-live-data.test.ts
 apps/api/src/system/repair-mqtt.ts
 apps/api/src/system/self-check.test.ts
@@ -637,8 +638,8 @@ apps/ui/src/pages/admin/settings/AddressesSection.tsx
 apps/ui/src/pages/admin/settings/AnywhereCard.tsx
 apps/ui/src/pages/admin/settings/AppearanceSettingsPage.tsx
 apps/ui/src/pages/admin/settings/BackupSettingsPage.tsx
-apps/ui/src/pages/admin/settings/DiagnosticReportCard.tsx
 apps/ui/src/pages/admin/settings/ExtensionsSettingsPage.tsx
+apps/ui/src/pages/admin/settings/HelpSection.tsx
 apps/ui/src/pages/admin/settings/NotificationsSettingsPage.tsx
 apps/ui/src/pages/admin/settings/plugins/PluginActivityView.tsx
 apps/ui/src/pages/admin/settings/plugins/PluginPermissionsForm.tsx
@@ -648,6 +649,8 @@ apps/ui/src/pages/admin/settings/SettingsIndexRedirect.tsx
 apps/ui/src/pages/admin/settings/SettingsLayout.tsx
 apps/ui/src/pages/admin/settings/settings-nav.ts
 apps/ui/src/pages/admin/settings/SystemDiagnosticsSection.tsx
+apps/ui/src/pages/admin/settings/SystemOverview.tsx
+apps/ui/src/pages/admin/settings/system-parts.tsx
 apps/ui/src/pages/admin/settings/SystemStatusPage.tsx
 apps/ui/src/pages/admin/settings/UpdatesSection.tsx
 apps/ui/src/pages/admin/UsersPage.tsx

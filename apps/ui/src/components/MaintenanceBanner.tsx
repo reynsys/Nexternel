@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { Alert, Button, CircularProgress } from "@mui/material";
 import { api, type Maintenance } from "../api";
 import { APP_VERSION } from "../version";
@@ -15,6 +16,9 @@ export function MaintenanceBanner() {
   const [unreachable, setUnreachable] = useState(false);
   const [newVersion, setNewVersion] = useState<string | null>(null);
   const wasActive = useRef(false);
+  const location = useLocation();
+  /** Settings → System → Overview shows an update in its own Updates row, so the message here would only push the page down. */
+  const onUpdatesPage = /\/settings\/system\/?$/.test(location.pathname) && !new URLSearchParams(location.search).get("tab");
 
   const load = useCallback(async () => {
     try {
@@ -48,6 +52,7 @@ export function MaintenanceBanner() {
     return () => clearInterval(timer);
   }, [load, active]);
 
+  if (onUpdatesPage && state?.reason !== "restore") return null;
   if (newVersion) {
     return (
       <Alert severity="success">

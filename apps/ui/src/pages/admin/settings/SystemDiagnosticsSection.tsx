@@ -1,8 +1,6 @@
 import { useState } from "react";
 import {
-  Alert,
   Box,
-  Button,
   Chip,
   Collapse,
   Stack,
@@ -14,13 +12,11 @@ import {
   Typography,
 } from "@mui/material";
 import {
-  api,
   type DevicePipelineDiagnostic,
   type LivePipelineDiagnostics,
   type PipelineStageStatus,
 } from "../../../api";
 import { connectivityChipColor, connectivityLabel, deviceConnectivityState } from "../../../lib/device-utils";
-import { ButtonRow } from "../../../components/ButtonRow";
 
 function stageColor(status: PipelineStageStatus): "success" | "error" | "warning" | "default" {
   if (status === "pass") return "success";
@@ -85,73 +81,18 @@ function DeviceRow({ device }: { device: DevicePipelineDiagnostic }) {
   );
 }
 
-export function SystemDiagnosticsSection() {
-  const [report, setReport] = useState<LivePipelineDiagnostics | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [sniffMsg, setSniffMsg] = useState<string | null>(null);
-
-  async function loadPipeline() {
-    setBusy(true);
-    setError(null);
-    try {
-      const data = await api.diagnosticsPipeline();
-      setReport(data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not run the check.");
-      setReport(null);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function startSniff() {
-    setSniffMsg(null);
-    setError(null);
-    try {
-      const result = await api.diagnosticsMqttSniff(30_000);
-      setSniffMsg(result.message);
-      window.setTimeout(() => {
-        void loadPipeline();
-      }, 31_000);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not watch the messages.");
-    }
-  }
-
+/** Settings → System → Help: what "Check devices" found (pressed in HelpSection). */
+export function DeviceCheckResult({ report }: { report: LivePipelineDiagnostics }) {
   return (
-    <Box>
-        <Typography variant="subtitle1" gutterBottom>
-          Check device messages
-        </Typography>
-        <ButtonRow direction="row" flexWrap="wrap" useFlexGap sx={{ mb: 2 }}>
-          <Button variant="contained" disabled={busy} onClick={() => void loadPipeline()}>
-            {busy ? "Checking…" : "Check"}
-          </Button>
-          <Button variant="outlined" disabled={busy} onClick={() => void startSniff()}>
-            Watch all messages for 30 s
-          </Button>
-        </ButtonRow>
-        {sniffMsg && (
-          <Alert severity="info" sx={{ mb: 1 }}>
-            {sniffMsg}
-          </Alert>
-        )}
-        {error && (
-          <Alert severity="error" sx={{ mb: 1 }}>
-            {error}
-          </Alert>
-        )}
-        {report && (
           <Stack spacing={2}>
             <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-              <Chip label={`MQTT ${String(report.mqtt.status)}`} />
+              <Chip label={`Device messages: ${report.mqtt.status === "connected" ? "connected" : String(report.mqtt.status)}`} />
               <Chip label={`${report.summary.devicesWithTraffic} of ${report.summary.devicesTotal} sending`} />
               <Chip
                 label={`${report.summary.devicesWithoutTraffic} silent`}
                 color={report.summary.devicesWithoutTraffic > 0 ? "warning" : "default"}
               />
-              <Chip label={`${report.summary.unmatchedMessageCount} unknown messages`} />
+              <Chip label={`${report.summary.unmatchedMessageCount} messages from unknown devices`} />
             </Stack>
             <Typography variant="subtitle2">By kind</Typography>
             <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
@@ -165,7 +106,7 @@ export function SystemDiagnosticsSection() {
             </Stack>
             {report.recentUnmatchedTopics.length > 0 && (
               <>
-                <Typography variant="subtitle2">Recent unknown messages</Typography>
+                <Typography variant="subtitle2">Latest messages from unknown devices</Typography>
                 {report.recentUnmatchedTopics.slice(0, 10).map((m) => (
                   <Typography key={`${m.topic}-${m.at}`} variant="caption" display="block">
                     {m.at} — {m.topic}
@@ -173,6 +114,7 @@ export function SystemDiagnosticsSection() {
                 ))}
               </>
             )}
+            {report.devices.length > 0 ? (
             <Table size="small">
               <TableHead>
                 <TableRow>
@@ -190,8 +132,7 @@ export function SystemDiagnosticsSection() {
                 ))}
               </TableBody>
             </Table>
+            ) : null}
           </Stack>
-        )}
-    </Box>
   );
 }

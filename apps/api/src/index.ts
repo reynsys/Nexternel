@@ -87,6 +87,7 @@ import { ensureListSchema } from "./lists/store.js";
 import { radioRoutes } from "./radio/routes.js";
 import { ensureRadioSchema } from "./radio/store.js";
 import { ensureRadioStateSchema } from "./radio/shared.js";
+import { ensureSystemReadingsSchema, startSystemReadings } from "./system/readings.js";
 import { automations } from "./automations/service.js";
 import { ensureActivitySchema, logActivity } from "./activity/activity.js";
 import { ensureBoardHealthSchema } from "./devices/board-health-history.js";
@@ -255,6 +256,7 @@ try {
   await ensureCameraSchema();
   await ensureOctopusSchema();
   await ensureBackupScheduleSchema();
+  await ensureSystemReadingsSchema();
   const { refreshHostIpAtStartup, keepHostIpCurrent } = await import("./system/host-ip.js");
   const hostIp = await refreshHostIpAtStartup();
   keepHostIpCurrent();
@@ -434,6 +436,7 @@ try {
   startBackupScheduler(app.log);
   startSharedSettingsWatch();
   startSelfCheck(app.log);
+  startSystemReadings(app.log);
   app.log.info("octopus poller started");
 
   await app.listen({ port: config.port, host: config.host });

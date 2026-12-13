@@ -9,6 +9,8 @@ import { readServerTemperatureC } from "../lib/server-temperature.js";
 import { readMemoryStats, readHostUptimeSeconds, sampleCpuLoadPercent } from "../lib/host-metrics.js";
 import { restartNexternelServices, type RestartableService } from "../backup/post-restore.js";
 import { repairMqttConnection } from "../system/repair-mqtt.js";
+import { listSystemReadings, readStorageStats } from "../system/readings.js";
+import { listDevicesDetailed } from "../devices/service.js";
 
 function lanIp(): string | null {
   const fromEnv = config.serverIp()?.trim();
@@ -34,12 +36,15 @@ export const systemRoutes: FastifyPluginAsync = async (app) => {
     const cpuCount = cpus.length || 1;
     const loadPercent = sampleCpuLoadPercent();
 
-    const [database, temperatureC, memory, hostUptimeSeconds] = await Promise.all([
+    const [database, temperatureC, memory, hostUptimeSeconds, storage, devices] = await Promise.all([
       checkDatabase(),
       readServerTemperatureC(),
       readMemoryStats(),
       readHostUptimeSeconds(),
+      readStorageStats(),
+      listDevicesDetailed().catch(() => null),
     ]);
+    const enabled = devices?.filter((d) => d.isEnabled) ?? null;
     const mqtt = getMqttStatus();
     const lan = lanIp();
 
@@ -56,13 +61,23 @@ export const systemRoutes: FastifyPluginAsync = async (app) => {
         loadPercent,
       },
       memory,
+      /** The disk Nexternel's files are on (system/readings.ts). */
+      storage,
       temperatureC,
+      /** Switched-on devices, and how many of them are sending (null when the list could not be read). */
+      devices: enabled ? { total: enabled.length, online: enabled.filter((d) => d.connectivityState === "online").length } : null,
       lanIp: lan,
       database,
       mqtt: mqtt.status,
       mqttError: mqtt.lastError ?? null,
       measuredAt: new Date().toISOString(),
     };
+  });
+
+  /** The server computer's readings of the last 24 hours, one a minute (system/readings.ts). */
+  app.get("/api/v1/system/readings", async (request, reply) => {
+    if (!requirePermission(request, reply, "viewSystem")) return;
+    return { readings: await listSystemReadings() };
   });
 
   app.post<{

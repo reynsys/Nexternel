@@ -1374,6 +1374,7 @@ export const api = {
     fetchHistoryBatch(capabilityIds, range),
 
   system: () => apiFetch<SystemInfo>("/api/v1/system"),
+  systemReadings: () => apiFetch<{ readings: SystemReading[] }>("/api/v1/system/readings"),
   /** Every ESPHome board: does it need an update, can it be reached; and the update in progress. */
   boards: () =>
     apiFetch<{ boards: BoardStatus[]; run: BoardUpdateRun; preparing?: BoardPrepareRun; failed?: BoardUpdateFailure[] }>("/api/v1/boards"),
@@ -2007,6 +2008,21 @@ export type SystemInfo = {
   mqtt: string;
   mqttError: string | null;
   measuredAt?: string;
+  /** The disk Nexternel's files are on. */
+  storage?: { totalGb: number; usedGb: number; percent: number } | null;
+  /** Switched-on devices and how many of them are sending. */
+  devices?: { total: number; online: number } | null;
+};
+
+/** One minute of the server computer's readings (Settings → System → Overview). */
+export type SystemReading = {
+  at: string;
+  cpuPercent: number;
+  temperatureC: number | null;
+  memoryUsedMb: number;
+  memoryTotalMb: number;
+  storageUsedGb: number | null;
+  storageTotalGb: number | null;
 };
 
 export type PluginPermissionKey = "devices" | "read" | "control" | "notify" | "calendar";
