@@ -2,6 +2,13 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.12.5 — 13/12/2026
+
+- **Radio: one radio for the home.** Every Radio panel shows the same radio, and Play, Stop, Next and volume work from any screen.
+- The sound comes out of one screen. The speaker button under the volume shows which, and changes it. Each screen is named by its Area: **Sound** → **This screen’s Area**.
+- If that screen is closed, the panel says **Speaker screen not open**, with **Play here**.
+- On a tall, narrow panel the player gets smaller, so **My stations** always shows several stations. On a wide panel the stations sit beside the player.
+
 ## V5.12.4 — 13/12/2026
 
 - **Radio:** while the radio plays on another screen, every Radio panel shows the station and **Playing on** with that screen's name, and **Stop** turns it off there. Before, a screen that was not playing said Stopped.

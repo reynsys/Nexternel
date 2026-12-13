@@ -5,7 +5,7 @@ import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import { api, type RadioChoice, type RadioStation } from "../../api";
 import { ListHeading, listRowsSx } from "../ListHeading";
 import { insetSx } from "../../skins/surfaceStyles";
-import { play, stop, useRadioPlayer } from "../../lib/radio/player";
+import { play, stop, useRadio } from "../../lib/radio/player";
 import { announceLocalChange } from "../../lib/live-changes";
 import { StationRow, quality } from "./RadioParts";
 
@@ -26,7 +26,7 @@ function Pick({ label, value, onChange, options }: { label: string; value: strin
 }
 
 export function RadioFindDialog({ open, onClose, mine }: { open: boolean; onClose: () => void; mine: RadioStation[] }) {
-  const player = useRadioPlayer();
+  const { radio } = useRadio();
   const [choices, setChoices] = useState<Choices | null>(null);
   const [name, setName] = useState("");
   const [country, setCountry] = useState("");
@@ -86,7 +86,7 @@ export function RadioFindDialog({ open, onClose, mine }: { open: boolean; onClos
   }
 
   const isMine = (st: RadioStation) => added.has(st.uuid) || mine.some((m) => m.uuid === st.uuid);
-  const listening = (st: RadioStation) => player.station?.uuid === st.uuid && player.status !== "stopped" && player.status !== "problem";
+  const listening = (st: RadioStation) => radio?.station?.uuid === st.uuid && radio.status !== "stopped" && radio.status !== "problem";
 
   return (
     <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth scroll="paper">
@@ -118,7 +118,7 @@ export function RadioFindDialog({ open, onClose, mine }: { open: boolean; onClos
                       <Typography variant="caption" color="text.secondary" sx={{ display: { xs: "none", sm: "block" }, minWidth: 92, textAlign: "right" }}>
                         {quality(st)}
                       </Typography>
-                      <Button size="small" variant="outlined" onClick={() => (listening(st) ? stop() : void play(st))}>
+                      <Button size="small" variant="outlined" onClick={() => (listening(st) ? stop() : play(st))}>
                         {listening(st) ? "Stop" : "Listen"}
                       </Button>
                       <Button size="small" variant={isMine(st) ? "text" : "outlined"} disabled={isMine(st)} onClick={() => void add(st)}>

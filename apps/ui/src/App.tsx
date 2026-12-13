@@ -12,6 +12,7 @@ import { AppearanceSettingsPage } from "./pages/admin/settings/AppearanceSetting
 import { AnywherePage } from "./pages/admin/AnywherePage";
 import { AppSettingsPage } from "./pages/AppSettingsPage";
 import { PhoneMessagesStart } from "./components/AppFrame";
+import { startRadioScreen } from "./lib/radio/player";
 import { SystemStatusPage } from "./pages/admin/settings/SystemStatusPage";
 import { NotificationsSettingsPage } from "./pages/admin/settings/NotificationsSettingsPage";
 import { BackupSettingsPage } from "./pages/admin/settings/BackupSettingsPage";
@@ -31,6 +32,10 @@ import { DisplayPage } from "./pages/DisplayPage";
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const location = useLocation();
+  // Every signed-in screen can be where the home's radio plays ("Play on").
+  useEffect(() => {
+    if (getStoredAccessToken()) startRadioScreen();
+  }, []);
   if (!getStoredAccessToken()) {
     // After signing in, come back here (e.g. a wall display's /display address).
     return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;

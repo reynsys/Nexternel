@@ -2,7 +2,8 @@
  * The Radio panel. Big: the station (logo, flag, country and place, language and kinds, sound
  * quality, how long it has played), the song now playing, sound bars, Previous / Play-Stop / Next,
  * volume, the Sound window, the sleep timer, Recent songs and My stations. Smaller panels keep the
- * station and the buttons. All Radio panels on a screen show the one player of that screen.
+ * station and the buttons. Every Radio panel on every screen shows the home's one radio; the
+ * speaker button says (and chooses) where the sound comes out.
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Box, Button, IconButton, Menu, MenuItem, Slider, Typography } from "@mui/material";
@@ -19,6 +20,8 @@ import WarningAmberRoundedIcon from "@mui/icons-material/WarningAmberRounded";
 import KeyboardArrowUpRoundedIcon from "@mui/icons-material/KeyboardArrowUpRounded";
 import KeyboardArrowDownRoundedIcon from "@mui/icons-material/KeyboardArrowDownRounded";
 import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
+import SpeakerRoundedIcon from "@mui/icons-material/SpeakerRounded";
+import CheckRoundedIcon from "@mui/icons-material/CheckRounded";
 import { api, type RadioStation, type WidgetInstance } from "../../api";
 import { panelContentRootSx, panelScrollSx } from "../../components/DashboardTileBody";
 import { PanelNotice } from "../../components/PanelNotice";
@@ -30,11 +33,11 @@ import { announceLocalChange, useLiveChanges } from "../../lib/live-changes";
 import { ITEM_NEEDS } from "../../lib/panel-item-grid";
 import { useReportPanelItems } from "../../lib/panel-items-context";
 import { insetSx } from "../../skins/surfaceStyles";
-import { play, retry, setSleep, setSound, stop, stopElsewhere, useRadioElsewhere, useRadioPlayer } from "../../lib/radio/player";
+import { play, playOn, retry, setSleep, setVolume, stop, useRadio } from "../../lib/radio/player";
+import { useSkin } from "../../skins/SkinProvider";
 import { readRadioShow } from "./radio-config";
 import { ICON_SIZE } from "../../lib/appearance/type";
 
-const LAST_KEY = "nx.radio.last";
 const errorText = (err: unknown) => (err instanceof Error && err.message ? err.message : "Can’t reach Nexternel right now.");
 
 /** My stations, loaded again whenever anyone changes them (on any screen). */
@@ -96,53 +99,107 @@ function Pill({ icon, label, onClick, active = false }: { icon: React.ReactNode;
   );
 }
 
+/** Where the sound comes out: the speaker screen's name; pressing it chooses another open screen. */
+function SpeakerButton({ iconOnly = false }: { iconOnly?: boolean }) {
+  const { radio, screens, me, speakerName } = useRadio();
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const label = speakerName || "Play on";
+  return (
+    <>
+      {iconOnly ? (
+        <IconButton aria-label={`Play on: ${label}`} onClick={(e) => setAnchor(e.currentTarget)} sx={{ color: "primary.main" }}>
+          <SpeakerRoundedIcon />
+        </IconButton>
+      ) : (
+        <Button
+          size="small"
+          variant="outlined"
+          startIcon={<SpeakerRoundedIcon />}
+          onClick={(e) => setAnchor(e.currentTarget)}
+          aria-label={`Play on: ${label}`}
+          sx={{ flexShrink: 1, minWidth: 0, maxWidth: 200, "& .MuiButton-startIcon": { flexShrink: 0 } }}
+        >
+          <Box component="span" sx={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+            {label}
+          </Box>
+        </Button>
+      )}
+      <Menu anchorEl={anchor} open={Boolean(anchor)} onClose={() => setAnchor(null)}>
+        <ListHeadingMenu />
+        {screens.map((sc) => (
+          <MenuItem
+            key={sc.id}
+            selected={radio?.speaker === sc.id}
+            onClick={() => {
+              playOn(sc.id);
+              setAnchor(null);
+            }}
+            sx={{ gap: 1.5 }}
+          >
+            <Box sx={{ width: 20, display: "flex", color: "primary.main" }}>{radio?.speaker === sc.id ? <CheckRoundedIcon fontSize="small" /> : null}</Box>
+            <Box sx={{ flex: 1 }}>{sc.name}</Box>
+            {sc.id === me ? (
+              <Typography variant="caption" color="text.secondary">
+                This screen
+              </Typography>
+            ) : null}
+          </MenuItem>
+        ))}
+      </Menu>
+    </>
+  );
+}
+
+function ListHeadingMenu() {
+  return (
+    <Typography variant="overline" color="text.secondary" sx={{ display: "block", px: 2, pt: 0.5 }}>
+      Play on
+    </Typography>
+  );
+}
+
+/** Lowest room My stations keeps below the player: a heading and three stations. */
+const LIST_MIN_PX = 40 + 3 * 52 + 12;
+
 export function RadioWidget({ widget }: { widget: WidgetInstance }) {
   const show = readRadioShow(widget.config);
-  const player = useRadioPlayer();
-  /** The radio on another screen (the latest one), shown while this screen is not playing. */
-  const elsewhereAll = useRadioElsewhere();
-  const elsewhere = elsewhereAll.length ? elsewhereAll[elsewhereAll.length - 1]! : null;
+  const { radio, now: nowPlaying, me, here, speakerName } = useRadio();
+  const { textScale } = useSkin();
   const { stations, setStations, error, setError } = useMyStations();
   const box = useSize<HTMLDivElement>();
+  const top = useSize<HTMLDivElement>();
   const [finding, setFinding] = useState(false);
   const [sounding, setSounding] = useState(false);
   const [arranging, setArranging] = useState(false);
   const [sleepMenu, setSleepMenu] = useState<HTMLElement | null>(null);
   useMinute();
 
-  // The station on show: the one playing on this screen, else the one playing on another screen,
-  // else the last one played here, else the first.
-  const playingHere = Boolean(player.station && player.status !== "stopped");
-  const shown = useMemo(() => {
-    if (player.station && playingHere) return player.station;
-    const there = elsewhere ? stations?.find((s) => s.uuid === elsewhere.station.uuid) : undefined;
-    if (there) return there;
-    if (player.station) return player.station;
-    const last = typeof localStorage !== "undefined" ? localStorage.getItem(LAST_KEY) : null;
-    return stations?.find((s) => s.uuid === last) ?? stations?.[0] ?? null;
-  }, [player.station, playingHere, elsewhere, stations]);
+  // The station on show: the radio's station, else (before anything was played) the first of My stations.
+  const station = radio?.station ?? null;
+  const shown = useMemo(() => station ?? stations?.[0] ?? null, [station, stations]);
+  const status = radio?.status ?? "stopped";
 
-  useEffect(() => {
-    if (player.station) localStorage.setItem(LAST_KEY, player.station.uuid);
-  }, [player.station]);
-
-  const isShown = (st: RadioStation | null) => Boolean(st && player.station?.uuid === st.uuid);
-  const on = isShown(shown) && (player.status === "playing" || player.status === "starting");
-  const problem = isShown(shown) && player.status === "problem";
-  const needsTouch = isShown(shown) && player.status === "needsTouch";
+  const isShown = (st: RadioStation | null) => Boolean(st && station?.uuid === st.uuid);
+  const on = isShown(shown) && (status === "playing" || status === "starting");
+  const problem = isShown(shown) && status === "problem";
+  const needsTouch = isShown(shown) && status === "needsTouch";
+  const speakerGone = isShown(shown) && status === "speakerGone";
+  const volume = radio?.volume ?? 60;
+  const sleepAt = radio?.sleepAt ? Date.parse(radio.sleepAt) : null;
+  const since = radio?.since ? Date.parse(radio.since) : null;
 
   const step = (dir: 1 | -1) => {
     if (!stations?.length) return;
     const i = shown ? stations.findIndex((s) => s.uuid === shown.uuid) : -1;
     const next = stations[(i + dir + stations.length) % stations.length]!;
-    void play(next);
+    play(next);
   };
 
   const toggle = () => {
     if (!shown) return;
     if (on) stop();
     else if (needsTouch || problem) retry();
-    else void play(shown);
+    else play(shown);
   };
 
   async function move(uuid: string, dir: -1 | 1) {
@@ -173,22 +230,48 @@ export function RadioWidget({ widget }: { widget: WidgetInstance }) {
   }
 
   // Panel size decides how much fits. Under 200 high or 250 wide: only logo, name and buttons.
-  // Otherwise the whole player, in the middle of the panel; all details from 230 high,
-  // Sound and Sleep timer as words from 310 high (icons below that), the lists from 420 high.
+  // Wide and not too low (a tablet lying down): the player on the left, the lists on the right.
+  // Otherwise the whole player above the lists; all details from 230 high, Sound and Sleep timer as
+  // words from 310 high (icons below that), the lists from 420 high. When the player would leave
+  // the lists less than three stations, it gets smaller (small logo, fewer lines, icons).
   const compact = box.w > 0 && (box.w < 250 || box.h < 200);
-  const big = !compact && box.h >= 420;
+  const wide = !compact && box.w >= 600 && box.w >= box.h * 1.25 && box.h >= 260;
+  const big = !compact && (wide || box.h >= 420);
   const lean = !compact && box.h < 230;
   const tight = !compact && box.h < 310;
   /** A narrow panel (a phone): the list's buttons go under the list instead of in its heading. */
-  const narrow = box.w > 0 && box.w < 400;
+  const narrow = box.w > 0 && (wide ? box.w / 2 : box.w) < 400;
 
   // The last 10 songs of this station (Nexternel keeps no more). The song playing now stays in the
   // list, marked, so pressing Play or Stop never changes how many lines there are.
-  const recent = player.now.recent.slice(0, 10);
+  const recent = nowPlaying.recent.slice(0, 10);
   const showRecent = big && show.recent && isShown(shown) && recent.length > 0;
   const showStations = big && show.stations;
+  const lists = showRecent || showStations;
+
+  // The player's height at full size, measured (it depends on the text size and the panel's width).
+  const [full, setFull] = useState<{ h: number; w: number } | null>(null);
+  const fullKnown = full && Math.abs(full.w - box.w) < 40 ? full.h : null;
+  const roomBelow = box.h - 24 - (narrow && showStations ? 48 : 0);
+  const smaller = !wide && big && lists && fullKnown !== null && roomBelow - fullKnown < LIST_MIN_PX;
+  useLayoutEffect(() => {
+    if (!smaller && top.h > 0 && (!full || Math.abs(full.h - top.h) >= 1 || Math.abs(full.w - box.w) >= 40)) setFull({ h: top.h, w: box.w });
+  }, [smaller, top.h, box.w, full]);
+  const small = lean || smaller;
+  const icons = tight || smaller;
+
+  // On a phone or upright tablet the panel grows to fit: the player's measured height plus the lists.
+  const playerPx = Math.ceil((fullKnown ?? top.h ?? 330) / Math.max(1, textScale));
   useReportPanelItems(
-    stations ? { ...ITEM_NEEDS.listRow, itemPx: 52, count: (showStations ? Math.max(1, stations.length) : 0) + (showRecent ? recent.length : 0), across: 1, extraPx: 330 + (showStations ? 40 : 0) + (showRecent ? 40 : 0) } : null,
+    stations
+      ? {
+          ...ITEM_NEEDS.listRow,
+          itemPx: 52,
+          count: (showStations ? Math.max(1, stations.length) : 0) + (showRecent ? recent.length : 0),
+          across: 1,
+          extraPx: (playerPx || 330) + 24 + (showStations ? 40 : 0) + (showRecent ? 40 : 0) + (narrow && showStations ? 48 : 0),
+        }
+      : null,
     true
   );
 
@@ -230,14 +313,22 @@ export function RadioWidget({ widget }: { widget: WidgetInstance }) {
     </Typography>
   );
   const touchNote = (
-    <Typography variant="body2" color="text.secondary" role="status">
-      Press to play
+    <Typography variant="body2" color="text.secondary" role="status" noWrap>
+      {here || !speakerName ? "Press to play" : `Waiting for a touch: ${speakerName}`}
     </Typography>
   );
-  const song = on && player.now.title ? player.now.title : "";
-  const away = !on && !problem && !needsTouch && elsewhere ? elsewhere : null;
-  /** The station's name is said only when it is not the one on show (one found outside My stations). */
-  const awayStation = away && away.station.uuid !== shown?.uuid ? away.station.name : "";
+  const goneNote = (
+    <Box sx={{ display: "flex", alignItems: "center", gap: 1, minWidth: 0, flex: 1 }}>
+      <Typography variant="body2" color="error" sx={{ display: "flex", alignItems: "center", gap: 0.75, minWidth: 0, flex: 1 }} role="status" noWrap>
+        <WarningAmberRoundedIcon fontSize="small" />
+        Speaker screen not open
+      </Typography>
+      <Button size="small" variant="outlined" onClick={() => playOn(me)} sx={{ flexShrink: 0, minHeight: 0, height: 28, py: 0 }}>
+        Play here
+      </Button>
+    </Box>
+  );
+  const song = on && nowPlaying.title ? nowPlaying.title : "";
 
   const dialogs = (
     <>
@@ -249,7 +340,7 @@ export function RadioWidget({ widget }: { widget: WidgetInstance }) {
   if (!stations && error) return <PanelNotice>{error}</PanelNotice>;
 
   // No stations yet: one button to find some.
-  if (stations && !stations.length && !player.station) {
+  if (stations && !stations.length && !station) {
     return (
       <Box ref={box.ref} sx={panelContentRootSx({ p: 1.5, gap: 1.5, alignItems: "center", justifyContent: "center" })}>
         <Typography variant="body2" color="text.secondary">
@@ -284,13 +375,11 @@ export function RadioWidget({ widget }: { widget: WidgetInstance }) {
           warning
         ) : needsTouch ? (
           touchNote
+        ) : speakerGone ? (
+          goneNote
         ) : show.song && song ? (
           <Typography variant="body2" color="primary" noWrap>
             {song}
-          </Typography>
-        ) : away ? (
-          <Typography variant="body2" color="primary" noWrap>
-            On {away.screen}
           </Typography>
         ) : show.details && shown?.country ? (
           <Typography variant="body2" color="text.secondary" noWrap sx={{ display: "flex", alignItems: "center", justifyContent: column ? "center" : "flex-start", gap: 0.75 }}>
@@ -360,10 +449,19 @@ export function RadioWidget({ widget }: { widget: WidgetInstance }) {
     </Box>
   );
   return (
-    <Box ref={box.ref} sx={panelContentRootSx({ p: 1.5, gap: 1.25, overflow: "hidden", maskImage: "none", justifyContent: big ? "flex-start" : "center" })} data-nx-radio>
+    <Box
+      ref={box.ref}
+      sx={panelContentRootSx({ p: 1.5, gap: wide ? 2 : 1.25, overflow: "hidden", maskImage: "none", flexDirection: wide ? "row" : "column", justifyContent: big ? "flex-start" : "center" })}
+      data-nx-radio
+    >
+      {/* The player: beside the lists on a wide panel, above them otherwise. */}
+      <Box
+        ref={top.ref}
+        sx={{ display: "flex", flexDirection: "column", gap: 1.25, flexShrink: 0, minWidth: 0, ...(wide ? { width: Math.min(420, Math.round(box.w * 0.5)), justifyContent: "center" } : {}) }}
+      >
       {shown ? (
         <Box sx={{ display: "flex", gap: 2, alignItems: "flex-start", flexShrink: 0 }}>
-          <StationLogo station={shown} size={lean ? 64 : box.w >= 420 && box.h >= 300 ? 112 : 84} dim={problem} />
+          <StationLogo station={shown} size={small ? 64 : box.w >= 420 && box.h >= 300 ? 112 : 84} dim={problem} />
           <Box sx={{ minWidth: 0, flex: 1, display: "flex", flexDirection: "column", gap: 0.5 }}>
             <Typography variant="h5" sx={{ fontWeight: "fontWeightBold", lineHeight: 1.2 }} noWrap>
               {shown.name}
@@ -376,16 +474,16 @@ export function RadioWidget({ widget }: { widget: WidgetInstance }) {
                     {[shown.country, shown.place].filter(Boolean).join(" · ")}
                   </Typography>
                 ) : null}
-                {!lean && (shown.language || kinds) ? (
+                {!small && (shown.language || kinds) ? (
                   <Typography variant="body2" color="text.secondary" noWrap>
                     {[shown.language.replace(/(^|,)\s*\p{L}/gu, (m) => m.toUpperCase()), kinds].filter(Boolean).join(" · ")}
                   </Typography>
                 ) : null}
-                <Box sx={{ display: lean ? "none" : "flex", flexWrap: "wrap", gap: 0.75, mt: 0.25 }}>
+                <Box sx={{ display: small ? "none" : "flex", flexWrap: "wrap", gap: 0.75, mt: 0.25 }}>
                   {quality(shown) ? <Chip>{quality(shown)}</Chip> : null}
-                  {on && player.status === "playing" && player.since && Date.now() - player.since >= 60_000 ? (
+                  {on && status === "playing" && since && Date.now() - since >= 60_000 ? (
                     <Chip>
-                      <ScheduleRoundedIcon sx={{ fontSize: ICON_SIZE.inline }} /> Playing for {duration(Date.now() - player.since)}
+                      <ScheduleRoundedIcon sx={{ fontSize: ICON_SIZE.inline }} /> Playing for {duration(Date.now() - since)}
                     </Chip>
                   ) : null}
                 </Box>
@@ -395,12 +493,14 @@ export function RadioWidget({ widget }: { widget: WidgetInstance }) {
         </Box>
       ) : null}
 
-      {/* One line that is always there (song, Playing, playing on another screen, or Stopped), so nothing below ever moves. */}
+      {/* One line that is always there (song, Playing, Stopped or what is wrong), so nothing below ever moves. */}
       <Box sx={{ minHeight: 28, display: "flex", alignItems: "center", flexShrink: 0, minWidth: 0 }}>
         {problem ? (
           warning
         ) : needsTouch ? (
           touchNote
+        ) : speakerGone ? (
+          goneNote
         ) : show.song && song ? (
           <Typography variant="body1" noWrap>
             Now:{" "}
@@ -408,25 +508,6 @@ export function RadioWidget({ widget }: { widget: WidgetInstance }) {
               {song}
             </Box>
           </Typography>
-        ) : away ? (
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1, minWidth: 0, flex: 1 }}>
-            <Typography variant="body1" noWrap sx={{ minWidth: 0, flex: 1 }}>
-              Playing on{" "}
-              <Box component="span" sx={{ color: "primary.main", fontWeight: "fontWeightMedium" }}>
-                {away.screen}
-              </Box>
-              {awayStation ? `: ${awayStation}` : ""}
-            </Typography>
-            <Button
-              size="small"
-              variant="outlined"
-              startIcon={<StopRoundedIcon />}
-              onClick={() => void stopElsewhere(away.id)}
-              sx={{ flexShrink: 0, minHeight: 0, height: 28, py: 0 }}
-            >
-              Stop
-            </Button>
-          </Box>
         ) : (
           <Typography variant="body1" color="text.secondary" noWrap>
             {on ? "Playing" : "Stopped"}
@@ -447,25 +528,26 @@ export function RadioWidget({ widget }: { widget: WidgetInstance }) {
       </Box>
 
       <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexShrink: 0 }}>
-        <IconButton aria-label={player.sound.volume ? "Sound off" : "Sound on"} onClick={() => setSound({ volume: player.sound.volume ? 0 : 60 })} sx={{ color: "primary.main", ml: -1 }}>
-          {player.sound.volume ? <VolumeUpRoundedIcon /> : <VolumeOffRoundedIcon />}
+        <IconButton aria-label={volume ? "Sound off" : "Sound on"} onClick={() => setVolume(volume ? 0 : 60)} sx={{ color: "primary.main", ml: -1 }}>
+          {volume ? <VolumeUpRoundedIcon /> : <VolumeOffRoundedIcon />}
         </IconButton>
-        <Slider size="small" value={player.sound.volume} min={0} max={100} onChange={(_, v) => setSound({ volume: v as number })} aria-label="Volume" sx={{ flex: 1, minWidth: 60, mr: 1 }} />
+        <Slider size="small" value={volume} min={0} max={100} onChange={(_, v) => setVolume(v as number)} aria-label="Volume" sx={{ flex: 1, minWidth: 60, mr: 1 }} />
         {narrow ? null : (
           <Typography variant="body2" color="text.secondary" sx={{ width: 40, textAlign: "right", flexShrink: 0 }}>
-            {player.sound.volume}%
+            {volume}%
           </Typography>
         )}
-        {tight ? (
+        {icons ? (
           // Not much height: Sound and Sleep timer as two icons at the end of the volume line.
           <>
+            {tight ? <SpeakerButton iconOnly /> : null}
             <IconButton aria-label="Sound" onClick={() => setSounding(true)} sx={{ color: "primary.main" }}>
               <TuneRoundedIcon />
             </IconButton>
             <IconButton
-              aria-label={player.sleepAt ? `Sleep: off in ${duration(player.sleepAt - Date.now() + 59_000)}` : "Sleep timer"}
+              aria-label={sleepAt ? `Sleep: off in ${duration(sleepAt - Date.now() + 59_000)}` : "Sleep timer"}
               onClick={(e) => setSleepMenu(e.currentTarget)}
-              sx={player.sleepAt ? { bgcolor: "primary.main", color: "primary.contrastText", "&:hover": { bgcolor: "primary.dark" } } : { color: "primary.main" }}
+              sx={sleepAt ? { bgcolor: "primary.main", color: "primary.contrastText", "&:hover": { bgcolor: "primary.dark" } } : { color: "primary.main" }}
             >
               <BedtimeOutlinedIcon />
             </IconButton>
@@ -473,12 +555,16 @@ export function RadioWidget({ widget }: { widget: WidgetInstance }) {
         ) : null}
       </Box>
 
-      <Box sx={{ display: tight ? "none" : "flex", gap: 1, flexShrink: 0, "& > button": half }}>
+      {/* Where the sound comes out, on its own line so a long Area name fits. */}
+      <Box sx={{ display: tight ? "none" : "flex", alignItems: "center", gap: 1, flexShrink: 0, minWidth: 0, "& > button": narrow ? { flex: 1, maxWidth: "none", justifyContent: "flex-start" } : {} }}>
+        <SpeakerButton />
+      </Box>
+      <Box sx={{ display: icons ? "none" : "flex", gap: 1, flexShrink: 0, "& > button": half }}>
         <Pill icon={<TuneRoundedIcon />} label="Sound" onClick={() => setSounding(true)} />
         <Pill
           icon={<BedtimeOutlinedIcon />}
-          label={player.sleepAt ? `Sleep: off in ${duration(player.sleepAt - Date.now() + 59_000)}` : "Sleep timer"}
-          active={Boolean(player.sleepAt)}
+          label={sleepAt ? `Sleep: off in ${duration(sleepAt - Date.now() + 59_000)}` : "Sleep timer"}
+          active={Boolean(sleepAt)}
           onClick={(e) => setSleepMenu(e.currentTarget)}
         />
       </Box>
@@ -486,7 +572,7 @@ export function RadioWidget({ widget }: { widget: WidgetInstance }) {
         {[0, 15, 30, 45, 60, 90, 120, 180].map((m) => (
           <MenuItem
             key={m}
-            selected={m === 0 ? !player.sleepAt : false}
+            selected={m === 0 ? !sleepAt : false}
             onClick={() => {
               setSleep(m);
               setSleepMenu(null);
@@ -498,9 +584,11 @@ export function RadioWidget({ widget }: { widget: WidgetInstance }) {
       </Menu>
 
       {error ? <PanelNotice>{error}</PanelNotice> : null}
+      </Box>
 
-      {showRecent || showStations ? (
-        // The framed lists: only this part scrolls when they are longer than the panel.
+      {lists ? (
+        <Box sx={{ flex: "1 1 0", minWidth: 0, minHeight: 0, display: "flex", flexDirection: "column", gap: 1.25 }}>
+        {/* The framed lists: only this part scrolls when they are longer than the panel. */}
         <Box sx={[insetSx(), { flex: "1 1 0", minHeight: 96, overflow: "hidden", display: "flex", flexDirection: "column" }]}>
           <Box sx={{ ...panelScrollSx, minHeight: 0, display: "flex", flexDirection: "column" }}>
             {showStations && stations ? (
@@ -512,7 +600,7 @@ export function RadioWidget({ widget }: { widget: WidgetInstance }) {
                       key={st.uuid}
                       station={st}
                       playing={!arranging && isShown(st) && on}
-                      onPress={arranging ? undefined : () => (isShown(st) && on ? stop() : void play(st))}
+                      onPress={arranging ? undefined : () => (isShown(st) && on ? stop() : play(st))}
                       end={
                         arranging ? (
                           <Box sx={{ display: "flex", flexShrink: 0 }}>
@@ -538,7 +626,7 @@ export function RadioWidget({ widget }: { widget: WidgetInstance }) {
                 <ListHeading label="Recent songs" />
                 <Box component="ul" sx={listRowsSx}>
                   {recent.map((r, i) => {
-                    const now = on && i === 0 && r.title === player.now.title;
+                    const now = on && i === 0 && r.title === nowPlaying.title;
                     return (
                       <Box
                         component="li"
@@ -573,8 +661,9 @@ export function RadioWidget({ widget }: { widget: WidgetInstance }) {
             ) : null}
           </Box>
         </Box>
+        {showStations && narrow ? <Box sx={{ display: "flex", justifyContent: "flex-end", flexShrink: 0 }}>{stationButtons}</Box> : null}
+        </Box>
       ) : null}
-      {showStations && narrow ? <Box sx={{ display: "flex", justifyContent: "flex-end", flexShrink: 0 }}>{stationButtons}</Box> : null}
       {dialogs}
     </Box>
   );

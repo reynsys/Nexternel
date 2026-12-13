@@ -26,8 +26,8 @@ export type ChangeTopic =
   | "calendar"
   | "lists"
   | "radio"
-  /** Where the radio is playing (a screen started or stopped). */
-  | "radio-playing"
+  /** The home's radio: Play, Stop, volume, where it plays, the open screens. */
+  | "radio-state"
   | "system"
   /** One extension panel's content (plugin id / panel id), written by its extension. */
   | `plugin-panel:${string}`;

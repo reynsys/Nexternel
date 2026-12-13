@@ -82,16 +82,8 @@ async function openSound(url: string, signal: AbortSignal, depth = 0): Promise<{
   return { res, type: "audio/mpeg", head };
 }
 
-/**
- * Plays the station to this screen until the screen stops listening. `started` hears when the
- * sound starts (with a way to end it) and returns what to call when it ends.
- */
-export async function sendStation(
-  reply: FastifyReply,
-  uuid: string,
-  url: string,
-  started?: (close: () => void) => () => void
-): Promise<void> {
+/** Plays the station to this screen until the screen stops listening. */
+export async function sendStation(reply: FastifyReply, uuid: string, url: string): Promise<void> {
   if (open >= MAX_STREAMS) throw new StreamError("Too many screens are playing the radio at once.");
   const abort = new AbortController();
   let sound: Awaited<ReturnType<typeof openSound>>;
@@ -113,17 +105,14 @@ export async function sendStation(
     "x-content-type-options": "nosniff",
   });
   let closed = false;
-  let ended: (() => void) | undefined;
   const close = () => {
     if (closed) return;
     closed = true;
     open--;
-    ended?.();
     abort.abort();
     res.destroy();
     if (!out.writableEnded) out.end();
   };
-  ended = started?.(close);
   out.on("close", close);
   res.on("error", close);
   res.on("end", close);

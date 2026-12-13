@@ -1563,8 +1563,24 @@ export const api = {
   },
   radioChoices: () => apiFetch<{ countries: RadioChoice[]; languages: RadioChoice[]; tags: RadioChoice[] }>("/api/v1/radio/choices"),
   radioNow: (uuid: string) => apiFetch<RadioNow>(`/api/v1/radio/now/${encodeURIComponent(uuid)}`),
-  radioPlaying: () => apiFetch<{ playing: RadioPlay[]; stopped: string[] }>("/api/v1/radio/playing"),
-  stopRadioPlay: (id: string) => apiFetch<{ ok: true }>(`/api/v1/radio/playing/${encodeURIComponent(id)}/stop`, { method: "POST" }),
+  /** The home's radio (one, the same on every screen) and the open screens that can play it. */
+  radioState: () => apiFetch<{ radio: SharedRadio; screens: RadioScreen[] }>("/api/v1/radio/state"),
+  radioHere: (screen: string, areaId: string | null) =>
+    apiFetch<{ ok: true }>("/api/v1/radio/here", { method: "POST", body: JSON.stringify({ screen, areaId }) }),
+  /** The screen is closing (sent as the page goes away). */
+  radioBye: (screen: string) =>
+    apiFetch<{ ok: true }>("/api/v1/radio/here", { method: "POST", keepalive: true, body: JSON.stringify({ screen, gone: true }) }),
+  radioReport: (screen: string, status: "playing" | "problem" | "needsTouch") =>
+    apiFetch<{ ok: true }>("/api/v1/radio/report", { method: "POST", body: JSON.stringify({ screen, status }) }),
+  radioControl: (
+    body:
+      | { action: "play"; uuid: string; screen: string }
+      | { action: "stop" }
+      | { action: "speaker"; screen: string }
+      | { action: "volume"; volume: number }
+      | { action: "sound"; sound: RadioSound }
+      | { action: "sleep"; minutes: number }
+  ) => apiFetch<{ radio: SharedRadio; screens: RadioScreen[] }>("/api/v1/radio/control", { method: "POST", body: JSON.stringify(body) }),
   radioPresets: () => apiFetch<{ presets: RadioPreset[] }>("/api/v1/radio/presets"),
   saveRadioPreset: (name: string, gains: number[]) =>
     apiFetch<{ id: string }>("/api/v1/radio/presets", { method: "POST", body: JSON.stringify({ name, gains }) }),
@@ -2760,8 +2776,19 @@ export type RadioStation = {
 export type RadioChoice = { value: string; label: string; count: number };
 export type RadioNow = { title: string; recent: { title: string; at: string }[] };
 export type RadioPreset = { id: string; name: string; gains: number[] };
-/** The radio playing on one screen (every screen sees the whole list). */
-export type RadioPlay = { id: string; screen: string; station: { uuid: string; name: string }; since: string };
+export type RadioSound = { preset: string; gains: number[]; balance: number; night: boolean; fade: boolean; sameVolume: boolean };
+/** The home's radio: what plays, where the sound comes out, volume, sound settings, sleep timer. */
+export type SharedRadio = {
+  station: RadioStation | null;
+  status: "stopped" | "starting" | "playing" | "problem" | "needsTouch" | "speakerGone";
+  speaker: string | null;
+  since: string | null;
+  volume: number;
+  sound: RadioSound;
+  sleepAt: string | null;
+};
+/** An open screen that can play the radio, named by its Area. */
+export type RadioScreen = { id: string; name: string; areaId: string | null };
 /** Where a screen plays a station from, and its logo (both through Nexternel). */
 export const radioListenUrl = (uuid: string) => apiUrl(`/api/v1/radio/listen/${encodeURIComponent(uuid)}`);
 export const radioLogoUrl = (uuid: string) => apiUrl(`/api/v1/radio/logo/${encodeURIComponent(uuid)}`);

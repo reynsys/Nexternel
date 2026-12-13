@@ -86,6 +86,7 @@ import { listRoutes } from "./lists/routes.js";
 import { ensureListSchema } from "./lists/store.js";
 import { radioRoutes } from "./radio/routes.js";
 import { ensureRadioSchema } from "./radio/store.js";
+import { ensureRadioStateSchema } from "./radio/shared.js";
 import { automations } from "./automations/service.js";
 import { ensureActivitySchema, logActivity } from "./activity/activity.js";
 import { ensureBoardHealthSchema } from "./devices/board-health-history.js";
@@ -227,6 +228,7 @@ try {
   await ensureAutomationSchema();
   await ensureListSchema();
   await ensureRadioSchema();
+  await ensureRadioStateSchema();
   await ensurePhoneSchema();
   await ensureBoardHealthSchema();
   // Readable names for readings named automatically before (e.g. "Pm 2 5" → "PM2.5").

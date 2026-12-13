@@ -26,8 +26,23 @@ import {
   savePreset,
 } from "./store.js";
 import { StreamError, nowPlaying, sendStation } from "./stream.js";
-import { PLAY_ID, SCREEN_NAME_MAX, playingNow, recentlyStopped, startPlay, stopPlay, wasStopped } from "./players.js";
-import { screenLabel } from "../auth/second-check.js";
+import { getPool } from "../db.js";
+import {
+  SCREEN_ID,
+  chooseSpeaker,
+  playStation,
+  radioState,
+  readSound,
+  readVolume,
+  screenGone,
+  screenHere,
+  setSleep,
+  setSound,
+  setVolume,
+  speakerSays,
+  stopRadio,
+  tidyScreens,
+} from "./shared.js";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -108,14 +123,9 @@ export const radioRoutes: FastifyPluginAsync = async (app) => {
     }
   });
 
-  app.get<{ Params: { uuid: string }; Querystring: { play?: string; screen?: string } }>("/api/v1/radio/listen/:uuid", async (request, reply) => {
+  app.get<{ Params: { uuid: string } }>("/api/v1/radio/listen/:uuid", async (request, reply) => {
     if (!requirePermission(request, reply, "viewDashboards")) return;
     if (!UUID.test(request.params.uuid)) return gone(reply);
-    const playId = typeof request.query.play === "string" && PLAY_ID.test(request.query.play) ? request.query.play : null;
-    if (playId && wasStopped(playId)) {
-      return reply.code(409).send({ error: { code: "stopped_elsewhere", message: "Stopped on another screen." } });
-    }
-    const screen = text(request.query.screen, SCREEN_NAME_MAX) || screenLabel(request.headers["user-agent"]);
     let station: RadioStation | null;
     try {
       station = await findStation(request.params.uuid);
@@ -124,27 +134,103 @@ export const radioRoutes: FastifyPluginAsync = async (app) => {
     }
     if (!station) return gone(reply);
     try {
-      const st = station;
-      await sendStation(reply, st.uuid, st.url, (close) =>
-        playId ? startPlay({ id: playId, screen, station: { uuid: st.uuid, name: st.name } }, close) : () => undefined
-      );
+      await sendStation(reply, station.uuid, station.url);
     } catch (err) {
       return unreachable(reply, err instanceof StreamError ? err.message : "Station not answering");
     }
   });
 
-  /** Where the radio is playing now (every screen). */
-  app.get("/api/v1/radio/playing", async (request, reply) => {
+  // ---- The home's radio (one, the same on every screen) ----
+
+  const tidy = setInterval(tidyScreens, 15_000);
+  tidy.unref();
+  app.addHook("onClose", async () => clearInterval(tidy));
+
+  app.get("/api/v1/radio/state", async (request, reply) => {
     if (!requirePermission(request, reply, "viewDashboards")) return;
-    return { playing: playingNow(), stopped: recentlyStopped() };
+    return radioState();
   });
 
-  /** Stops the radio on another screen. */
-  app.post<{ Params: { id: string } }>("/api/v1/radio/playing/:id/stop", async (request, reply) => {
+  /** An open screen says it is here, and in which Area (every few seconds). */
+  app.post("/api/v1/radio/here", async (request, reply) => {
     if (!requirePermission(request, reply, "viewDashboards")) return;
-    if (!PLAY_ID.test(request.params.id)) return reply.code(404).send({ error: { code: "not_found", message: "This is no longer playing." } });
-    stopPlay(request.params.id);
+    const body = request.body as { screen?: unknown; areaId?: unknown; gone?: unknown } | null;
+    const screen = text(body?.screen, 64);
+    if (!SCREEN_ID.test(screen)) return refuse(reply, "This screen has no id.");
+    if (body?.gone === true) {
+      screenGone(screen);
+      return { ok: true };
+    }
+    const areaId = text(body?.areaId, 64);
+    let area: { id: string; name: string } | null = null;
+    if (UUID.test(areaId)) {
+      const r = await getPool().query<{ name: string }>(`SELECT name FROM rooms WHERE id = $1`, [areaId]);
+      if (r.rows[0]) area = { id: areaId, name: r.rows[0].name };
+    }
+    await screenHere(screen, area, request.headers["user-agent"]);
     return { ok: true };
+  });
+
+  /** The speaker screen says how the sound goes. */
+  app.post("/api/v1/radio/report", async (request, reply) => {
+    if (!requirePermission(request, reply, "viewDashboards")) return;
+    const body = request.body as { screen?: unknown; status?: unknown } | null;
+    const screen = text(body?.screen, 64);
+    const status = body?.status;
+    if (!SCREEN_ID.test(screen) || (status !== "playing" && status !== "problem" && status !== "needsTouch")) return refuse(reply, "Say how the sound goes.");
+    await speakerSays(screen, status);
+    return { ok: true };
+  });
+
+  /** Play, Stop, Play on, volume, sound settings, sleep timer: from any screen. */
+  app.post("/api/v1/radio/control", async (request, reply) => {
+    if (!requirePermission(request, reply, "viewDashboards")) return;
+    const body = (request.body ?? {}) as Record<string, unknown>;
+    switch (body.action) {
+      case "play": {
+        const uuid = text(body.uuid, 64);
+        if (!UUID.test(uuid)) return refuse(reply, "Choose a station.");
+        let station: RadioStation | null;
+        try {
+          station = await findStation(uuid);
+        } catch {
+          return unreachable(reply, "Station not answering");
+        }
+        if (!station) return gone(reply);
+        const screen = text(body.screen, 64);
+        await playStation(station, SCREEN_ID.test(screen) ? screen : null);
+        break;
+      }
+      case "stop":
+        await stopRadio();
+        break;
+      case "speaker": {
+        const screen = text(body.screen, 64);
+        if (!SCREEN_ID.test(screen) || !(await chooseSpeaker(screen))) return refuse(reply, "That screen is not open now.");
+        break;
+      }
+      case "volume": {
+        const v = readVolume(body.volume);
+        if (v === null) return refuse(reply, "Give a volume from 0 to 100.");
+        await setVolume(v);
+        break;
+      }
+      case "sound": {
+        const sound = readSound(body.sound);
+        if (!sound) return refuse(reply, "The sound settings are not complete.");
+        await setSound(sound);
+        break;
+      }
+      case "sleep": {
+        const m = typeof body.minutes === "number" && Number.isInteger(body.minutes) ? body.minutes : -1;
+        if (m < 0 || m > 24 * 60) return refuse(reply, "Choose how long.");
+        await setSleep(m);
+        break;
+      }
+      default:
+        return refuse(reply, "Unknown radio action.");
+    }
+    return radioState();
   });
 
   app.get<{ Params: { uuid: string } }>("/api/v1/radio/now/:uuid", async (request, reply) => {

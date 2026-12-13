@@ -51,5 +51,7 @@ export function changeTopicFor(method: string, url: string): string | null {
   const area = segs[0];
   if (!area || QUIET.has(area)) return null;
   if (area === "auth") return segs[1] === "me" ? "me" : null;
+  // The radio's Play, Stop, volume and "this screen is here" announce themselves ("radio-state").
+  if (area === "radio" && ["state", "here", "report", "control"].includes(segs[1] ?? "")) return null;
   return area;
 }
