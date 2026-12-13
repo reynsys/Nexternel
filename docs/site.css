@@ -36,6 +36,7 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--second); outlin
 .top .in, .wrap, .foot .in { max-width: 1040px; margin: 0 auto; padding-inline: 16px; }
 .top .in { padding-block: 10px; display: flex; align-items: center; gap: 16px; }
 .brand { display: flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; font-weight: 700; font-size: 19px; margin-right: auto; }
+.brand picture { display: flex; }
 .brand img { width: 34px; height: 34px; border-radius: 8px; }
 .top nav { display: flex; gap: 18px; flex-wrap: wrap; }
 .top nav a { color: var(--soft); text-decoration: none; font-weight: 600; font-size: 16px; }
