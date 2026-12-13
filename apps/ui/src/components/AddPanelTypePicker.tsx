@@ -9,6 +9,7 @@ import VideocamOutlinedIcon from "@mui/icons-material/VideocamOutlined";
 import ScheduleIcon from "@mui/icons-material/Schedule";
 import WbCloudyOutlinedIcon from "@mui/icons-material/WbCloudyOutlined";
 import CalendarMonthOutlinedIcon from "@mui/icons-material/CalendarMonthOutlined";
+import ChecklistRoundedIcon from "@mui/icons-material/ChecklistRounded";
 import MemoryIcon from "@mui/icons-material/Memory";
 import MeetingRoomOutlinedIcon from "@mui/icons-material/MeetingRoomOutlined";
 import DevicesOtherOutlinedIcon from "@mui/icons-material/DevicesOtherOutlined";
@@ -44,6 +45,7 @@ const TYPE_ICON: Record<string, SvgIconComponent> = {
   "panel.clock": ScheduleIcon,
   "panel.weather": WbCloudyOutlinedIcon,
   "panel.calendar": CalendarMonthOutlinedIcon,
+  "panel.list": ChecklistRoundedIcon,
   "panel.system": MemoryIcon,
   "panel.rooms": MeetingRoomOutlinedIcon,
   "panel.devices": DevicesOtherOutlinedIcon,

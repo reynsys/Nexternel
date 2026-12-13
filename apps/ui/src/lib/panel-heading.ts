@@ -82,6 +82,8 @@ function singlePurposeTitle(panel: PanelHeadingSource): { title: string; area: s
   const kind = normalizePanelKind(panel.type);
   if (kind === "panel.calendar") return { title: calendarTitleLabel(), area: null };
   if (kind === "panel.clock") return { title: "Clock", area: null };
+  // The list's own name replaces this as soon as the panel has loaded it (ListWidget).
+  if (kind === "panel.list") return { title: "To-do list", area: null };
   if (kind === "panel.weather") return { title: "Weather", area: null };
   if (kind === "panel.system") return { title: "System information", area: null };
   if (kind === "panel.rooms") return { title: "Dashboard Menu", area: null };

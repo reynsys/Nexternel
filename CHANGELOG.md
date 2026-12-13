@@ -2,6 +2,12 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.11.1 — 13/12/2026
+
+- **To-do lists:** add a **To-do list** panel to a dashboard and choose a list, or make a new one, for example Shopping. Type in the Add box, tick things off, and **Remove ticked** clears the ticked ones. Everyone shares the same lists, and every screen shows a change at once.
+- **Activity** has a **Lists** filter: who added or ticked what.
+- Lists are kept in backups.
+
 ## V5.10.1 — 12/12/2026
 
 - **One press, several things (scenes):** in Automations choose the Trigger **Press to Start**. Then add the automation to a Controls panel on a dashboard, like any switch, in any switch style. On does all its Actions at once; Off puts every device back as it was before.

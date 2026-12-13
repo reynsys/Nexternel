@@ -10,7 +10,7 @@ import { SwitchRepeats } from "./switch-repeats.js";
  * deleted, and Nexternel's own events (started, the message service lost and back, backups).
  */
 
-export type ActivityKind = "device" | "switch" | "update" | "dashboard" | "system" | "automation";
+export type ActivityKind = "device" | "switch" | "update" | "dashboard" | "system" | "automation" | "list";
 
 export async function ensureActivitySchema(): Promise<void> {
   await getPool().query(`

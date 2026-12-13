@@ -2,6 +2,7 @@ import type { WidgetInstance } from "../../api";
 
 export const GENERAL_WIDGET_TYPES = [
   "calendar",
+  "list",
   "clock",
   "weather",
   "system_info",
@@ -83,6 +84,8 @@ export function generalDefaultSize(type: GeneralWidgetType): { w: number; h: num
   switch (type) {
     case "calendar":
       return { w: 5, h: 7 };
+    case "list":
+      return { w: 4, h: 4 };
     case "weather":
       return { w: 8, h: 4 };
     case "system_info":
@@ -122,6 +125,8 @@ export function widgetTitleOr(
   if (t === fallback || t === widget.type) return undefined;
   if (
     t === "Calendar" ||
+    t === "List" ||
+    t === "To-do list" ||
     t === "Weather" ||
     t === "System information" ||
     t === "System" ||

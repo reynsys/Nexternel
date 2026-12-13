@@ -438,6 +438,24 @@ async function restoreAutomations(client: PoolClient, domain: DomainExport) {
   }
 }
 
+/** A restore replaces the lists. A backup from before they existed has none to say: the server keeps its own. */
+async function restoreLists(client: PoolClient, domain: DomainExport) {
+  if (!Array.isArray(domain.lists)) return;
+  await client.query(`DELETE FROM lists`);
+  for (const l of domain.lists) {
+    if (!l || typeof l.id !== "string" || typeof l.name !== "string" || !l.name.trim()) continue;
+    await client.query(`INSERT INTO lists (id, name) VALUES ($1::uuid, $2)`, [l.id, l.name.trim().slice(0, 40)]);
+    for (const i of Array.isArray(l.items) ? l.items.slice(0, 500) : []) {
+      if (!i || typeof i.text !== "string" || !i.text.trim()) continue;
+      const at = (v: unknown) => (typeof v === "string" && !Number.isNaN(Date.parse(v)) ? v : null);
+      await client.query(
+        `INSERT INTO list_items (list_id, text, done, added_by, created_at, done_at) VALUES ($1::uuid, $2, $3, $4, COALESCE($5::timestamptz, NOW()), $6::timestamptz)`,
+        [l.id, i.text.trim().slice(0, 200), i.done === true, typeof i.addedBy === "string" ? i.addedBy.slice(0, 100) : null, at(i.addedAt), i.done === true ? (at(i.doneAt) ?? new Date().toISOString()) : null]
+      );
+    }
+  }
+}
+
 export async function restoreDomain(
   domain: DomainExport,
   opts?: { preserveAdminUsername?: string }
@@ -503,6 +521,7 @@ export async function restoreDomain(
       forgetBellTopics();
     }
     await restoreAutomations(client, clean);
+    await restoreLists(client, clean);
     await client.query("COMMIT");
   } catch (err) {
     await client.query("ROLLBACK");

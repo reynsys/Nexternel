@@ -10,6 +10,7 @@ import RemoveCircleOutlineIcon from "@mui/icons-material/RemoveCircleOutline";
 import WarningAmberRoundedIcon from "@mui/icons-material/WarningAmberRounded";
 import DashboardRoundedIcon from "@mui/icons-material/DashboardRounded";
 import SettingsSuggestRoundedIcon from "@mui/icons-material/SettingsSuggestRounded";
+import ChecklistRoundedIcon from "@mui/icons-material/ChecklistRounded";
 import { api, type ActivityEntry, type ActivityKind } from "../api";
 import { useLiveChanges } from "../lib/live-changes";
 import { fullDate } from "../lib/full-date";
@@ -21,6 +22,7 @@ const KIND: Record<ActivityKind, { label: string; icon: SvgIconComponent }> = {
   update: { label: "Updates", icon: SystemUpdateAltRoundedIcon },
   dashboard: { label: "Dashboards", icon: DashboardRoundedIcon },
   automation: { label: "Automations", icon: AutoModeRoundedIcon },
+  list: { label: "Lists", icon: ChecklistRoundedIcon },
   system: { label: "Nexternel", icon: SettingsSuggestRoundedIcon },
 };
 

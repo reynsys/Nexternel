@@ -4,6 +4,7 @@ import ThermostatRoundedIcon from "@mui/icons-material/ThermostatRounded";
 import type { SvgIconComponent } from "@mui/icons-material";
 import BatteryFullIcon from "@mui/icons-material/BatteryFull";
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
+import ChecklistRoundedIcon from "@mui/icons-material/ChecklistRounded";
 import DevicesOtherIcon from "@mui/icons-material/DevicesOther";
 import MemoryIcon from "@mui/icons-material/Memory";
 import MeetingRoomIcon from "@mui/icons-material/MeetingRoom";
@@ -67,6 +68,7 @@ const KIND_ICONS: Record<string, SvgIconComponent> = {
   // Panels whose title is not one reading: the kind of panel.
   "panel.clock": ScheduleIcon,
   "panel.calendar": CalendarMonthIcon,
+  "panel.list": ChecklistRoundedIcon,
   "panel.weather": CloudIcon,
   "panel.system": MemoryIcon,
   "panel.rooms": MeetingRoomIcon,

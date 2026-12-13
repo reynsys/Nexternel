@@ -1538,6 +1538,18 @@ export const api = {
 
   /** Dates for the Calendar panel, brought by extensions. */
   calendar: () => apiFetch<CalendarResponse>("/api/v1/calendar"),
+  /** Lists for List panels (to-do, shopping, …), shared by everyone. */
+  lists: () => apiFetch<{ lists: ListSummary[] }>("/api/v1/lists"),
+  list: (id: string) => apiFetch<{ list: ListWithItems }>(`/api/v1/lists/${encodeURIComponent(id)}`),
+  makeList: (name: string) => apiFetch<{ id: string }>("/api/v1/lists", { method: "POST", body: JSON.stringify({ name }) }),
+  renameList: (id: string, name: string) =>
+    apiFetch<{ ok: true }>(`/api/v1/lists/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify({ name }) }),
+  deleteList: (id: string) => apiFetch<{ ok: true }>(`/api/v1/lists/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  addToList: (id: string, text: string) =>
+    apiFetch<{ id: string }>(`/api/v1/lists/${encodeURIComponent(id)}/items`, { method: "POST", body: JSON.stringify({ text }) }),
+  setListItemDone: (id: string, itemId: string, done: boolean) =>
+    apiFetch<{ ok: true }>(`/api/v1/lists/${encodeURIComponent(id)}/items/${encodeURIComponent(itemId)}`, { method: "PUT", body: JSON.stringify({ done }) }),
+  clearListDone: (id: string) => apiFetch<{ cleared: number }>(`/api/v1/lists/${encodeURIComponent(id)}/clear-done`, { method: "POST" }),
 
   pluginPanelContent: (pluginId: string, panelId: string) =>
     apiFetch<{ content: { title: string; body: string; updatedAt: string } | null }>(
@@ -2712,7 +2724,10 @@ export type AutomationStatus = { kind: "off" | "running" | "problem" | "waiting"
 export type Automation = { id: string; name: string; enabled: boolean; definition: AutomationDefinition; words: AutomationWords; status: AutomationStatus | null };
 
 /** One line of the Activity log. */
-export type ActivityKind = "device" | "switch" | "update" | "dashboard" | "system" | "automation";
+export type ListSummary = { id: string; name: string; open: number; done: number };
+export type ListItem = { id: string; text: string; done: boolean; addedBy: string | null; addedAt: string; doneAt: string | null };
+export type ListWithItems = { id: string; name: string; items: ListItem[] };
+export type ActivityKind = "device" | "switch" | "update" | "dashboard" | "system" | "automation" | "list";
 export type ActivityEntry = { at: string; kind: ActivityKind; deviceId: string | null; device: string | null; text: string; who: string | null; /** An automation's entry: its name, how it went, and what each item did. */ automation?: string | null; result?: "ok" | "problem" | "stopped" | null; detail?: string | null };
 
 /** A board's health report (every minute, and on Check now). */

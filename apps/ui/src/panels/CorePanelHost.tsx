@@ -73,6 +73,7 @@ export function CorePanelHost({ panel, sectionRoomId }: Props) {
           weatherConfig={weatherConfig}
           devicesConfig={devicesConfig}
           clockConfig={dataConfig}
+          ownTitle={panel.title ?? null}
           widgetTitle={title}
           panelLayout={appearanceLayout}
           panelDirection={panelDirection}

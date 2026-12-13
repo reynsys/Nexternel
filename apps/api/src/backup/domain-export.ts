@@ -4,6 +4,7 @@ import { loadCustomStatusSettings } from "../capabilities/status-lights.js";
 import { decryptSecret, isEncryptedSecret } from "../plugins/secrets.js";
 import { getBellTopics, getOfflineMinutes } from "../notifications/topics.js";
 import { listAutomations } from "../automations/store.js";
+import { exportLists, type ExportedList } from "../lists/store.js";
 import { getHome, getPlace, getTermsRecord, type HomePlace } from "../system/home.js";
 import { getPool } from "../db.js";
 import { buildConfigPayload } from "../migrate/export-config.js";
@@ -109,6 +110,8 @@ export type DomainExport = {
   /** Automations, and the place for sunrise and sunset (V5.7.1+). */
   automations?: { id: string; name: string; enabled: boolean; definition: unknown }[];
   place?: HomePlace | null;
+  /** Lists for List panels, with everything on them (versions after V5.10.1). */
+  lists?: ExportedList[];
   integrations: {
     octopus: ExportedOctopus | null;
     /** Installed plugins (V5.2.86+). Secret settings are stored readable here — the backup itself is encrypted. */
@@ -347,6 +350,7 @@ export async function exportDomain(): Promise<DomainExport> {
     home: { name: (await getHome()).name, terms: await getTermsRecord() },
     automations: (await listAutomations()).list.map(({ id, name, enabled, definition }) => ({ id, name, enabled, definition })),
     place: await getPlace(),
+    lists: await exportLists(),
   });
 }
 

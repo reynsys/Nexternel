@@ -56,6 +56,7 @@ import {
 } from "../lib/dashboard-document";
 import { ReadingList } from "../components/ReadingList";
 import { AddPanelSteps } from "../components/AddPanelSteps";
+import { PanelListFields } from "../components/PanelListFields";
 import { capabilitiesForSlot } from "../lib/slot-bindings";
 import { asSwitchCapability } from "../panels/panel-capabilities";
 import { PanelCameraContentFields } from "../components/PanelCameraContentFields";
@@ -157,6 +158,7 @@ function DashboardPageContent() {
   const [addPanelSystemIds, setAddPanelSystemIds] = useState<string[]>([]);
   const [addPanelCapabilityIds, setAddPanelCapabilityIds] = useState<string[]>([]);
   const [addPanelCameraIds, setAddPanelCameraIds] = useState<string[]>([]);
+  const [addPanelListId, setAddPanelListId] = useState("");
   const [addPanelCameras, setAddPanelCameras] = useState<CameraRecord[]>([]);
   const [addPanelContentMode, setAddPanelContentMode] = useState<PanelContentMode>("manual");
   const [addPanelScopeCapabilities, setAddPanelScopeCapabilities] = useState<
@@ -259,6 +261,7 @@ function DashboardPageContent() {
   }, [addPanelIsCore, addPanelType, addPanelContentMode, addPanelScopeCapabilities, addPanelCapabilityIds, addPanelSlotValues, capabilities]);
   const addPanelShowsSystemFilter = addPanelIsCore && panelUsesCapabilityScope(addPanelType);
   const addPanelShowsCameraContent = addPanelIsCore && addPanelType === "panel.camera";
+  const addPanelShowsList = addPanelIsCore && addPanelType === "panel.list";
   const addPanelValidation = useMemo(
     () =>
       validateAddPanelReady({
@@ -269,8 +272,10 @@ function DashboardPageContent() {
         scopeCapabilities: addPanelScopeCapabilities,
         cameras: addPanelCameras,
         slotValues: addPanelSlotValues,
+        listId: addPanelListId,
       }),
     [
+      addPanelListId,
       addPanelType,
       addPanelContentMode,
       addPanelCapabilityIds,
@@ -284,7 +289,7 @@ function DashboardPageContent() {
   const bindingSlots = selectedContribution?.bindingSlots ?? [];
   const hasBindingSlots = bindingSlots.length > 0;
   /** The chosen kind needs step 2 (choosing what it shows); a clock or the weather does not. */
-  const addPanelNeedsContent = addPanelShowsSystemFilter || addPanelShowsCameraContent || (!addPanelIsCore && hasBindingSlots);
+  const addPanelNeedsContent = addPanelShowsSystemFilter || addPanelShowsCameraContent || addPanelShowsList || (!addPanelIsCore && hasBindingSlots);
 
 
 
@@ -642,6 +647,7 @@ function DashboardPageContent() {
     setAddPanelSystemIds([]);
     setAddPanelCapabilityIds([]);
     setAddPanelCameraIds([]);
+    setAddPanelListId("");
     setAddPanelCameras([]);
     setAddPanelScopeCapabilities([]);
     setAddPanelSlotValues({});
@@ -669,6 +675,7 @@ function DashboardPageContent() {
       scopeCapabilities: addPanelScopeCapabilities,
       cameras: addPanelCameras,
       slotValues: addPanelSlotValues,
+      listId: addPanelListId,
     });
     if (!validation.ok) {
       setError(validation.message);
@@ -777,6 +784,7 @@ function DashboardPageContent() {
               ...(addPanelType === "panel.charts"
                 ? { chartRange: "24h", chartPresetId: "line-basic" }
                 : {}),
+              ...(addPanelType === "panel.list" ? { listId: addPanelListId } : {}),
               appearance: { layout: "card" },
               ...statusLightConfig(addPanelStatusLight),
             },
@@ -1392,6 +1400,8 @@ function DashboardPageContent() {
                   onChange={setAddPanelCapabilityIds}
                 />
               ) : null}
+
+              {addPanelShowsList ? <PanelListFields value={addPanelListId} onChange={setAddPanelListId} /> : null}
 
               {addPanelShowsCameraContent ? (
                 <PanelCameraContentFields cameraIds={addPanelCameraIds} onCameraIdsChange={setAddPanelCameraIds} options={addPanelCameras} />

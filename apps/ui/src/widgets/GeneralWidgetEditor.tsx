@@ -29,6 +29,8 @@ import { readTitleIcon, writeTitleIcon } from "../lib/panel-title-icon";
 import { PanelMotionField } from "../components/PanelMotionField";
 import { readPanelMotion, writePanelMotion, type PanelMotion } from "../lib/motion";
 import { PlaceSearch, type ChosenPlace } from "../components/PlaceSearch";
+import { PanelListFields } from "../components/PanelListFields";
+import { readListId } from "./general/list-config";
 
 /** A weather panel that has never had a place chosen shows London (as before). */
 const DEFAULT_PLACE: ChosenPlace = { name: "London", latitude: 51.5074, longitude: -0.1278 };
@@ -46,6 +48,7 @@ type Props = {
 
 const TYPE_LABELS: Record<GeneralWidgetType, string> = {
   calendar: "Calendar",
+  list: "To-do list",
   clock: "Clock",
   weather: "Weather",
   system_info: "System",
@@ -60,6 +63,8 @@ export function GeneralWidgetEditor({ open, widget, onClose, onSave, automatic, 
   const [weatherPlace, setWeatherPlace] = useState<ChosenPlace>(DEFAULT_PLACE);
   const [offlineOnly, setOfflineOnly] = useState(false);
   const [cameraId, setCameraId] = useState("");
+  const [listId, setListId] = useState("");
+  const [listName, setListName] = useState<string | null>(null);
   const [cameras, setCameras] = useState<CameraRecord[]>([]);
   const [clockFace, setClockFace] = useState<ClockFace>("digital");
   const [clockDial, setClockDial] = useState<ClockDial>("classic");
@@ -82,6 +87,7 @@ export function GeneralWidgetEditor({ open, widget, onClose, onSave, automatic, 
     setTitleIcon(readTitleIcon(widget.config));
     setMotion(readPanelMotion(widget.config));
     setCameraId(parseCameraConfig(widget.config).cameraId);
+    setListId(readListId(widget.config));
     if (type === "clock") {
       const clock = parseClockConfig(widget.config);
       setClockFace(clock.face);
@@ -103,7 +109,8 @@ export function GeneralWidgetEditor({ open, widget, onClose, onSave, automatic, 
   if (!widget || !isGeneralWidgetType(widget.type)) return null;
 
   const type = widget.type;
-  const label = TYPE_LABELS[type];
+  // A List panel is called by its list's name unless it has its own title.
+  const label = type === "list" && listName ? listName : TYPE_LABELS[type];
 
   function buildPatch(): Partial<WidgetInstance> {
     if (!widget) return {};
@@ -118,6 +125,9 @@ export function GeneralWidgetEditor({ open, widget, onClose, onSave, automatic, 
     }
     if (type === "camera") {
       config.cameraId = cameraId;
+    }
+    if (type === "list") {
+      config.listId = listId;
     }
     if (type === "clock") {
       config.clockFace = clockFace;
@@ -146,7 +156,7 @@ export function GeneralWidgetEditor({ open, widget, onClose, onSave, automatic, 
     <PanelEditorShell
       open={open}
       title={`Edit ${title.trim() || label}`}
-      kindLabel={label}
+      kindLabel={TYPE_LABELS[type]}
       preview={open && renderPreview ? renderPreview(buildPatch()) : null}
       onCancel={onClose}
       onApply={handleApply}
@@ -155,7 +165,7 @@ export function GeneralWidgetEditor({ open, widget, onClose, onSave, automatic, 
           id: "content",
           label: "Content",
           content:
-            type === "weather" || type === "device_status" || type === "camera" ? (
+            type === "weather" || type === "device_status" || type === "camera" || type === "list" ? (
               <>
         {type === "weather" && (
           <>
@@ -165,6 +175,8 @@ export function GeneralWidgetEditor({ open, widget, onClose, onSave, automatic, 
             </Typography>
           </>
         )}
+
+        {type === "list" && <PanelListFields value={listId} onChange={setListId} onName={setListName} />}
 
         {type === "device_status" && (
           <FormControlLabel

@@ -2,7 +2,7 @@ import type { FastifyPluginAsync } from "fastify";
 import { requirePermission } from "../auth/rbac.js";
 import { listActivity, type ActivityKind } from "./activity.js";
 
-const KINDS = new Set<ActivityKind>(["device", "switch", "update", "dashboard", "system", "automation"]);
+const KINDS = new Set<ActivityKind>(["device", "switch", "update", "dashboard", "system", "automation", "list"]);
 const UUID = /^[0-9a-f-]{36}$/i;
 
 export const activityRoutes: FastifyPluginAsync = async (app) => {

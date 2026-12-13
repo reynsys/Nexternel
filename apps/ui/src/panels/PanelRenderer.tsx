@@ -9,6 +9,7 @@ import type {
 import { CameraPanel } from "./CameraPanel";
 import { CalendarPanel } from "./CalendarPanel";
 import { ClockPanel } from "./ClockPanel";
+import { ListPanel } from "./ListPanel";
 import { ChartsPanel } from "./ChartsPanel";
 import { ControlsPanel } from "./ControlsPanel";
 import { DevicesPanel } from "./DevicesPanel";
@@ -33,6 +34,8 @@ type Props = {
   weatherConfig?: Record<string, unknown>;
   devicesConfig?: Record<string, unknown>;
   clockConfig?: Record<string, unknown>;
+  /** The panel's own saved title (a List panel without one is called by its list's name). */
+  ownTitle?: string | null;
   /** Persisted dashboard tile title — never auto-filled from panel kind. */
   widgetTitle?: string | null;
 };
@@ -53,6 +56,7 @@ export function PanelRenderer({
   weatherConfig,
   devicesConfig,
   clockConfig,
+  ownTitle,
   widgetTitle,
 }: Props) {
   const kind = normalizePanelKind(panelKind);
@@ -95,6 +99,8 @@ export function PanelRenderer({
       return <CalendarPanel title={title} />;
     case "panel.clock":
       return <ClockPanel title={title} config={clockConfig} />;
+    case "panel.list":
+      return <ListPanel title={ownTitle?.trim() || undefined} config={clockConfig} />;
     case "panel.devices":
       return <DevicesPanel config={devicesConfig} title={title} />;
     case "panel.system":

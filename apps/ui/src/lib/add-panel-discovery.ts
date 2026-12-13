@@ -13,6 +13,7 @@ export const DASHBOARD_ADD_PANEL_TYPES: ReadonlySet<string> = new Set([
   "panel.clock",
   "panel.weather",
   "panel.calendar",
+  "panel.list",
   "panel.system",
   "panel.rooms",
 ]);
@@ -75,6 +76,7 @@ const ADD_PANEL_COPY: Record<string, { label?: string; description: string }> = 
   "panel.clock": { description: "The time and today’s date." },
   "panel.weather": { description: "Today’s weather and the next few days." },
   "panel.calendar": { description: "The days of this month." },
+  "panel.list": { label: "To-do list", description: "A to-do or shopping list: add things and tick them off." },
   "panel.system": {
     label: "System information",
     description: "How this home’s server is doing.",

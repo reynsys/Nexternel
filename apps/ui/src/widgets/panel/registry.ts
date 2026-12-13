@@ -38,6 +38,7 @@ export function panelLabel(type: string): string {
     "panel.camera": "Cameras",
     "panel.weather": "Weather",
     "panel.calendar": "Calendar",
+    "panel.list": "To-do list",
     "panel.clock": "Clock",
     "panel.devices": "Devices",
     "panel.system": "System",

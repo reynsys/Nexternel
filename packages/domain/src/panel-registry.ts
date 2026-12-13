@@ -130,6 +130,16 @@ export const CORE_PANEL_REGISTRY: readonly PanelDefinition[] = [
     defaultSize: { w: 5, h: 7, minW: 3, minH: 3 },
   },
   {
+    kind: "panel.list",
+    label: "To-do list",
+    description: "A to-do or shopping list: add things and tick them off.",
+    scopeMode: "integration",
+    supportedKinds: [],
+    userSelectable: true,
+    sortOrder: 56,
+    defaultSize: { w: 4, h: 4, minW: 2, minH: 3 },
+  },
+  {
     kind: "panel.clock",
     label: "Clock",
     description: "The time and today’s date.",

@@ -11,6 +11,8 @@ export type AddPanelValidationInput = {
   scopeCapabilities: ResolvedPanelCapability[];
   cameras: CameraRecord[];
   slotValues: Record<string, string>;
+  /** A List panel's list (absent: not a List panel). */
+  listId?: string;
 };
 
 export type AddPanelValidationResult =
@@ -33,6 +35,10 @@ export function validateAddPanelReady(input: AddPanelValidationInput): AddPanelV
   }
 
   const kind = input.panelType;
+
+  if (kind === "panel.list") {
+    return input.listId ? { ok: true } : { ok: false, message: "Choose a list, or make a new one." };
+  }
 
   if (kind === "panel.camera") {
     if (input.cameras.length === 0) {

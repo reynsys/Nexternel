@@ -174,6 +174,8 @@ apps/api/src/index.ts
 apps/api/src/installation-meta.ts
 apps/api/src/lib/host-metrics.ts
 apps/api/src/lib/server-temperature.ts
+apps/api/src/lists/routes.ts
+apps/api/src/lists/store.ts
 apps/api/src/live/changes.test.ts
 apps/api/src/live/changes.ts
 apps/api/src/migrate/align-mqtt-topics.test.ts
@@ -392,6 +394,7 @@ apps/ui/src/components/panel-editor/PanelEditorShell.tsx
 apps/ui/src/components/panel-editor/PanelPlaceActions.tsx
 apps/ui/src/components/panel-editor/PluginPanelEditor.tsx
 apps/ui/src/components/PanelItemGrid.tsx
+apps/ui/src/components/PanelListFields.tsx
 apps/ui/src/components/PanelMotionField.tsx
 apps/ui/src/components/PanelNotice.tsx
 apps/ui/src/components/PanelTile.tsx
@@ -649,6 +652,7 @@ apps/ui/src/panels/flow-layout.test.ts
 apps/ui/src/panels/flow-layout.ts
 apps/ui/src/panels/grid-geometry.test.ts
 apps/ui/src/panels/grid-geometry.ts
+apps/ui/src/panels/ListPanel.tsx
 apps/ui/src/panels/panel-capabilities.ts
 apps/ui/src/panels/PanelHost.tsx
 apps/ui/src/panels/PanelItemChrome.tsx
@@ -797,6 +801,8 @@ apps/ui/src/widgets/general/ClockWidget.tsx
 apps/ui/src/widgets/general/config.ts
 apps/ui/src/widgets/general/DeviceStatusWidget.tsx
 apps/ui/src/widgets/general/heading.ts
+apps/ui/src/widgets/general/list-config.ts
+apps/ui/src/widgets/general/ListWidget.tsx
 apps/ui/src/widgets/general/SystemInfoWidget.tsx
 apps/ui/src/widgets/general/tile-type.ts
 apps/ui/src/widgets/general/weather-icons.ts
