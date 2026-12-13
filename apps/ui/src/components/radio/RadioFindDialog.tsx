@@ -6,6 +6,7 @@ import { api, type RadioChoice, type RadioStation } from "../../api";
 import { ListHeading, listRowsSx } from "../ListHeading";
 import { insetSx } from "../../skins/surfaceStyles";
 import { play, stop, useRadioPlayer } from "../../lib/radio/player";
+import { announceLocalChange } from "../../lib/live-changes";
 import { StationRow, quality } from "./RadioParts";
 
 type Choices = { countries: RadioChoice[]; languages: RadioChoice[]; tags: RadioChoice[] };
@@ -33,6 +34,7 @@ export function RadioFindDialog({ open, onClose, mine }: { open: boolean; onClos
   const [tag, setTag] = useState("");
   const [found, setFound] = useState<RadioStation[] | null>(null);
   const [more, setMore] = useState(false);
+  const [next, setNext] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [added, setAdded] = useState<Set<string>>(new Set());
@@ -61,7 +63,8 @@ export function RadioFindDialog({ open, onClose, mine }: { open: boolean; onClos
       const r = await api.searchRadio({ name: name.trim(), country, language, tag, offset });
       if (n !== asked.current) return;
       setFound((prev) => (offset && prev ? [...prev, ...r.stations.filter((s) => !prev.some((p) => p.uuid === s.uuid))] : r.stations));
-      setMore(r.stations.length >= 40);
+      setMore(r.more);
+      setNext(r.next);
       setError(null);
     } catch (err) {
       if (n === asked.current) setError(errorText(err));
@@ -74,6 +77,8 @@ export function RadioFindDialog({ open, onClose, mine }: { open: boolean; onClos
     try {
       await api.addRadioStation(st.uuid);
       setAdded((s) => new Set(s).add(st.uuid));
+      // This screen's Radio panels show it at once (other screens hear it from Nexternel).
+      announceLocalChange("radio");
       setError(null);
     } catch (err) {
       setError(errorText(err));
@@ -131,7 +136,7 @@ export function RadioFindDialog({ open, onClose, mine }: { open: boolean; onClos
           )}
         </Box>
         {more && found?.length ? (
-          <Button variant="outlined" disabled={busy} onClick={() => void search(found.length)} sx={{ alignSelf: "center" }}>
+          <Button variant="outlined" disabled={busy} onClick={() => void search(next)} sx={{ alignSelf: "center" }}>
             Show more
           </Button>
         ) : null}

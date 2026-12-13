@@ -126,20 +126,28 @@ export type SearchInput = { name?: string; countryCode?: string; language?: stri
 export const SEARCH_PAGE = 40;
 
 /** Stations that work, most listened first. */
-export async function searchStations(input: SearchInput): Promise<RadioStation[]> {
+/** One page of the world list. Some stations of a page are left out (HLS, unknown sound), so the
+ * screen asks for the next page at `next`, and `more` says whether the world list has more. */
+export async function searchStations(input: SearchInput): Promise<{ stations: RadioStation[]; next: number; more: boolean }> {
+  const offset = Math.max(0, Math.min(input.offset ?? 0, 5000));
   const q = new URLSearchParams({
     hidebroken: "true",
     order: "clickcount",
     reverse: "true",
     limit: String(SEARCH_PAGE),
-    offset: String(Math.max(0, Math.min(input.offset ?? 0, 5000))),
+    offset: String(offset),
   });
   if (input.name) q.set("name", input.name.slice(0, 80));
   if (input.countryCode) q.set("countrycode", input.countryCode.slice(0, 2));
   if (input.language) q.set("language", input.language.slice(0, 60));
   if (input.tag) q.set("tag", input.tag.slice(0, 60));
   const raw = await ask<RawStation[]>(`/json/stations/search?${q}`);
-  return (Array.isArray(raw) ? raw : []).map(toStation).filter((s): s is RadioStation => s !== null);
+  const page = Array.isArray(raw) ? raw : [];
+  return {
+    stations: page.map(toStation).filter((s): s is RadioStation => s !== null),
+    next: offset + page.length,
+    more: page.length >= SEARCH_PAGE,
+  };
 }
 
 const byUuid = new Map<string, { station: RadioStation | null; at: number }>();

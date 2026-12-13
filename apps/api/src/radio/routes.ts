@@ -84,14 +84,13 @@ export const radioRoutes: FastifyPluginAsync = async (app) => {
     const q = request.query;
     const countryCode = text(q.country, 2).toUpperCase();
     try {
-      const stations = await searchStations({
+      return await searchStations({
         name: text(q.name, 80) || undefined,
         countryCode: /^[A-Z]{2}$/.test(countryCode) ? countryCode : undefined,
         language: text(q.language, 60) || undefined,
         tag: text(q.tag, 60) || undefined,
         offset: Number.parseInt(q.offset ?? "0", 10) || 0,
       });
-      return { stations };
     } catch (err) {
       return unreachable(reply, err instanceof DirectoryError ? err.message : "The world list of stations can’t be reached right now.");
     }

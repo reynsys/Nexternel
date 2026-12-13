@@ -2,6 +2,11 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.12.3 — 13/12/2026
+
+- **Radio:** **Show more** in Find stations now always appears while there are more stations to see.
+- A station you add appears on the Radio panel at once, without refreshing the page.
+
 ## V5.12.2 — 13/12/2026
 
 - **Radio:** the Find stations list now scrolls, and the window has a **Done** button. A new Radio panel starts smaller.

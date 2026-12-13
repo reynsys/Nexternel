@@ -1559,7 +1559,7 @@ export const api = {
   searchRadio: (q: { name?: string; country?: string; language?: string; tag?: string; offset?: number }) => {
     const p = new URLSearchParams();
     for (const [k, v] of Object.entries(q)) if (v !== undefined && v !== "") p.set(k, String(v));
-    return apiFetch<{ stations: RadioStation[] }>(`/api/v1/radio/search?${p}`);
+    return apiFetch<{ stations: RadioStation[]; next: number; more: boolean }>(`/api/v1/radio/search?${p}`);
   },
   radioChoices: () => apiFetch<{ countries: RadioChoice[]; languages: RadioChoice[]; tags: RadioChoice[] }>("/api/v1/radio/choices"),
   radioNow: (uuid: string) => apiFetch<RadioNow>(`/api/v1/radio/now/${encodeURIComponent(uuid)}`),
