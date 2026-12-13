@@ -1,11 +1,11 @@
 /**
  * This screen's part of the home's radio. There is one radio for the home, kept by Nexternel and
  * shown the same on every screen: the station, Playing or Stopped, the volume, the sound settings,
- * the sleep timer and where the sound comes out (the speaker: one open screen, named by its Area).
+ * the sleep timer and where the sound comes out (the speaker: one open screen: Tablet, Phone or Computer).
  * Every screen is a remote control; only the speaker screen makes the sound.
  *
- * Every open screen tells Nexternel it is here (and in which Area) so it can be chosen in "Play on".
- * The Area and the screen's own speaker choice (where the screen allows it) belong to this screen.
+ * Every open screen tells Nexternel it is here so it can be chosen in "Play on". The screen's own
+ * speaker choice (where the screen allows it) belongs to this screen.
  *
  * On the speaker screen the sound comes through Nexternel and goes through the equaliser, balance,
  * night mode, same-volume and volume before the speaker; the sound bars read it just before it.
@@ -25,14 +25,13 @@ export type RadioView = {
   now: RadioNow;
   /** This screen's id (to mark it in "Play on"). */
   me: string;
-  /** The speaker screen's name ("" when none is open). */
+  /** The speaker screen's name: "This screen" here, else Tablet, Phone or Computer ("" when none is open). */
   speakerName: string;
   /** This screen is the speaker. */
   here: boolean;
 };
 
 const ID_KEY = "nx.radio.screen-id";
-const AREA_KEY = "nx.radio.area";
 const OUTPUT_KEY = "nx.radio.output";
 
 const newId = () =>
@@ -70,7 +69,7 @@ function publish(patch: Partial<RadioView>) {
   const next = { ...view, ...patch };
   const r = next.radio;
   next.here = Boolean(r && r.speaker === me);
-  next.speakerName = (r && next.screens.find((s) => s.id === r.speaker)?.name) ?? "";
+  next.speakerName = next.here ? "This screen" : ((r && next.screens.find((s) => s.id === r.speaker)?.name) ?? "");
   view = next;
   for (const l of listeners) l();
 }
@@ -123,7 +122,7 @@ async function sayHere() {
     return;
   }
   try {
-    await api.radioHere(me, stored(AREA_KEY) || null);
+    await api.radioHere(me);
   } catch {
     /* next time */
   }
@@ -138,7 +137,6 @@ export function startRadioScreen(): void {
   // A missed notice is caught up within a minute.
   window.setInterval(() => void loadState(), 60_000);
   onLiveChanges(["radio-state"], () => void loadState());
-  onLiveChanges(["rooms"], () => void sayHere());
   // Closing the page takes this screen out of "Play on" at once.
   window.addEventListener("pagehide", () => void api.radioBye(me).catch(() => undefined));
   window.addEventListener("pageshow", (e) => {
@@ -148,23 +146,6 @@ export function startRadioScreen(): void {
   window.addEventListener("pointerdown", () => {
     if (localStatus === "needsTouch" && localStation) void startLocal(localStation);
   });
-}
-
-/** The Area this screen is in ("" = not set). */
-export function useScreenArea(): string {
-  return useSyncExternalStore(
-    (l) => {
-      listeners.add(l);
-      return () => listeners.delete(l);
-    },
-    () => stored(AREA_KEY)
-  );
-}
-
-export function setScreenArea(areaId: string): void {
-  store(AREA_KEY, areaId);
-  for (const l of listeners) l();
-  void sayHere().then(loadState);
 }
 
 // ---- Controls (any screen) ------------------------------------------------------------------

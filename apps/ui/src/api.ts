@@ -1565,8 +1565,7 @@ export const api = {
   radioNow: (uuid: string) => apiFetch<RadioNow>(`/api/v1/radio/now/${encodeURIComponent(uuid)}`),
   /** The home's radio (one, the same on every screen) and the open screens that can play it. */
   radioState: () => apiFetch<{ radio: SharedRadio; screens: RadioScreen[] }>("/api/v1/radio/state"),
-  radioHere: (screen: string, areaId: string | null) =>
-    apiFetch<{ ok: true }>("/api/v1/radio/here", { method: "POST", body: JSON.stringify({ screen, areaId }) }),
+  radioHere: (screen: string) => apiFetch<{ ok: true }>("/api/v1/radio/here", { method: "POST", body: JSON.stringify({ screen }) }),
   /** The screen is closing (sent as the page goes away). */
   radioBye: (screen: string) =>
     apiFetch<{ ok: true }>("/api/v1/radio/here", { method: "POST", keepalive: true, body: JSON.stringify({ screen, gone: true }) }),
@@ -2787,8 +2786,8 @@ export type SharedRadio = {
   sound: RadioSound;
   sleepAt: string | null;
 };
-/** An open screen that can play the radio, named by its Area. */
-export type RadioScreen = { id: string; name: string; areaId: string | null };
+/** An open screen that can play the radio: Tablet, Phone or Computer (numbered when several). */
+export type RadioScreen = { id: string; name: string };
 /** Where a screen plays a station from, and its logo (both through Nexternel). */
 export const radioListenUrl = (uuid: string) => apiUrl(`/api/v1/radio/listen/${encodeURIComponent(uuid)}`);
 export const radioLogoUrl = (uuid: string) => apiUrl(`/api/v1/radio/logo/${encodeURIComponent(uuid)}`);

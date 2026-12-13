@@ -2,6 +2,11 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.12.6 — 13/12/2026
+
+- **Radio:** the speaker button names the device the sound comes from: **This screen**, **Tablet**, **Phone** or **Computer** (numbered when there are several). Nothing to set up; the Area choice in Sound is gone.
+- The speaker button, **Sound** and **Sleep timer** sit on one row.
+
 ## V5.12.5 — 13/12/2026
 
 - **Radio: one radio for the home.** Every Radio panel shows the same radio, and Play, Stop, Next and volume work from any screen.

@@ -26,7 +26,6 @@ import {
   savePreset,
 } from "./store.js";
 import { StreamError, nowPlaying, sendStation } from "./stream.js";
-import { getPool } from "../db.js";
 import {
   SCREEN_ID,
   chooseSpeaker,
@@ -151,23 +150,17 @@ export const radioRoutes: FastifyPluginAsync = async (app) => {
     return radioState();
   });
 
-  /** An open screen says it is here, and in which Area (every few seconds). */
+  /** An open screen says it is here (every few seconds). */
   app.post("/api/v1/radio/here", async (request, reply) => {
     if (!requirePermission(request, reply, "viewDashboards")) return;
-    const body = request.body as { screen?: unknown; areaId?: unknown; gone?: unknown } | null;
+    const body = request.body as { screen?: unknown; gone?: unknown } | null;
     const screen = text(body?.screen, 64);
     if (!SCREEN_ID.test(screen)) return refuse(reply, "This screen has no id.");
     if (body?.gone === true) {
       screenGone(screen);
       return { ok: true };
     }
-    const areaId = text(body?.areaId, 64);
-    let area: { id: string; name: string } | null = null;
-    if (UUID.test(areaId)) {
-      const r = await getPool().query<{ name: string }>(`SELECT name FROM rooms WHERE id = $1`, [areaId]);
-      if (r.rows[0]) area = { id: areaId, name: r.rows[0].name };
-    }
-    await screenHere(screen, area, request.headers["user-agent"]);
+    await screenHere(screen, request.headers["user-agent"]);
     return { ok: true };
   });
 

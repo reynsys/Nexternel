@@ -100,7 +100,7 @@ function Pill({ icon, label, onClick, active = false }: { icon: React.ReactNode;
 }
 
 /** Where the sound comes out: the speaker screen's name; pressing it chooses another open screen. */
-function SpeakerButton({ iconOnly = false }: { iconOnly?: boolean }) {
+function SpeakerButton({ iconOnly = false, grow = false }: { iconOnly?: boolean; grow?: boolean }) {
   const { radio, screens, me, speakerName } = useRadio();
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const label = speakerName || "Play on";
@@ -117,7 +117,7 @@ function SpeakerButton({ iconOnly = false }: { iconOnly?: boolean }) {
           startIcon={<SpeakerRoundedIcon />}
           onClick={(e) => setAnchor(e.currentTarget)}
           aria-label={`Play on: ${label}`}
-          sx={{ flexShrink: 1, minWidth: 0, maxWidth: 200, "& .MuiButton-startIcon": { flexShrink: 0 } }}
+          sx={{ flex: grow ? 1 : "0 1 auto", minWidth: 0, maxWidth: grow ? "none" : 200, justifyContent: grow ? "flex-start" : "center", "& .MuiButton-startIcon": { flexShrink: 0 } }}
         >
           <Box component="span" sx={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
             {label}
@@ -258,7 +258,9 @@ export function RadioWidget({ widget }: { widget: WidgetInstance }) {
     if (!smaller && top.h > 0 && (!full || Math.abs(full.h - top.h) >= 1 || Math.abs(full.w - box.w) >= 40)) setFull({ h: top.h, w: box.w });
   }, [smaller, top.h, box.w, full]);
   const small = lean || smaller;
-  const icons = tight || smaller;
+  /** Sound and Sleep timer as words beside the speaker button: only with room for all three. */
+  const rowPx = (wide ? Math.min(420, Math.round(box.w * 0.5)) : box.w) - 24;
+  const words = !smaller && rowPx >= 440;
 
   // On a phone or upright tablet the panel grows to fit: the player's measured height plus the lists.
   const playerPx = Math.ceil((fullKnown ?? top.h ?? 330) / Math.max(1, textScale));
@@ -537,10 +539,10 @@ export function RadioWidget({ widget }: { widget: WidgetInstance }) {
             {volume}%
           </Typography>
         )}
-        {icons ? (
-          // Not much height: Sound and Sleep timer as two icons at the end of the volume line.
+        {tight ? (
+          // Not much height: speaker, Sound and Sleep timer as icons at the end of the volume line.
           <>
-            {tight ? <SpeakerButton iconOnly /> : null}
+            <SpeakerButton iconOnly />
             <IconButton aria-label="Sound" onClick={() => setSounding(true)} sx={{ color: "primary.main" }}>
               <TuneRoundedIcon />
             </IconButton>
@@ -555,18 +557,33 @@ export function RadioWidget({ widget }: { widget: WidgetInstance }) {
         ) : null}
       </Box>
 
-      {/* Where the sound comes out, on its own line so a long Area name fits. */}
-      <Box sx={{ display: tight ? "none" : "flex", alignItems: "center", gap: 1, flexShrink: 0, minWidth: 0, "& > button": narrow ? { flex: 1, maxWidth: "none", justifyContent: "flex-start" } : {} }}>
-        <SpeakerButton />
-      </Box>
-      <Box sx={{ display: icons ? "none" : "flex", gap: 1, flexShrink: 0, "& > button": half }}>
-        <Pill icon={<TuneRoundedIcon />} label="Sound" onClick={() => setSounding(true)} />
-        <Pill
-          icon={<BedtimeOutlinedIcon />}
-          label={sleepAt ? `Sleep: off in ${duration(sleepAt - Date.now() + 59_000)}` : "Sleep timer"}
-          active={Boolean(sleepAt)}
-          onClick={(e) => setSleepMenu(e.currentTarget)}
-        />
+      {/* One row: where the sound comes out, Sound and Sleep timer (as icons when the row is short of room). */}
+      <Box sx={{ display: tight ? "none" : "flex", alignItems: "center", gap: 1, flexShrink: 0, minWidth: 0 }}>
+        <SpeakerButton grow={!words} />
+        {words ? (
+          <>
+            <Pill icon={<TuneRoundedIcon />} label="Sound" onClick={() => setSounding(true)} />
+            <Pill
+              icon={<BedtimeOutlinedIcon />}
+              label={sleepAt ? `Sleep: off in ${duration(sleepAt - Date.now() + 59_000)}` : "Sleep timer"}
+              active={Boolean(sleepAt)}
+              onClick={(e) => setSleepMenu(e.currentTarget)}
+            />
+          </>
+        ) : (
+          <>
+            <IconButton aria-label="Sound" onClick={() => setSounding(true)} sx={{ color: "primary.main", flexShrink: 0 }}>
+              <TuneRoundedIcon />
+            </IconButton>
+            <IconButton
+              aria-label={sleepAt ? `Sleep: off in ${duration(sleepAt - Date.now() + 59_000)}` : "Sleep timer"}
+              onClick={(e) => setSleepMenu(e.currentTarget)}
+              sx={sleepAt ? { flexShrink: 0, bgcolor: "primary.main", color: "primary.contrastText", "&:hover": { bgcolor: "primary.dark" } } : { flexShrink: 0, color: "primary.main" }}
+            >
+              <BedtimeOutlinedIcon />
+            </IconButton>
+          </>
+        )}
       </Box>
       <Menu anchorEl={sleepMenu} open={Boolean(sleepMenu)} onClose={() => setSleepMenu(null)}>
         {[0, 15, 30, 45, 60, 90, 120, 180].map((m) => (

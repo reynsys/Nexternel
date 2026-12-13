@@ -1,7 +1,6 @@
 /**
- * The Sound window: the Area this screen is in (its name in "Play on"), which of this screen's
- * speakers plays (where the screen allows choosing; both belong to this screen), then the home
- * radio's equaliser (where the screen allows choosing), the equaliser with its
+ * The Sound window: which of this screen's speakers plays (where the screen allows choosing; this
+ * belongs to this screen), then the home radio's equaliser (where the screen allows choosing), the equaliser with its
  * ready settings and your own, balance, Night mode, Fade in and out, Same volume on every station.
  * The radio's sound settings are the same on every screen; so are your own equaliser settings.
  */
@@ -23,10 +22,10 @@ import {
   Typography,
 } from "@mui/material";
 import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
-import { api, type AreaRecord, type RadioPreset } from "../../api";
+import { api, type RadioPreset } from "../../api";
 import { useLiveChanges } from "../../lib/live-changes";
 import { EQ_BANDS, EQ_LIMIT, EQ_PRESETS, sameGains } from "../../lib/radio/eq";
-import { canChooseSpeaker, setOutput, setScreenArea, setSound, speakers, useOutput, useRadio, useScreenArea, type Speaker } from "../../lib/radio/player";
+import { canChooseSpeaker, setOutput, setSound, speakers, useOutput, useRadio, type Speaker } from "../../lib/radio/player";
 
 const errorText = (err: unknown) => (err instanceof Error && err.message ? err.message : "Can’t reach Nexternel right now.");
 const db = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v)} dB`;
@@ -69,21 +68,14 @@ function Toggle({ label, checked, onChange }: { label: string; checked: boolean;
 export function RadioSoundDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { radio } = useRadio();
   const sound = radio?.sound ?? { preset: "Normal", gains: [0, 0, 0, 0, 0], balance: 0, night: false, fade: true, sameVolume: true };
-  const area = useScreenArea();
   const output = useOutput();
-  const [areas, setAreas] = useState<AreaRecord[]>([]);
   const { presets, load } = useOwnPresets();
   const [outputs, setOutputs] = useState<Speaker[]>([]);
   const [naming, setNaming] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!open) return;
-    void speakers().then(setOutputs);
-    api
-      .rooms()
-      .then((r) => setAreas(r.rooms))
-      .catch(() => undefined);
+    if (open) void speakers().then(setOutputs);
   }, [open]);
 
   // The drop-down shows the chosen setting while its sliders are unchanged.
@@ -143,23 +135,6 @@ export function RadioSoundDialog({ open, onClose }: { open: boolean; onClose: ()
         </IconButton>
       </DialogTitle>
       <DialogContent dividers sx={{ display: "flex", flexDirection: "column", gap: 1.5, "& > *": { flexShrink: 0 } }}>
-        <TextField
-          select
-          size="small"
-          label="This screen’s Area"
-          value={areas.some((a) => a.id === area) ? area : ""}
-          onChange={(e) => setScreenArea(e.target.value)}
-          SelectProps={{ displayEmpty: true }}
-          InputLabelProps={{ shrink: true }}
-          sx={{ mt: 0.5 }}
-        >
-          <MenuItem value="">Not set</MenuItem>
-          {areas.map((a) => (
-            <MenuItem key={a.id} value={a.id}>
-              {a.name}
-            </MenuItem>
-          ))}
-        </TextField>
         {speakerChoice ? (
           <TextField select size="small" label="This screen’s speaker" value={outputs.some((o) => o.id === output) ? output : ""} onChange={(e) => setOutput(e.target.value)}>
             <MenuItem value="">The screen’s own choice</MenuItem>
