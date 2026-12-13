@@ -2,6 +2,12 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.12.2 — 13/12/2026
+
+- **Radio:** the Find stations list now scrolls, and the window has a **Done** button. A new Radio panel starts smaller.
+- **Windows stay open** when you click beside them by mistake. Close them with their own buttons, the X, or Esc.
+- **Drop-down lists** have a line under each choice, so they read as lists.
+
 ## V5.12.1 — 13/12/2026
 
 - **Radio:** add a **Radio** panel to a dashboard and listen to stations from all over the world. **Find stations** by name, country, language or kind of music and add them to **My stations**. The panel shows the song playing now and the last 10 songs.

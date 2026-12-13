@@ -88,7 +88,7 @@ export function generalDefaultSize(type: GeneralWidgetType): { w: number; h: num
     case "list":
       return { w: 4, h: 4 };
     case "radio":
-      return { w: 4, h: 6 };
+      return { w: 3, h: 4 };
     case "weather":
       return { w: 8, h: 4 };
     case "system_info":

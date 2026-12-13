@@ -11,7 +11,7 @@ export function RadioPanel({ title, config }: Props) {
     id: "panel-radio",
     type: "radio",
     title,
-    layout: { i: "panel-radio", x: 0, y: 0, w: 4, h: 6 },
+    layout: { i: "panel-radio", x: 0, y: 0, w: 3, h: 4 },
     bindings: {},
     config: config ?? {},
   };

@@ -127,9 +127,19 @@ export function lookThemeOptions(
           }),
         },
       },
-      MuiDialog: { defaultProps: { PaperProps: role("popup") }, styleOverrides: { paper: popup } },
+      // Every window closes only with its own buttons (Done, Cancel, X) or Esc, never by a click beside it
+      // (Rey 13/12/2026: a stray click lost the window). The window only closes on a click beside it
+      // when that click began there; a container that ignores mouse-down never starts one.
+      MuiDialog: {
+        defaultProps: { PaperProps: role("popup"), slotProps: { container: { onMouseDown: () => undefined } } },
+        styleOverrides: { paper: popup },
+      },
       MuiPopover: { defaultProps: { slotProps: { paper: role("popup") } }, styleOverrides: { paper: popup } },
       MuiMenu: { styleOverrides: { paper: popup } },
+      // Every drop-down and menu is a list: a line under each choice (Rey 13/12/2026: no floating text).
+      MuiMenuItem: {
+        styleOverrides: { root: { "&:not(:last-of-type)": { borderBottom: `1px solid ${base.palette.divider}` } } },
+      },
       // A folded side menu's group pops its pages out beside it, drawn as a pop-up.
       MuiTooltip: {
         styleOverrides: {

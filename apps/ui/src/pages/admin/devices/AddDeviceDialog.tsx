@@ -376,10 +376,7 @@ export function AddDeviceDialog(props: AddDeviceDialogProps) {
   return (
     <Dialog
       open={props.open}
-      // Only its own buttons close it: a click beside it must not lose what was going on.
-      onClose={(_, reason) => {
-        if (reason !== "backdropClick") close();
-      }}
+      onClose={close}
       fullWidth
       fullScreen={phone}
       maxWidth="sm"

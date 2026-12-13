@@ -1,6 +1,6 @@
 /** Find stations: search the world list by name, country, language and kind of music; Listen or Add. */
 import { useEffect, useRef, useState } from "react";
-import { Alert, Box, Button, Dialog, DialogContent, DialogTitle, IconButton, MenuItem, TextField, Typography } from "@mui/material";
+import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, MenuItem, TextField, Typography } from "@mui/material";
 import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import { api, type RadioChoice, type RadioStation } from "../../api";
 import { ListHeading, listRowsSx } from "../ListHeading";
@@ -91,7 +91,7 @@ export function RadioFindDialog({ open, onClose, mine }: { open: boolean; onClos
           <CloseRoundedIcon />
         </IconButton>
       </DialogTitle>
-      <DialogContent dividers sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
+      <DialogContent dividers sx={{ display: "flex", flexDirection: "column", gap: 1.5, "& > *": { flexShrink: 0 } }}>
         <Box sx={{ display: "grid", gap: 1, gridTemplateColumns: { xs: "1fr 1fr", sm: "2fr 1fr 1fr 1fr" }, "& > :first-of-type": { gridColumn: { xs: "1 / -1", sm: "auto" } } }}>
           <TextField size="small" label="Name" value={name} onChange={(e) => setName(e.target.value)} inputProps={{ maxLength: 80, enterKeyHint: "search" }} />
           <Pick label="Country" value={country} onChange={setCountry} options={choices?.countries ?? []} />
@@ -136,6 +136,11 @@ export function RadioFindDialog({ open, onClose, mine }: { open: boolean; onClos
           </Button>
         ) : null}
       </DialogContent>
+      <DialogActions>
+        <Button variant="contained" onClick={onClose}>
+          Done
+        </Button>
+      </DialogActions>
     </Dialog>
   );
 }

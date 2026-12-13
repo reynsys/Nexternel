@@ -131,7 +131,7 @@ export function RadioSoundDialog({ open, onClose }: { open: boolean; onClose: ()
           <CloseRoundedIcon />
         </IconButton>
       </DialogTitle>
-      <DialogContent dividers sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
+      <DialogContent dividers sx={{ display: "flex", flexDirection: "column", gap: 1.5, "& > *": { flexShrink: 0 } }}>
         {speakerChoice ? (
           <TextField select size="small" label="Play on" value={outputs.some((o) => o.id === sound.speaker) ? sound.speaker : ""} onChange={(e) => setSound({ speaker: e.target.value })}>
             <MenuItem value="">This screen’s speaker</MenuItem>
