@@ -17,7 +17,7 @@ import { SectionGrid } from "../SectionGrid";
  * button (a button style tile). Drawn in whatever Appearance is around it (LookLayer).
  */
 
-export type LookSampleShow = "dashboard" | "look" | "buttons";
+export type LookSampleShow = "dashboard" | "look" | "sample" | "buttons";
 
 const AREA = "Living Room";
 const now = new Date().toISOString();
@@ -51,6 +51,8 @@ const ENERGY = "look-preview-energy";
 const HEATING = "look-preview-heating";
 const LIGHT = "look-preview-light";
 const BLINDS = "look-preview-blinds";
+const LAMP = "look-preview-lamp";
+const FAN = "look-preview-fan";
 
 const CAPABILITIES: Capability[] = [
   sample(T, "temperature", "Temperature", "°C", 21.4),
@@ -59,6 +61,8 @@ const CAPABILITIES: Capability[] = [
   { ...sample(HEATING, "thermostat", "Heating", null, { on: true, target: 21.5, current: 20.8, heating: true, humidity: 48 }, true), features: { min: 10, max: 30, step: 0.5 } },
   { ...sample(LIGHT, "light", "Ceiling light", null, { on: true, brightness: 70, color: { h: 32, s: 55 } }, true), features: { brightness: true, color: true } },
   sample(BLINDS, "cover", "Blinds", null, { position: 60 }, true),
+  sample(LAMP, "switch", "Lamp", null, true, true),
+  sample(FAN, "switch", "Fan", null, false, true),
 ];
 
 const STATUSES: CapabilityStatus[] = [{ capabilityId: T, state: "ok", since: now, settings: null, custom: false }];
@@ -107,6 +111,27 @@ const TILE_PANELS = PANELS.filter((p) => p.id === "p-heating" || p.id === "p-gau
   ...p,
   layout: { ...p.layout, x: i * 12, y: 0, w: 12, h: 2 },
 }));
+
+/**
+ * The Look tab's one sample: six square panels, three across and two down (each two squares across and
+ * two down), on a grid of six squares across. Mostly controls, as those change most from Look to Look:
+ * heating, two switches (Neon ring and ON / OFF pair), the ceiling light; the radio, a Double arc gauge
+ * and the blinds.
+ */
+export const SAMPLE_GRID_COLS = 36;
+const SAMPLE_PANELS = (
+  [
+    control("s-heating", "Heating", HEATING, at("s-heating", 0, 0, 12, 2)),
+    {
+      ...control("s-switches", "Switches", LAMP, at("s-switches", 12, 0, 12, 2)),
+      config: { appearance: { ...card, direction: "down", switchStyle: "neon" }, itemOverrides: { [FAN]: { switchStyle: "pair" } }, panelScope: scope([LAMP, FAN]), configSchemaVersion: 1 },
+    },
+    control("s-light", "Ceiling light", LIGHT, at("s-light", 24, 0, 12, 2)),
+    { id: "s-radio", type: "panel.radio", title: "Radio", config: { configSchemaVersion: 1 }, layout: at("s-radio", 0, 2, 12, 2), bindings: {} },
+    gauge("s-gauge", "Temperature", T, "gauge-double", 40, at("s-gauge", 12, 2, 12, 2)),
+    control("s-blinds", "Blinds", BLINDS, at("s-blinds", 24, 2, 12, 2)),
+  ] as unknown as PanelInstance[]
+).map(decodePanelInstance);
 
 /** Sample history for the charts and a sample forecast: the previews ask the server nothing. */
 const HOUR = 3600_000;
@@ -198,14 +223,14 @@ export function LookSample({ show }: { show: LookSampleShow }) {
       </Button>
     );
   }
-  const panels = show === "look" ? TILE_PANELS : PANELS;
+  const panels = show === "look" ? TILE_PANELS : show === "sample" ? SAMPLE_PANELS : PANELS;
   return (
     <SampleDataProvider data={SAMPLE_DATA}>
     <DashboardDataRuntimeProvider connectLive={noLive} resolvePanels={resolveSamples} statuses={STATUSES}>
-      <Box sx={{ p: 2, pointerEvents: "none", userSelect: "none" }} aria-hidden>
+      <Box sx={{ p: show === "sample" ? 0 : 2, pointerEvents: "none", userSelect: "none" }} aria-hidden>
         <DashboardSectionFrame id="look-preview" title={AREA} icon={WeekendOutlinedIcon} panelCount={panels.length} collapsed={false} onCollapsedChange={nothing}>
           <SectionGrid
-            gridCols={60}
+            gridCols={show === "sample" ? SAMPLE_GRID_COLS : 60}
             sectionId="look-preview"
             sectionTitle={AREA}
             panels={panels}

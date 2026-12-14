@@ -193,6 +193,7 @@ const EFFECT_IDS = new Set([
   "network-follow",
   "aurora",
   "waves",
+  "leaves",
 ]);
 
 function pickNearest(raw: unknown, allowed: number[]): number {

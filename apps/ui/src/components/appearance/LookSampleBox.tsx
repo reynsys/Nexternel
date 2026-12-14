@@ -17,6 +17,7 @@ export function LookSampleBox({
   show,
   drawnWidth,
   background = true,
+  inPage = false,
 }: {
   prefs: ThemePrefs;
   skinId: string;
@@ -24,6 +25,8 @@ export function LookSampleBox({
   drawnWidth?: number;
   /** Show the Appearance's background behind the sample. */
   background?: boolean;
+  /** Drawn in the page's own Look (the chosen one): no Look box of its own, so nothing more to build. */
+  inPage?: boolean;
 }) {
   const skin = useMemo(() => getSkin(skinId), [skinId]);
   const outerRef = useRef<HTMLDivElement>(null);
@@ -48,7 +51,9 @@ export function LookSampleBox({
     return () => ro.disconnect();
   }, [drawnWidth]);
 
-  const sample = (
+  const sample = inPage ? (
+    <LookSample show={show} />
+  ) : (
     <LookLayer box skin={skin} themePrefs={prefs} controls={NO_CONTROLS} background={background}>
       <LookSample show={show} />
     </LookLayer>

@@ -40,7 +40,8 @@ export function ThemeOptionsPanel() {
       <CardContent>
         {/* Cancel and Apply stay in reach while scrolling: a small floating holder at the right (only as
             wide as the buttons, so it never draws a band across the page). */}
-        <Box sx={(t) => ({ position: "sticky", top: "var(--nx-top-bar, 0px)", zIndex: t.zIndex.appBar, display: "flex", justifyContent: "flex-end", mb: 1, pointerEvents: "none" })}>
+        {/* On a wide screen it takes no row of its own: it sits level with the tabs, at the right. */}
+        <Box sx={(t) => ({ position: "sticky", top: "var(--nx-top-bar, 0px)", zIndex: t.zIndex.appBar, display: "flex", justifyContent: "flex-end", alignItems: "flex-start", mb: 1, pointerEvents: "none", [t.breakpoints.up("lg")]: { height: 0, mb: 0, overflow: "visible" } })}>
           <Box
             data-nx-role="popup"
             sx={(t) => ({

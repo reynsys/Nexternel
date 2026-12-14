@@ -11,7 +11,8 @@ export type BackgroundEffectId =
   | "network"
   | "network-follow"
   | "aurora"
-  | "waves";
+  | "waves"
+  | "leaves";
 
 export type EffectColour = "white" | "accent" | "scene";
 
@@ -27,6 +28,7 @@ export const BACKGROUND_EFFECTS: { id: BackgroundEffectId; label: string; descri
   { id: "network-follow", label: "Network (follows you)", description: "Reacts to the pointer" },
   { id: "aurora", label: "Aurora", description: "Slow northern lights" },
   { id: "waves", label: "Waves", description: "Calm flowing lines" },
+  { id: "leaves", label: "Falling leaves", description: "Leaves drifting slowly down" },
 ];
 
 export const EFFECT_AMOUNTS = [

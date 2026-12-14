@@ -47,6 +47,7 @@ const BASE_COUNT: Record<Exclude<BackgroundEffectId, "off">, number> = {
   "network-follow": 60,
   aurora: 3,
   waves: 5,
+  leaves: 22,
 };
 
 /** A miniature draws a screen this many times larger than its tile, scaled down to fit. */
@@ -55,6 +56,8 @@ const MINI_ZOOM = 3;
 const MINI_THICK = 2;
 /** A miniature's screen is far shorter than a real one: this keeps the speed looking the same. */
 const MINI_SPEED = 0.4;
+/** A miniature's dots and lines are this much stronger, or they are barely seen in a small tile. */
+const MINI_BRIGHT = 2.2;
 /** How much of a real screen's height a band of Aurora or Waves moves through, in a miniature. */
 const MINI_BAND = 0.3;
 
@@ -80,6 +83,9 @@ export function startEffect(canvas: HTMLCanvasElement, initial: EffectOptions): 
   const thick = () => (opts.miniature ? MINI_THICK : 1);
   const speed = () => opts.speed * (opts.miniature ? MINI_SPEED : 1);
   const sprites = new Map<string, HTMLCanvasElement>();
+  /** A colour at this strength (stronger in a miniature). */
+  const ink = (c: Rgb, a: number) => rgba(c, opts.miniature ? Math.min(1, a * MINI_BRIGHT) : a);
+  const alpha = (a: number) => (opts.miniature ? Math.min(1, a * MINI_BRIGHT) : a);
 
   function sprite(col: Rgb): HTMLCanvasElement {
     const key = col.join(",");
@@ -138,6 +144,10 @@ export function startEffect(canvas: HTMLCanvasElement, initial: EffectOptions): 
       case "network-follow":
         Object.assign(p, { y: rnd(0, H), vx: rnd(-22, 22), vy: rnd(-22, 22) });
         break;
+      case "leaves":
+        // Size, fall, sideways sway and spin (k: turns a second; w: sway strength).
+        Object.assign(p, { y: initialPlacement ? rnd(0, H) : -30, r: rnd(7, 13) * thick(), vy: rnd(22, 40), vx: rnd(-10, 10), a: rnd(0.4, 0.8), k: rnd(-1.2, 1.2), w: rnd(18, 34), tw: rnd(0.5, 1.1) });
+        break;
       case "aurora":
       case "waves":
         Object.assign(p, { y: rnd(H * 0.25, H * 0.8), amp: rnd(20, 55) * (opts.miniature ? MINI_BAND : 1), k: rnd(0.004, 0.009), w: rnd(0.25, 0.6) });
@@ -189,7 +199,7 @@ export function startEffect(canvas: HTMLCanvasElement, initial: EffectOptions): 
         const dy = a.y - b.y;
         const d2 = dx * dx + dy * dy;
         if (d2 < maxD2) {
-          g2d.strokeStyle = rgba(a.col, (1 - d2 / maxD2) * (opts.light ? 0.35 : 0.28));
+          g2d.strokeStyle = ink(a.col, (1 - d2 / maxD2) * (opts.light ? 0.35 : 0.28));
           g2d.beginPath();
           g2d.moveTo(a.x, a.y);
           g2d.lineTo(b.x, b.y);
@@ -201,14 +211,14 @@ export function startEffect(canvas: HTMLCanvasElement, initial: EffectOptions): 
         const dy = a.y - pointer.y;
         const d2 = dx * dx + dy * dy;
         if (d2 < reach2) {
-          g2d.strokeStyle = rgba(a.col, (1 - d2 / reach2) * 0.7);
+          g2d.strokeStyle = ink(a.col, (1 - d2 / reach2) * 0.7);
           g2d.beginPath();
           g2d.moveTo(a.x, a.y);
           g2d.lineTo(pointer.x, pointer.y);
           g2d.stroke();
         }
       }
-      g2d.fillStyle = rgba(a.col, opts.light ? 0.6 : 0.55);
+      g2d.fillStyle = ink(a.col, opts.light ? 0.6 : 0.55);
       g2d.beginPath();
       g2d.arc(a.x, a.y, 2 * thick(), 0, Math.PI * 2);
       g2d.fill();
@@ -228,9 +238,9 @@ export function startEffect(canvas: HTMLCanvasElement, initial: EffectOptions): 
     const half = 90 * (opts.miniature ? MINI_BAND : 1);
     parts.forEach((p, i) => {
       const g = g2d.createLinearGradient(0, p.y - half, 0, p.y + half);
-      g.addColorStop(0, rgba(p.col, 0));
-      g.addColorStop(0.5, rgba(p.col, opts.light ? 0.16 : 0.14));
-      g.addColorStop(1, rgba(p.col, 0));
+      g.addColorStop(0, ink(p.col, 0));
+      g.addColorStop(0.5, ink(p.col, opts.light ? 0.16 : 0.14));
+      g.addColorStop(1, ink(p.col, 0));
       g2d.fillStyle = g;
       g2d.beginPath();
       for (let x = 0; x <= W + 20; x += 20) {
@@ -247,7 +257,7 @@ export function startEffect(canvas: HTMLCanvasElement, initial: EffectOptions): 
   function drawWaves() {
     g2d.lineWidth = 1.5 * thick();
     parts.forEach((p, i) => {
-      g2d.strokeStyle = rgba(p.col, opts.light ? 0.28 : 0.22);
+      g2d.strokeStyle = ink(p.col, opts.light ? 0.28 : 0.22);
       g2d.beginPath();
       for (let x = 0; x <= W; x += 12) {
         const y = p.y + Math.sin(x * p.k * 0.8 + t * (0.5 + i * 0.12) * speed() + p.ph) * p.amp * 0.6;
@@ -274,7 +284,7 @@ export function startEffect(canvas: HTMLCanvasElement, initial: EffectOptions): 
           p.y += p.vy * dt * sp;
           p.x += (p.vx + Math.sin(t + p.ph) * 10) * dt * sp;
           if (p.y > H + 10) parts[i] = spawn(false);
-          g2d.fillStyle = rgba(p.col, p.a);
+          g2d.fillStyle = ink(p.col, p.a);
           g2d.beginPath();
           g2d.arc(p.x, p.y, p.r, 0, Math.PI * 2);
           g2d.fill();
@@ -286,7 +296,7 @@ export function startEffect(canvas: HTMLCanvasElement, initial: EffectOptions): 
             parts[i] = spawn(false);
             parts[i]!.x = rnd(0, W + 80);
           }
-          g2d.strokeStyle = rgba(p.col, p.a);
+          g2d.strokeStyle = ink(p.col, p.a);
           g2d.lineWidth = thick();
           g2d.beginPath();
           g2d.moveTo(p.x, p.y);
@@ -296,7 +306,7 @@ export function startEffect(canvas: HTMLCanvasElement, initial: EffectOptions): 
         case "stars":
           p.x += p.vx * dt * sp;
           wrap(p, 5);
-          g2d.fillStyle = rgba(p.col, p.a * (0.55 + 0.45 * Math.sin(t * p.tw * sp + p.ph)));
+          g2d.fillStyle = ink(p.col, p.a * (0.55 + 0.45 * Math.sin(t * p.tw * sp + p.ph)));
           g2d.beginPath();
           g2d.arc(p.x, p.y, p.r, 0, Math.PI * 2);
           g2d.fill();
@@ -307,7 +317,7 @@ export function startEffect(canvas: HTMLCanvasElement, initial: EffectOptions): 
           p.x += p.vx * dt * sp;
           p.y += p.vy * dt * sp;
           wrap(p, 20);
-          g2d.globalAlpha = 0.25 + 0.75 * Math.max(0, Math.sin(t * p.tw * sp + p.ph));
+          g2d.globalAlpha = alpha(0.25 + 0.75 * Math.max(0, Math.sin(t * p.tw * sp + p.ph)));
           const s = p.r * 2;
           g2d.drawImage(sprite(p.col), p.x - s, p.y - s, s * 2, s * 2);
           g2d.globalAlpha = 1;
@@ -317,14 +327,14 @@ export function startEffect(canvas: HTMLCanvasElement, initial: EffectOptions): 
           p.y += p.vy * dt * sp;
           p.x += Math.sin(t * 0.8 + p.ph) * 12 * dt * sp;
           if (p.y < -30) parts[i] = spawn(false);
-          g2d.strokeStyle = rgba(p.col, p.a);
+          g2d.strokeStyle = ink(p.col, p.a);
           g2d.lineWidth = 1.2 * thick();
-          g2d.fillStyle = rgba(p.col, p.a * 0.12);
+          g2d.fillStyle = ink(p.col, p.a * 0.12);
           g2d.beginPath();
           g2d.arc(p.x, p.y, p.r, 0, Math.PI * 2);
           g2d.fill();
           g2d.stroke();
-          g2d.fillStyle = rgba([255, 255, 255], p.a * 0.6);
+          g2d.fillStyle = ink([255, 255, 255], p.a * 0.6);
           g2d.beginPath();
           g2d.arc(p.x - p.r * 0.35, p.y - p.r * 0.35, p.r * 0.18, 0, Math.PI * 2);
           g2d.fill();
@@ -333,10 +343,36 @@ export function startEffect(canvas: HTMLCanvasElement, initial: EffectOptions): 
           p.x += p.vx * dt * sp;
           p.y += p.vy * dt * sp;
           wrap(p, p.r);
-          g2d.globalAlpha = p.a * (0.7 + 0.3 * Math.sin(t * p.tw * sp + p.ph));
+          g2d.globalAlpha = alpha(p.a * (0.7 + 0.3 * Math.sin(t * p.tw * sp + p.ph)));
           g2d.drawImage(sprite(p.col), p.x - p.r, p.y - p.r, p.r * 2, p.r * 2);
           g2d.globalAlpha = 1;
           break;
+        case "leaves": {
+          p.y += p.vy * dt * sp;
+          p.x += (p.vx + Math.sin(t * p.tw + p.ph) * p.w) * dt * sp;
+          if (p.y > H + 30) parts[i] = spawn(false);
+          // A leaf: two arcs meeting at the tips, with its middle vein; it turns and tips as it falls.
+          const turn = p.ph + t * p.k * sp;
+          const tip = 0.35 + 0.65 * Math.abs(Math.cos(t * p.tw * 0.8 * sp + p.ph));
+          g2d.save();
+          g2d.translate(p.x, p.y);
+          g2d.rotate(turn);
+          g2d.scale(1, tip);
+          g2d.fillStyle = ink(p.col, p.a);
+          g2d.beginPath();
+          g2d.moveTo(-p.r, 0);
+          g2d.quadraticCurveTo(0, -p.r * 0.75, p.r, 0);
+          g2d.quadraticCurveTo(0, p.r * 0.75, -p.r, 0);
+          g2d.fill();
+          g2d.strokeStyle = ink(p.col, Math.min(1, p.a + 0.2));
+          g2d.lineWidth = 0.8 * thick();
+          g2d.beginPath();
+          g2d.moveTo(-p.r * 1.25, 0);
+          g2d.lineTo(p.r * 0.8, 0);
+          g2d.stroke();
+          g2d.restore();
+          break;
+        }
         default:
           break;
       }

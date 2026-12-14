@@ -69,7 +69,12 @@ const TAB_KEY = "nexternel.appearance.tab";
 /** Width of the editor's own space from which the preview sits beside the settings. */
 const WIDE_PX = 880;
 /** A Look tile's sample is laid out this wide (two panels at their dashboard size), then shrunk to fit. */
-const LOOK_TILE_DRAWN_WIDTH = 540;
+/** The Look sample is laid out this wide (six dashboard squares across at their real size, with the section frame around them), then shrunk to fit. */
+const SAMPLE_DRAWN_WIDTH = 1240;
+/** The sample is shown at most this wide (each panel about 200 px). */
+const SAMPLE_MAX_PX = 660;
+/** From this width the Look tab has Look and Background effect side by side. */
+const STYLE_SIDE_BY_SIDE_PX = 900;
 function readStored(key: string): string | null {
   try {
     return localStorage.getItem(key);
@@ -272,7 +277,9 @@ export function ThemeOptionsFields({ themePrefs, skinId, skins, onThemeChange, o
     </Stack>
   );
 
-  const effectTiles = (
+  // Background effect, in two parts placed in the Look tab's grid: its choices on top (beside the Look
+  // choices), its tiles below (beside the Look sample, starting and ending on the same lines).
+  const effectTop = (
     <Section title="Background effect">
       {reducedMotion && (
         <Alert severity="info" sx={{ mb: 1.5 }}>
@@ -284,34 +291,42 @@ export function ThemeOptionsFields({ themePrefs, skinId, skins, onThemeChange, o
           Not on the wall screen while Light effects is on.
         </Alert>
       )}
-      <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: 1 }}>
-        {BACKGROUND_EFFECTS.map((e) => (
-          <ChoiceTile key={e.id} selected={effectId === e.id} onClick={() => set({ effectId: e.id })} title={e.label}>
-            <Box aria-hidden sx={[insetSx(), { width: "100%", height: 64, mb: 0.5, overflow: "hidden", bgcolor: scheme.roles.surfaceSolid.background, position: "relative" }]}>
-              {e.id === "off" ? (
-                <Typography sx={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", color: "text.secondary" }}>—</Typography>
-              ) : (
-                <EffectPicture options={{ ...effectOptions, id: e.id }} />
-              )}
-            </Box>
-          </ChoiceTile>
+      {/* Side by side; always there, so nothing moves when an effect is chosen (greyed while it is Off). */}
+      <Box sx={{ display: "flex", flexWrap: "wrap", columnGap: 3, rowGap: 1.5, mt: 1, "@container (max-width: 560px)": { columnGap: 2 } }}>
+        {(
+          [
+            ["Amount", "effectAmount", EFFECT_AMOUNTS],
+            ["Speed", "effectSpeed", EFFECT_SPEEDS],
+          ] as const
+        ).map(([label, key, options]) => (
+          // Where the column is narrow, the label goes above its buttons so both still fit side by side.
+          <Box key={key} sx={{ display: "flex", alignItems: "center", gap: 1.5, "& .MuiButton-root": { minWidth: 0, px: 1.5 }, "@container (max-width: 560px)": { flexDirection: "column", alignItems: "flex-start", gap: 0.75 } }}>
+            <Typography variant="body2" fontWeight="fontWeightBold">
+              {label}
+            </Typography>
+            <Segmented label={label} value={themePrefs[key] ?? 1} options={options} disabled={effectId === "off"} onChange={(v) => set({ [key]: v })} />
+          </Box>
         ))}
       </Box>
-      {effectId !== "off" ? (
-        <>
-          {(
-            [
-              ["Amount", "effectAmount", EFFECT_AMOUNTS],
-              ["Speed", "effectSpeed", EFFECT_SPEEDS],
-            ] as const
-          ).map(([label, key, options]) => (
-            <Row key={key} label={label}>
-              <Segmented label={label} value={themePrefs[key] ?? 1} options={options} onChange={(v) => set({ [key]: v })} />
-            </Row>
-          ))}
-        </>
-      ) : null}
     </Section>
+  );
+
+  // Three across and four down, or four across and three down where there is room; beside the sample the
+  // rows share its height.
+  const effectGrid = (
+    <Box sx={{ height: "100%", display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gridAutoRows: "minmax(84px, 1fr)", gap: 1, "@container (min-width: 640px)": { gridTemplateColumns: "repeat(4, minmax(0, 1fr))" } }}>
+      {BACKGROUND_EFFECTS.map((e) => (
+        <ChoiceTile key={e.id} selected={effectId === e.id} onClick={() => set({ effectId: e.id })} title={e.label} sx={{ justifyItems: "center", textAlign: "center", pb: 0.75, gridTemplateRows: "minmax(0, 1fr) auto", alignContent: "stretch" }}>
+          <Box aria-hidden sx={[insetSx(), { width: "100%", height: "100%", minHeight: 40, mb: 0.5, overflow: "hidden", bgcolor: scheme.roles.surfaceSolid.background, position: "relative", "& canvas": { position: "absolute", inset: 0 } }]}>
+            {e.id === "off" ? (
+              <Typography sx={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", color: "text.secondary" }}>—</Typography>
+            ) : (
+              <EffectPicture options={{ ...effectOptions, id: e.id }} />
+            )}
+          </Box>
+        </ChoiceTile>
+      ))}
+    </Box>
   );
 
   const dashboardsTab = (
@@ -484,41 +499,61 @@ export function ThemeOptionsFields({ themePrefs, skinId, skins, onThemeChange, o
       ) : null}
       </Stack>
     ),
+    // One grid of two rows: on top the Look choices beside the effect's Amount and Speed; below them the
+    // Look sample beside the effect tiles, both starting and ending on the same lines. Where there is no
+    // room for two columns: Look, its sample, then the effect.
     style: (
-      <Stack spacing={3.5} divider={<Divider flexItem />}>
-      <Section title="Look">
-        <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: 1 }}>
-          {listLooks().map((l) => (
-            <ChoiceTile key={l.id} holdsSample selected={look.id === l.id} onClick={() => onThemeChange(withLook(themePrefs, l.id))} title={l.label}>
-              <Box sx={{ width: "100%", mb: 0.5, borderRadius: 1, overflow: "hidden" }}>
-                <InTurn placeholder={<Box sx={{ aspectRatio: "3 / 2" }} />}>
-                  <LookSampleBox prefs={{ ...withLook(themePrefs, l.id), effectId: "off" }} skinId={skinId} show="look" drawnWidth={LOOK_TILE_DRAWN_WIDTH} />
-                </InTurn>
+      <Box sx={{ containerType: "inline-size" }}>
+        <Box
+          sx={{
+            display: "grid",
+            gridTemplateColumns: "minmax(0, 1fr)",
+            gridTemplateAreas: '"lookTop" "sample" "effectTop" "effects"',
+            rowGap: 2,
+            [`@container (min-width: ${STYLE_SIDE_BY_SIDE_PX}px)`]: {
+              // The sample takes 55% of the width but no more than SAMPLE_MAX_PX (it would make the page
+              // taller than the screen); the effects take the rest, so the page is filled on every screen.
+              gridTemplateColumns: `min(55%, ${SAMPLE_MAX_PX}px) minmax(0, 1fr)`,
+              gridTemplateAreas: '"lookTop effectTop" "sample effects"',
+              columnGap: 4,
+            },
+          }}
+        >
+          <Box sx={{ gridArea: "lookTop" }}>
+            <Section title="Look">
+              {/* The Looks by name; the sample below shows the chosen one (drawing every Look took seconds). */}
+              <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(130px, 1fr))", gap: 1, mt: 1 }}>
+                {listLooks().map((l) => (
+                  <ChoiceTile key={l.id} selected={look.id === l.id} onClick={() => onThemeChange(withLook(themePrefs, l.id))} title={l.label} />
+                ))}
               </Box>
-            </ChoiceTile>
-          ))}
-        </Box>
-        {(look.buttonStyles?.length ?? 0) > 1 ? (
-          <Row label="Buttons">
-            <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))", gap: 1 }}>
-              {look.buttonStyles!.map((b) => (
-                // Just the button on the tile, in this style; pointing at it shows its real hover.
-                <ChoiceTile key={b.id} holdsSample selected={chosenLookButtons(look, themePrefs.lookButtons)?.id === b.id} onClick={() => set({ lookButtons: b.id })} title={b.label}>
-                  {/* Shown a little bigger than buttons are (every button is one size), so its details read. */}
-                  <Box sx={{ py: 1, mb: 0.25, zoom: 1.2 }}>
-                    <InTurn placeholder={<Box sx={{ height: 36 }} />}>
-                      <LookSampleBox prefs={{ ...themePrefs, lookButtons: b.id, effectId: "off" }} skinId={skinId} show="buttons" background={false} />
-                    </InTurn>
+              {(look.buttonStyles?.length ?? 0) > 1 ? (
+                <Row label="Buttons">
+                  <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(130px, 1fr))", gap: 1 }}>
+                    {look.buttonStyles!.map((b) => (
+                      // Just the button on the tile, in this style; pointing at it shows its real hover.
+                      <ChoiceTile key={b.id} holdsSample selected={chosenLookButtons(look, themePrefs.lookButtons)?.id === b.id} onClick={() => set({ lookButtons: b.id })} title={b.label}>
+                        {/* Shown a little bigger than buttons are (every button is one size), so its details read. */}
+                        <Box sx={{ py: 1, mb: 0.25, zoom: 1.2 }}>
+                          <InTurn placeholder={<Box sx={{ height: 36 }} />}>
+                            <LookSampleBox prefs={{ ...themePrefs, lookButtons: b.id, effectId: "off" }} skinId={skinId} show="buttons" background={false} />
+                          </InTurn>
+                        </Box>
+                      </ChoiceTile>
+                    ))}
                   </Box>
-                </ChoiceTile>
-              ))}
-            </Box>
-          </Row>
-        ) : null}
-      </Section>
-
-        {effectTiles}
-      </Stack>
+                </Row>
+              ) : null}
+            </Section>
+          </Box>
+          <Box sx={{ gridArea: "effectTop", containerType: "inline-size" }}>{effectTop}</Box>
+          <Box sx={{ gridArea: "sample", borderRadius: 1, overflow: "hidden" }}>
+            {/* Laid out at a dashboard's real size, then shrunk to fit. On this page it is drawn in the page's own Look (the chosen one); in Edit user in a Look box of its own. */}
+            <LookSampleBox prefs={{ ...themePrefs, effectId: "off" }} skinId={skinId} show="sample" drawnWidth={SAMPLE_DRAWN_WIDTH} inPage={!preview} background={preview} />
+          </Box>
+          <Box sx={{ gridArea: "effects", minWidth: 0, containerType: "inline-size" }}>{effectGrid}</Box>
+        </Box>
+      </Box>
     ),
     text: textTab,
     dashboards: dashboardsTab,

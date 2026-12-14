@@ -2,6 +2,13 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.13.2 — 14/12/2026
+
+- **Settings opens quickly at Appearance → Look.** The Look tab drew a small dashboard for every Look, one after another (about a second before the page was full). It now shows the Looks by name, with one sample of six panels in the chosen Look.
+- **Look tab laid out anew.** Look and Background effect sit side by side and fill the page; Amount and Speed are always shown (greyed while the effect is Off). Cancel and Apply sit beside the tabs.
+- **New background effect: Falling leaves.**
+- **Switches no longer cut off** in low panel tiles: the On / Off word now sits beside the switch.
+
 ## V5.13.1 — 14/12/2026
 
 - **Add any MQTT device yourself.** Devices → Add device → **MQTT device**. Nexternel makes a login for the device; you type it on the device's own page. Nexternel then shows the messages it sends: tick the ones you want, say what each one is, and press Add device. Switches can be turned on and off from Nexternel too.

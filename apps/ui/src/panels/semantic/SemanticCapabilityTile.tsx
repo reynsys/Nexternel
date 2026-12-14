@@ -95,8 +95,8 @@ export function SemanticCapabilityTile({ item, showSecondary }: Props) {
                 position: "relative",
                 minHeight: 0,
                 gap: 1,
-                // A half-height tile: the state and the switch side by side.
-                "@container (max-height: 120px)": { flexDirection: "row", gap: 2 },
+                // A low tile (half height, or two switches one above the other): the state and the switch side by side, as above each other the switch is cut off.
+                "@container (max-height: 150px)": { flexDirection: "row", gap: 2 },
               }}
             >
               {/* The item's icon lives in its heading (or the title tile); the tile shows the state like any reading. */}
