@@ -6,6 +6,7 @@ import { BoardSoftware } from "./BoardSoftware";
 import { InfoCard, durationWords, wifiSignalWords } from "./DeviceBits";
 import { ZherodiusSoftware } from "./ZherodiusSoftware";
 import { ZherodiusPairing } from "./ZherodiusPairing";
+import { MqttNewPassword } from "./MqttDeviceWizard";
 import { readingValue, switchWord } from "./device-summary";
 import { devicesOutlinedButton } from "./devices-panel-styles";
 import { FullDateTime } from "../../../components/FullDateTime";
@@ -119,6 +120,11 @@ export function DeviceOverviewTab({ device, isAdmin, busy, connection, values, o
           <BoardSoftware device={device} canEdit={isAdmin} busy={busy} onUsb={onUsb} showHistory={false} />
         ) : device.zherodius ? (
           <ZherodiusSoftware device={device} zherodius={device.zherodius} canEdit={isAdmin} />
+        ) : device.firmwareType === "mqtt" ? (
+          <InfoCard title="Device">
+            <Typography variant="h6">MQTT device</Typography>
+            {isAdmin ? <MqttNewPassword deviceId={device.id} /> : null}
+          </InfoCard>
         ) : (
           <InfoCard title="Device">
             <Typography variant="h6">{device.firmwareType === "shelly" ? "Shelly switch" : "Device"}</Typography>

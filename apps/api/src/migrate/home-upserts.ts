@@ -108,11 +108,11 @@ export async function upsertDevice(
     await client.query(
       `INSERT INTO devices (
          id, room_id, name, slug, esphome_name, mqtt_topic_prefix,
-         ip_address, mac_address, firmware_type, is_enabled, is_online, connection
+         ip_address, mac_address, firmware_type, is_enabled, is_online, connection, mqtt_presence
        ) VALUES (
          $1::uuid, $2::uuid, $3, $4, $5, $6,
          NULLIF($7, '')::inet, NULLIF($8, ''), COALESCE($9, 'esphome'),
-         COALESCE($10, TRUE), FALSE, COALESCE($11, ${connectionFromFirmwareSql("$9::text")})
+         COALESCE($10, TRUE), FALSE, COALESCE($11, ${connectionFromFirmwareSql("$9::text")}), $12
        )
        ON CONFLICT (id) DO UPDATE SET
          room_id = EXCLUDED.room_id,
@@ -125,6 +125,7 @@ export async function upsertDevice(
          firmware_type = EXCLUDED.firmware_type,
          connection = EXCLUDED.connection,
          is_enabled = EXCLUDED.is_enabled,
+         mqtt_presence = EXCLUDED.mqtt_presence,
          updated_at = NOW()`,
       [
         d.id,
@@ -138,6 +139,7 @@ export async function upsertDevice(
         d.firmwareType,
         d.isEnabled,
         d.connection ?? null,
+        d.mqttPresence ?? null,
       ]
     );
   } catch (err) {
@@ -154,9 +156,9 @@ export async function upsertDevice(
     await client.query(
       `INSERT INTO sensors (
          id, device_id, name, slug, sensor_type, unit, mqtt_state_topic,
-         esphome_entity_id, gpio_pin, is_enabled
+         esphome_entity_id, gpio_pin, is_enabled, value_map
        ) VALUES (
-         $1::uuid, $2::uuid, $3, $4, $5, $6, $7, $8, $9, COALESCE($10, TRUE)
+         $1::uuid, $2::uuid, $3, $4, $5, $6, $7, $8, $9, COALESCE($10, TRUE), $11
        )`,
       [
         s.id,
@@ -169,6 +171,7 @@ export async function upsertDevice(
         s.esphomeEntityId,
         s.gpioPin,
         s.isEnabled,
+        s.valueMap ?? {},
       ]
     );
   }
@@ -185,9 +188,9 @@ export async function upsertDevice(
     await client.query(
       `INSERT INTO relays (
          id, device_id, name, slug, mqtt_command_topic, mqtt_state_topic,
-         esphome_entity_id, gpio_pin, is_enabled, last_state
+         esphome_entity_id, gpio_pin, is_enabled, last_state, value_map
        ) VALUES (
-         $1::uuid, $2::uuid, $3, $4, $5, $6, $7, $8, COALESCE($9, TRUE), $10
+         $1::uuid, $2::uuid, $3, $4, $5, $6, $7, $8, COALESCE($9, TRUE), $10, $11
        )`,
       [
         r.id,
@@ -200,7 +203,17 @@ export async function upsertDevice(
         r.gpioPin,
         r.isEnabled,
         r.lastState,
+        r.valueMap ?? {},
       ]
+    );
+  }
+
+  // A hand-added MQTT device's own logins (written to the message service's file after the restore).
+  for (const l of d.mqttLogins ?? []) {
+    await client.query(
+      `INSERT INTO mqtt_device_logins (username, device_id, password_line) VALUES ($1, $2::uuid, $3)
+       ON CONFLICT (username) DO UPDATE SET device_id = EXCLUDED.device_id, password_line = EXCLUDED.password_line`,
+      [l.username, d.id, l.passwordLine]
     );
   }
 }

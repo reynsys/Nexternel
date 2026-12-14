@@ -22,3 +22,13 @@ test("a yes/no reading says what it is, in words", () => {
   assert.deepEqual(words("number"), ["Yes", "No"]);
   assert.equal(yesNoWord(undefined, true), "Yes");
 });
+
+test("heating, blinds and fans read in words, never [object Object] (Rey 14/12/2026)", () => {
+  const read = (kind: string, value: unknown) =>
+    parseCapabilityReading({ kind, unit: null, state: { value, quality: "good", updatedAt: "2026-12-14T12:00:00Z" } } as never).value;
+  assert.equal(read("thermostat", { on: true, target: 21 }), "21°");
+  assert.equal(read("cover", { position: 60 }), "60%");
+  assert.equal(read("cover", { position: 0 }), "Closed");
+  assert.equal(read("fan", { on: true, speed: 55 }), "Medium");
+  assert.equal(read("light", { on: false, brightness: 70 }), "Off");
+});

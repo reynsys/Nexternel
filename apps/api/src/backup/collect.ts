@@ -211,6 +211,13 @@ export async function regenerateMosquittoPasswd(
     if (!fs.statSync(tmpPath).size) throw new Error("mosquitto_passwd wrote an empty file");
     fs.chmodSync(tmpPath, 0o644);
     fs.renameSync(tmpPath, passwdPath);
+    // The file was made new with only this login: put the hand-added MQTT devices' own logins back.
+    try {
+      const { writeDeviceLogins } = await import("../mqtt-devices/logins.js");
+      await writeDeviceLogins();
+    } catch {
+      /* no database yet (first start): written when Nexternel starts */
+    }
     return true;
   } catch {
     try {

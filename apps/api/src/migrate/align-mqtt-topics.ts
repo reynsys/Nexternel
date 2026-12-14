@@ -12,6 +12,16 @@ export function detectLegacyInstallationRoots(prefixes: string[]): string[] {
   return collectOldTopicRoots(undefined, prefixes).filter((r) => r !== current);
 }
 
+/** MQTT devices added by hand (mqtt-devices/) keep the addresses their owner chose: never moved or read as an old root. */
+const NOT_BY_HAND = "COALESCE(firmware_type, 'esphome') <> 'mqtt'";
+function sourceNotByHand(alias: string): string {
+  return `NOT EXISTS (SELECT 1 FROM devices hd WHERE hd.id = ${alias}.device_id AND hd.firmware_type = 'mqtt')`;
+}
+function bindingNotByHand(alias: string): string {
+  return `NOT EXISTS (SELECT 1 FROM capabilities hc JOIN devices hd ON hd.id = hc.device_id
+                      WHERE hc.id = ${alias}.capability_id AND hd.firmware_type = 'mqtt')`;
+}
+
 /**
  * Align devices/sensors/relays to this installation's MQTT_TOPIC_PREFIX.
  * Only remaps topics whose first segment is a known legacy installation root.
@@ -27,13 +37,16 @@ export async function alignInstallationMqttTopics(): Promise<{
   const currentRoot = installationMqttRoot();
 
   const deviceRows = await pool.query<{ id: string; mqtt_topic_prefix: string }>(
-    `SELECT id, mqtt_topic_prefix FROM devices WHERE mqtt_topic_prefix IS NOT NULL AND mqtt_topic_prefix <> ''`
+    `SELECT id, mqtt_topic_prefix FROM devices WHERE mqtt_topic_prefix IS NOT NULL AND mqtt_topic_prefix <> ''
+       AND ${NOT_BY_HAND}`
   );
   const sensorTopics = await pool.query<{ mqtt_state_topic: string }>(
-    `SELECT mqtt_state_topic FROM sensors WHERE mqtt_state_topic IS NOT NULL AND mqtt_state_topic <> ''`
+    `SELECT mqtt_state_topic FROM sensors s WHERE mqtt_state_topic IS NOT NULL AND mqtt_state_topic <> ''
+       AND ${sourceNotByHand("s")}`
   );
   const bindingTopics = await pool.query<{ state_topic: string }>(
-    `SELECT state_topic FROM capability_bindings WHERE state_topic IS NOT NULL AND state_topic <> ''`
+    `SELECT state_topic FROM capability_bindings b WHERE state_topic IS NOT NULL AND state_topic <> ''
+       AND ${bindingNotByHand("b")}`
   );
   const legacyRoots = detectLegacyInstallationRoots([
     ...deviceRows.rows.map((r) => r.mqtt_topic_prefix),
@@ -64,7 +77,8 @@ export async function alignInstallationMqttTopics(): Promise<{
   }
 
   const sensors = await pool.query<{ id: string; mqtt_state_topic: string }>(
-    `SELECT id, mqtt_state_topic FROM sensors WHERE mqtt_state_topic IS NOT NULL AND mqtt_state_topic <> ''`
+    `SELECT id, mqtt_state_topic FROM sensors s WHERE mqtt_state_topic IS NOT NULL AND mqtt_state_topic <> ''
+       AND ${sourceNotByHand("s")}`
   );
   for (const s of sensors.rows) {
     const next = remapTopicForLegacyRoots(s.mqtt_state_topic, currentRoot, legacyRoots);
@@ -81,8 +95,9 @@ export async function alignInstallationMqttTopics(): Promise<{
     mqtt_state_topic: string | null;
     mqtt_command_topic: string | null;
   }>(
-    `SELECT id, mqtt_state_topic, mqtt_command_topic FROM relays
-     WHERE mqtt_state_topic IS NOT NULL AND mqtt_state_topic <> ''`
+    `SELECT id, mqtt_state_topic, mqtt_command_topic FROM relays r
+     WHERE mqtt_state_topic IS NOT NULL AND mqtt_state_topic <> ''
+       AND ${sourceNotByHand("r")}`
   );
   for (const r of relays.rows) {
     const remap = (t: string | null) => (t === null ? null : remapTopicForLegacyRoots(t, currentRoot, legacyRoots));
@@ -101,8 +116,9 @@ export async function alignInstallationMqttTopics(): Promise<{
     state_topic: string;
     command_topic: string | null;
   }>(
-    `SELECT capability_id, state_topic, command_topic FROM capability_bindings
-     WHERE state_topic IS NOT NULL AND state_topic <> ''`
+    `SELECT capability_id, state_topic, command_topic FROM capability_bindings b
+     WHERE state_topic IS NOT NULL AND state_topic <> ''
+       AND ${bindingNotByHand("b")}`
   );
   for (const b of bindings.rows) {
     const nextState = remapTopicForLegacyRoots(b.state_topic, currentRoot, legacyRoots);
@@ -137,7 +153,7 @@ export async function normalizeEsphomeMqttTopics(): Promise<{
          updated_at = NOW()
      FROM devices d
      WHERE s.device_id = d.id
-       AND COALESCE(d.firmware_type, 'esphome') NOT IN ('shelly', 'octopus', 'plugin')
+       AND COALESCE(d.firmware_type, 'esphome') NOT IN ('shelly', 'octopus', 'plugin', 'mqtt')
        AND d.mqtt_topic_prefix IS NOT NULL AND d.mqtt_topic_prefix <> ''`
   );
   const relays = await pool.query(
@@ -149,7 +165,7 @@ export async function normalizeEsphomeMqttTopics(): Promise<{
          updated_at = NOW()
      FROM devices d
      WHERE r.device_id = d.id
-       AND COALESCE(d.firmware_type, 'esphome') NOT IN ('shelly', 'octopus', 'plugin')
+       AND COALESCE(d.firmware_type, 'esphome') NOT IN ('shelly', 'octopus', 'plugin', 'mqtt')
        AND d.mqtt_topic_prefix IS NOT NULL AND d.mqtt_topic_prefix <> ''`
   );
   return {

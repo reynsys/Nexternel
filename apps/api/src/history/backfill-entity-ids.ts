@@ -20,6 +20,8 @@ export async function backfillSensorEntityIdsFromMqttTopics(): Promise<number> {
      LEFT JOIN capabilities c ON c.source_type = 'sensor' AND c.source_id = s.id
      LEFT JOIN capability_bindings cb ON cb.capability_id = c.id
      WHERE COALESCE(cb.state_topic, s.mqtt_state_topic) IS NOT NULL
+       -- MQTT devices added by hand: their readings' places are given when they are added.
+       AND NOT EXISTS (SELECT 1 FROM devices hd WHERE hd.id = s.device_id AND hd.firmware_type = 'mqtt')
        AND COALESCE(cb.state_topic, s.mqtt_state_topic) <> ''
      ORDER BY s.id, cb.updated_at DESC NULLS LAST`
   );

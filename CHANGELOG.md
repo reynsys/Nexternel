@@ -2,6 +2,12 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.13.1 — 14/12/2026
+
+- **Add any MQTT device yourself.** Devices → Add device → **MQTT device**. Nexternel makes a login for the device; you type it on the device's own page. Nexternel then shows the messages it sends: tick the ones you want, say what each one is, and press Add device. Switches can be turned on and off from Nexternel too.
+- **Each MQTT device has its own login.** Removing the device removes its login. On the device's page, **Make a new password** gives it a fresh one.
+- **Controls list:** thermostats, covers, fans and lights showed "[object Object]"; they now show their value, for example 21°, Closed or Off.
+
 ## V5.12.12 — 14/12/2026
 
 - **Device messages always start again after the computer restarts.** Nexternel reloaded the device-message service in a way that Docker wrongly remembered as "stopped by hand"; after the next restart of the computer it then stayed off, and devices could not send or receive anything. Fixed at the cause.

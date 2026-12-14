@@ -30,6 +30,8 @@ export type ExportedSensor = {
   esphomeEntityId: string | null;
   gpioPin: number | null;
   isEnabled: boolean;
+  /** How a hand-added MQTT device's message is read (mqtt-devices/values.ts); missing before V5.13.1. */
+  valueMap?: Record<string, unknown>;
 };
 
 /** Heating, lights, air conditioning: missing in backups from before V5.2.181. */
@@ -54,6 +56,8 @@ export type ExportedRelay = {
   gpioPin: number | null;
   isEnabled: boolean;
   lastState: string | null;
+  /** A hand-added MQTT switch's message path and on / off words; missing before V5.13.1. */
+  valueMap?: Record<string, unknown>;
 };
 
 export type ExportedDevice = {
@@ -73,6 +77,10 @@ export type ExportedDevice = {
   sensors: ExportedSensor[];
   relays: ExportedRelay[];
   controls?: ExportedControl[];
+  /** A hand-added MQTT device's online / offline message (mqtt-devices/presence.ts); missing before V5.13.1. */
+  mqttPresence?: Record<string, unknown> | null;
+  /** Its own logins to the message service (hashed, as Mosquitto keeps them); missing before V5.13.1. */
+  mqttLogins?: { username: string; passwordLine: string }[];
 };
 
 export type ExportedDashboard = {

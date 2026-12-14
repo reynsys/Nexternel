@@ -193,6 +193,17 @@ apps/api/src/migrate/repair-dashboard-bindings.ts
 apps/api/src/migrate/routes.ts
 apps/api/src/migrate/topic-remap.ts
 apps/api/src/migrate/types.ts
+apps/api/src/mqtt-devices/listen.test.ts
+apps/api/src/mqtt-devices/listen.ts
+apps/api/src/mqtt-devices/logins.test.ts
+apps/api/src/mqtt-devices/logins.ts
+apps/api/src/mqtt-devices/presence.test.ts
+apps/api/src/mqtt-devices/presence.ts
+apps/api/src/mqtt-devices/routes.ts
+apps/api/src/mqtt-devices/schema.ts
+apps/api/src/mqtt-devices/service.ts
+apps/api/src/mqtt-devices/values.test.ts
+apps/api/src/mqtt-devices/values.ts
 apps/api/src/mqtt-login.ts
 apps/api/src/notifications/routes.ts
 apps/api/src/notifications/service.test.ts
@@ -616,6 +627,9 @@ apps/ui/src/pages/admin/devices/devices-panel-styles.ts
 apps/ui/src/pages/admin/devices/device-summary.test.ts
 apps/ui/src/pages/admin/devices/device-summary.ts
 apps/ui/src/pages/admin/devices/DeviceTroubleshootingTab.tsx
+apps/ui/src/pages/admin/devices/MqttDeviceWizard.tsx
+apps/ui/src/pages/admin/devices/mqtt-guess.test.ts
+apps/ui/src/pages/admin/devices/mqtt-guess.ts
 apps/ui/src/pages/admin/DevicesPage.tsx
 apps/ui/src/pages/admin/devices/ReadingSettingsDialog.tsx
 apps/ui/src/pages/admin/devices/ShellyGuide.tsx

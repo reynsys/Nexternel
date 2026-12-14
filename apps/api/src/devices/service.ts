@@ -807,6 +807,12 @@ export async function deleteDevice(
   ]);
   const deleted = (result.rowCount ?? 0) > 0;
 
+  // A hand-added MQTT device: its own login went with it (mqtt-devices/logins.ts); the message service forgets it.
+  if (deleted && row?.firmware_type === "mqtt") {
+    const { writeDeviceLogins } = await import("../mqtt-devices/logins.js");
+    await writeDeviceLogins();
+  }
+
   if (deleted && row?.firmware_type === "esphome") {
     const mode = row.esphome_management_mode?.trim() || "imported";
     const shouldDeleteYaml = options?.deleteYaml ?? mode === "managed";

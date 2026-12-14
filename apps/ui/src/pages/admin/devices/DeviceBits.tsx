@@ -4,6 +4,7 @@ import { Box, ListItemButton, Typography, useTheme } from "@mui/material";
 import type { SvgIconComponent } from "@mui/icons-material";
 import MemoryRoundedIcon from "@mui/icons-material/MemoryRounded";
 import ToggleOnOutlinedIcon from "@mui/icons-material/ToggleOnOutlined";
+import SettingsInputAntennaOutlinedIcon from "@mui/icons-material/SettingsInputAntennaOutlined";
 import VideocamOutlinedIcon from "@mui/icons-material/VideocamOutlined";
 import CloudOutlinedIcon from "@mui/icons-material/CloudOutlined";
 import DeveloperBoardOutlinedIcon from "@mui/icons-material/DeveloperBoardOutlined";
@@ -15,11 +16,12 @@ import { fullDateTime } from "../../../lib/full-date";
 import { FullDateTime } from "../../../components/FullDateTime";
 
 /** The kinds of thing on the Devices page, each with its picture and its name in words. */
-export type DeviceKind = "zherodius" | "board" | "switch" | "camera" | "service";
+export type DeviceKind = "zherodius" | "board" | "switch" | "mqtt" | "camera" | "service";
 export const KIND_ICON: Record<DeviceKind, SvgIconComponent> = {
   zherodius: DeveloperBoardOutlinedIcon,
   board: MemoryRoundedIcon,
   switch: ToggleOnOutlinedIcon,
+  mqtt: SettingsInputAntennaOutlinedIcon,
   camera: VideocamOutlinedIcon,
   service: CloudOutlinedIcon,
 };
@@ -27,6 +29,7 @@ export const KIND_WORD: Record<DeviceKind, string> = {
   zherodius: "Zherodius device",
   board: "ESPHome board",
   switch: "Shelly switch",
+  mqtt: "MQTT device",
   camera: "Camera",
   service: "Online service",
 };
@@ -42,6 +45,7 @@ const TONE_COLOUR: Record<StatusTone, string> = {
 /** What kind of thing a device is (its picture and name on the Devices page). */
 export function deviceKind(device: Pick<DeviceRecord, "firmwareType" | "connection">): DeviceKind {
   if (device.connection === "zherodius") return "zherodius";
+  if (device.firmwareType === "mqtt") return "mqtt";
   return device.firmwareType === "shelly" ? "switch" : "board";
 }
 

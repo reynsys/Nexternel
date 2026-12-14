@@ -6,6 +6,9 @@ import multipart from "@fastify/multipart";
 import { config } from "./config.js";
 import { attachUser } from "./auth/plugin.js";
 import { ensureCapabilitySchema } from "./capabilities/ensure-schema.js";
+import { ensureMqttDevicesSchema } from "./mqtt-devices/schema.js";
+import { writeDeviceLogins } from "./mqtt-devices/logins.js";
+import { mqttDeviceRoutes } from "./mqtt-devices/routes.js";
 import { ensureHistoryKeySchema, fillHistoryKeys } from "./history/keys.js";
 import { ensureStatusLightSchema, statusEngine } from "./capabilities/status-lights.js";
 import { ensureV4DomainSchema } from "./systems/ensure-schema.js";
@@ -172,6 +175,7 @@ await app.register(async (api) => {
   await api.register(secondCheckRoutes);
   await api.register(roomsRoutes);
   await api.register(devicesRoutes);
+  await api.register(mqttDeviceRoutes);
   await api.register(camerasRoutes);
   await api.register(capabilitiesRoutes);
   await api.register(dashboardsRoutes);
@@ -236,6 +240,8 @@ try {
   await repairAutoSensorNames();
   await ensureEsphomeBuilderSchema();
   await ensureCapabilitySchema();
+  // MQTT devices added by hand: value maps, online message, their own logins.
+  await ensureMqttDevicesSchema();
   await clearNonMqttAddresses();
   // Each item keeps one place in history; items from before get the place their charts read.
   await ensureHistoryKeySchema();
@@ -417,6 +423,8 @@ try {
   devicePath.startFreshnessSweep();
   await startTelemetry();
   app.log.info(getMqttLogSafe(), "telemetry started");
+  // The message service's password file carries each hand-added MQTT device's own login.
+  await writeDeviceLogins().catch((err) => app.log.warn({ err }, "MQTT device logins not written"));
   // Zherodius devices: one direct line to each paired device.
   void import("./zherodius/service.js")
     .then((m) => m.zherodius.start())

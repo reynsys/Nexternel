@@ -29,6 +29,8 @@ export function remapTopicForLegacyRoots(
 export function applyTopicRootToPayload<
   T extends {
     devices: {
+      /** "mqtt" = added by hand: its addresses are its owner's and are never moved. */
+      firmwareType?: string;
       mqttTopicPrefix: string | null;
       sensors: { mqttStateTopic: string | null }[];
       relays: { mqttStateTopic: string | null; mqttCommandTopic: string | null }[];
@@ -41,7 +43,7 @@ export function applyTopicRootToPayload<
 
   return {
     ...payload,
-    devices: payload.devices.map((d) => ({
+    devices: payload.devices.map((d) => d.firmwareType === "mqtt" ? d : ({
       ...d,
       mqttTopicPrefix: remap(d.mqttTopicPrefix),
       sensors: d.sensors.map((s) => ({
@@ -60,6 +62,8 @@ export function applyTopicRootToPayload<
 export function applyLegacyTopicRootToPayload<
   T extends {
     devices: {
+      /** "mqtt" = added by hand: its addresses are its owner's and are never moved. */
+      firmwareType?: string;
       mqttTopicPrefix: string | null;
       sensors: { mqttStateTopic: string | null }[];
       relays: { mqttStateTopic: string | null; mqttCommandTopic: string | null }[];
@@ -72,7 +76,7 @@ export function applyLegacyTopicRootToPayload<
 
   return {
     ...payload,
-    devices: payload.devices.map((d) => ({
+    devices: payload.devices.map((d) => d.firmwareType === "mqtt" ? d : ({
       ...d,
       mqttTopicPrefix: remap(d.mqttTopicPrefix),
       sensors: d.sensors.map((s) => ({

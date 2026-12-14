@@ -1,4 +1,5 @@
 import type { ResolvedPanelCapability } from "../api";
+import { controlSummary, type ControlState } from "../widgets/control/control-view";
 
 export type ParsedCapabilityReading = {
   value: string;
@@ -38,5 +39,8 @@ export function parseCapabilityReading(
     const value = Number.isInteger(v) ? String(v) : v.toFixed(1);
     return { value, unit: cap.unit?.trim() ?? "" };
   }
+  // Heating, lights, blinds, fans, air conditioning report several values at once: the same short
+  // words as a panel's compact list ("21°", "60%", "Medium", "Off").
+  if (v !== null && typeof v === "object" && !Array.isArray(v)) return { value: controlSummary(cap.kind ?? "", v as ControlState), unit: "" };
   return { value: String(v), unit: "" };
 }

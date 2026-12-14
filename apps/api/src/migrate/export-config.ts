@@ -47,8 +47,9 @@ async function loadDevices(): Promise<ExportedDevice[]> {
     firmware_type: string;
     connection: Connection;
     is_enabled: boolean;
+    mqtt_presence: Record<string, unknown> | null;
   }>(
-    `SELECT id, room_id, name, slug, esphome_name, mqtt_topic_prefix, connection,
+    `SELECT id, room_id, name, slug, esphome_name, mqtt_topic_prefix, connection, mqtt_presence,
             host(ip_address)::text AS ip_address, mac_address,
             COALESCE(firmware_type, 'esphome') AS firmware_type,
             COALESCE(is_enabled, TRUE) AS is_enabled
@@ -69,9 +70,10 @@ async function loadDevices(): Promise<ExportedDevice[]> {
     esphome_entity_id: string | null;
     gpio_pin: number | null;
     is_enabled: boolean;
+    value_map: Record<string, unknown>;
   }>(
     `SELECT id, device_id, name, slug, sensor_type, unit, mqtt_state_topic,
-            esphome_entity_id, gpio_pin, COALESCE(is_enabled, TRUE) AS is_enabled
+            esphome_entity_id, gpio_pin, COALESCE(is_enabled, TRUE) AS is_enabled, value_map
      FROM sensors WHERE device_id = ANY($1::uuid[])`,
     [ids]
   );
@@ -86,10 +88,11 @@ async function loadDevices(): Promise<ExportedDevice[]> {
     gpio_pin: number | null;
     is_enabled: boolean;
     last_state: string | null;
+    value_map: Record<string, unknown>;
   }>(
     `SELECT id, device_id, name, slug, mqtt_command_topic, mqtt_state_topic,
             esphome_entity_id, gpio_pin, COALESCE(is_enabled, TRUE) AS is_enabled,
-            last_state
+            last_state, value_map
      FROM relays WHERE device_id = ANY($1::uuid[])`,
     [ids]
   );
@@ -131,6 +134,7 @@ async function loadDevices(): Promise<ExportedDevice[]> {
       esphomeEntityId: s.esphome_entity_id,
       gpioPin: s.gpio_pin,
       isEnabled: s.is_enabled,
+      valueMap: s.value_map ?? {},
     });
     sensorsByDev.set(s.device_id, list);
   }
@@ -147,8 +151,18 @@ async function loadDevices(): Promise<ExportedDevice[]> {
       gpioPin: rel.gpio_pin,
       isEnabled: rel.is_enabled,
       lastState: rel.last_state,
+      valueMap: rel.value_map ?? {},
     });
     relaysByDev.set(rel.device_id, list);
+  }
+
+  const logins = await getPool().query<{ device_id: string; username: string; password_line: string }>(
+    `SELECT device_id, username, password_line FROM mqtt_device_logins WHERE device_id = ANY($1::uuid[]) ORDER BY created_at`,
+    [ids]
+  );
+  const loginsByDev = new Map<string, { username: string; passwordLine: string }[]>();
+  for (const l of logins.rows) {
+    loginsByDev.set(l.device_id, [...(loginsByDev.get(l.device_id) ?? []), { username: l.username, passwordLine: l.password_line }]);
   }
 
   return devices.rows.map((d) => ({
@@ -166,6 +180,8 @@ async function loadDevices(): Promise<ExportedDevice[]> {
     sensors: sensorsByDev.get(d.id) ?? [],
     relays: relaysByDev.get(d.id) ?? [],
       controls: controlsByDev.get(d.id) ?? [],
+    mqttPresence: d.mqtt_presence,
+    mqttLogins: loginsByDev.get(d.id) ?? [],
   }));
 }
 

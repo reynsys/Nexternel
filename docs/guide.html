@@ -227,7 +227,7 @@ main > nav ol { columns: 2; column-gap: 32px; }
   <ol>
     <li>Open <span class="screen">Devices</span> in the menu. Press <span class="screen">Add device</span>.</li>
     <li>Press <span class="screen">Search this network</span>. Nexternel lists <span class="screen">Devices already on this network</span>.</li>
-    <li>Pick one. Or choose a kind: <span class="screen">Zherodius</span>, <span class="screen">Shelly</span>, <span class="screen">Camera or doorbell</span>.</li>
+    <li>Pick one. Or choose a kind: <span class="screen">Zherodius</span>, <span class="screen">Shelly</span>, <span class="screen">Camera or doorbell</span>, <span class="screen">MQTT device</span>.</li>
   </ol>
   <h3>Add a Zherodius device</h3>
   <ol>
@@ -236,6 +236,15 @@ main > nav ol { columns: 2; column-gap: 32px; }
     <li>In Nexternel, type the <span class="screen">Pairing code</span> it shows. The code works for 5 minutes.</li>
     <li>Press <span class="screen">Pair and add</span>.</li>
   </ol>
+  <h3>Add an MQTT device</h3>
+  <p>For a device that sends MQTT messages, for example a plug with Tasmota or a Zigbee2MQTT bridge.</p>
+  <ol>
+    <li><span class="screen">Devices</span> → <span class="screen">Add device</span> → <span class="screen">MQTT device</span>.</li>
+    <li>Type a <span class="screen">Name</span>, pick its area and press <span class="screen">Make a login</span>. Type the <span class="screen">Address</span>, <span class="screen">Port</span>, <span class="screen">User name</span> and <span class="screen">Password</span> on the device's own page. Nexternel says when it connects. Press <span class="screen">Next</span>.</li>
+    <li>Nexternel lists the messages it hears. Tick the device's own and press <span class="screen">Next</span>.</li>
+    <li>For each one choose its <span class="screen">Kind</span>, <span class="screen">Name</span> and <span class="screen">Unit</span>. For a switch, check <span class="screen">Send to</span>, <span class="screen">On</span> and <span class="screen">Off</span>. Press <span class="screen">Add device</span>.</li>
+  </ol>
+  <p>Each MQTT device has its own login. Removing the device removes its login. A new password: the device's <span class="screen">Overview</span> → <span class="screen">Make a new password</span>.</p>
   <h3>A device's page</h3>
   <p>Press a device in the list. It has <span class="screen">Overview</span>, <span class="screen">Readings &amp; switches</span>, <span class="screen">Troubleshooting</span> and, for administrators, <span class="screen">Advanced</span>.</p>
   <p><span class="screen">Device settings</span> holds its <span class="screen">Name</span>, its area, and <span class="screen">Remove device</span>.</p>

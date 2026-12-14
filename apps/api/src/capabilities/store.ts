@@ -79,14 +79,20 @@ export async function getCapabilityById(id: string): Promise<CapabilityRow | nul
 }
 
 export async function listStateTopicBindings(): Promise<
-  { capability_id: string; state_topic: string; kind: string }[]
+  { capability_id: string; state_topic: string; kind: string; value_map: Record<string, unknown> | null; history_device: string | null; history_entity: string | null }[]
 > {
   const result = await getPool().query<{
     capability_id: string;
     state_topic: string;
     kind: string;
+    value_map: Record<string, unknown> | null;
+    history_device: string | null;
+    history_entity: string | null;
   }>(
-    `SELECT b.capability_id, b.state_topic, c.kind
+    // value_map + history place: hand-added MQTT devices (mqtt-devices/values.ts); other items have none.
+    `SELECT b.capability_id, b.state_topic, c.kind, b.value_map,
+            CASE WHEN d.firmware_type = 'mqtt' THEN c.history_device END AS history_device,
+            CASE WHEN d.firmware_type = 'mqtt' THEN c.history_entity END AS history_entity
      FROM capability_bindings b
      JOIN capabilities c ON c.id = b.capability_id
      JOIN devices d ON d.id = c.device_id
@@ -180,7 +186,7 @@ export async function listEsphomeLiveEntities(): Promise<
      LEFT JOIN relays r ON c.source_type = 'relay' AND r.id = c.source_id
      WHERE c.is_enabled = TRUE
        AND COALESCE(d.is_enabled, TRUE) = TRUE
-       AND COALESCE(d.firmware_type, 'esphome') NOT IN ('shelly', 'octopus', 'plugin')
+       AND COALESCE(d.firmware_type, 'esphome') NOT IN ('shelly', 'octopus', 'plugin', 'mqtt')
        AND d.mqtt_topic_prefix IS NOT NULL AND d.mqtt_topic_prefix <> ''`
   );
 
@@ -234,7 +240,7 @@ export async function listEsphomeCanonicalStateTopics(): Promise<
      LEFT JOIN relays r ON c.source_type = 'relay' AND r.id = c.source_id
      WHERE c.is_enabled = TRUE
        AND COALESCE(d.is_enabled, TRUE) = TRUE
-       AND COALESCE(d.firmware_type, 'esphome') NOT IN ('shelly', 'octopus', 'plugin')
+       AND COALESCE(d.firmware_type, 'esphome') NOT IN ('shelly', 'octopus', 'plugin', 'mqtt')
        AND d.mqtt_topic_prefix IS NOT NULL AND d.mqtt_topic_prefix <> ''`
   );
 

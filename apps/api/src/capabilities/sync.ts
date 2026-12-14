@@ -37,9 +37,10 @@ export async function syncCapabilitiesFromLegacy(): Promise<{
     unit: string | null;
     mqtt_state_topic: string | null;
     is_enabled: boolean;
+    value_map: Record<string, unknown>;
   }>(
     `SELECT id, device_id, name, sensor_type, unit, mqtt_state_topic,
-            COALESCE(is_enabled, TRUE) AS is_enabled
+            COALESCE(is_enabled, TRUE) AS is_enabled, value_map
      FROM sensors`
   );
 
@@ -62,14 +63,16 @@ export async function syncCapabilitiesFromLegacy(): Promise<{
     const capabilityId = cap.rows[0].id;
     // The binding says how the item is reached: its device's connection (mqtt, extension, zherodius, octopus).
     await pool.query(
-      `INSERT INTO capability_bindings (capability_id, protocol, state_topic, command_topic)
-       VALUES ($1, (SELECT d.connection FROM capabilities c JOIN devices d ON d.id = c.device_id WHERE c.id = $1), $2, NULL)
+      `INSERT INTO capability_bindings (capability_id, protocol, state_topic, command_topic, value_map)
+       VALUES ($1, (SELECT d.connection FROM capabilities c JOIN devices d ON d.id = c.device_id WHERE c.id = $1), $2, NULL, $3)
        ON CONFLICT (capability_id) DO UPDATE SET
          protocol = EXCLUDED.protocol,
          state_topic = EXCLUDED.state_topic,
          command_topic = NULL,
+         value_map = EXCLUDED.value_map,
          updated_at = NOW()`,
-      [capabilityId, s.mqtt_state_topic]
+      // value_map: how a hand-added MQTT device's message is read (mqtt-devices/values.ts); {} for every other.
+      [capabilityId, s.mqtt_state_topic, s.value_map ?? {}]
     );
     sensorCount += 1;
   }
@@ -81,9 +84,10 @@ export async function syncCapabilitiesFromLegacy(): Promise<{
     mqtt_state_topic: string | null;
     mqtt_command_topic: string | null;
     is_enabled: boolean;
+    value_map: Record<string, unknown>;
   }>(
     `SELECT id, device_id, name, mqtt_state_topic, mqtt_command_topic,
-            COALESCE(is_enabled, TRUE) AS is_enabled
+            COALESCE(is_enabled, TRUE) AS is_enabled, value_map
      FROM relays`
   );
 
@@ -103,14 +107,15 @@ export async function syncCapabilitiesFromLegacy(): Promise<{
     );
     const capabilityId = cap.rows[0].id;
     await pool.query(
-      `INSERT INTO capability_bindings (capability_id, protocol, state_topic, command_topic)
-       VALUES ($1, (SELECT d.connection FROM capabilities c JOIN devices d ON d.id = c.device_id WHERE c.id = $1), $2, $3)
+      `INSERT INTO capability_bindings (capability_id, protocol, state_topic, command_topic, value_map)
+       VALUES ($1, (SELECT d.connection FROM capabilities c JOIN devices d ON d.id = c.device_id WHERE c.id = $1), $2, $3, $4)
        ON CONFLICT (capability_id) DO UPDATE SET
          protocol = EXCLUDED.protocol,
          state_topic = EXCLUDED.state_topic,
          command_topic = EXCLUDED.command_topic,
+         value_map = EXCLUDED.value_map,
          updated_at = NOW()`,
-      [capabilityId, r.mqtt_state_topic, r.mqtt_command_topic]
+      [capabilityId, r.mqtt_state_topic, r.mqtt_command_topic, r.value_map ?? {}]
     );
     relayCount += 1;
   }

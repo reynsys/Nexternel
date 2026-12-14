@@ -21,6 +21,7 @@ import HubOutlinedIcon from "@mui/icons-material/HubOutlined";
 import DeviceHubOutlinedIcon from "@mui/icons-material/DeviceHubOutlined";
 import ExtensionOutlinedIcon from "@mui/icons-material/ExtensionOutlined";
 import DeveloperBoardOutlinedIcon from "@mui/icons-material/DeveloperBoardOutlined";
+import SettingsInputAntennaOutlinedIcon from "@mui/icons-material/SettingsInputAntennaOutlined";
 import { useMediaQuery, useTheme, ButtonBase, Chip } from "@mui/material";
 import { useNavigate } from "react-router-dom";
 import type { FoundDevice } from "@nexternel/domain";
@@ -30,6 +31,7 @@ import { insetSx } from "../../../skins/surfaceStyles";
 import { DevicesWifiForm } from "../../../components/DevicesWifi";
 import { ShellyGuide, type ShellyGuideStep } from "./ShellyGuide";
 import { ZherodiusPaired, ZherodiusPairing, type Paired } from "./ZherodiusPairing";
+import { MqttDeviceWizard } from "./MqttDeviceWizard";
 
 /** What happens to one device while it is being brought in. */
 export type BringInState = { status: "working" | "done" | "failed" | "password" | "wifi"; message?: string };
@@ -53,7 +55,7 @@ export type AddDeviceDialogProps = {
   ) => Promise<void>;
 };
 
-type Stage = "start" | "searching" | "results" | "shelly" | "zherodius" | "paired" | "soon" | "more";
+type Stage = "start" | "searching" | "results" | "shelly" | "zherodius" | "paired" | "soon" | "more" | "mqtt";
 
 /** Kinds that have a tile but can't be added yet. */
 type SoonKind = "zigbee" | "matter";
@@ -351,6 +353,13 @@ export function AddDeviceDialog(props: AddDeviceDialogProps) {
             props.onAddCamera();
           },
         })}
+        {tile({
+          key: "mqtt",
+          title: "MQTT device",
+          icon: <SettingsInputAntennaOutlinedIcon />,
+          ready: true,
+          go: () => setStage("mqtt"),
+        })}
         {(["zigbee", "matter"] as const).map((k) =>
           tile({
             key: k,
@@ -381,7 +390,9 @@ export function AddDeviceDialog(props: AddDeviceDialogProps) {
       fullScreen={phone}
       maxWidth="sm"
     >
-      <DialogTitle>{stage === "shelly" ? "Add a Shelly" : stage === "zherodius" ? "Add a Zherodius device" : "Add a device"}</DialogTitle>
+      <DialogTitle>
+        {stage === "shelly" ? "Add a Shelly" : stage === "zherodius" ? "Add a Zherodius device" : stage === "mqtt" ? "Add an MQTT device" : "Add a device"}
+      </DialogTitle>
       <DialogContent>
         <Stack gap={2.5} sx={{ mt: 0.5 }}>
           {error ? <Alert severity="error">{error}</Alert> : null}
@@ -406,6 +417,17 @@ export function AddDeviceDialog(props: AddDeviceDialogProps) {
               </Stack>
               {kinds}
             </>
+          ) : null}
+
+          {stage === "mqtt" ? (
+            <MqttDeviceWizard
+              areas={props.areas}
+              onLeave={reset}
+              onFinished={(id) => {
+                finish();
+                props.onDeviceAdded(id);
+              }}
+            />
           ) : null}
 
           {stage === "shelly" ? (
@@ -640,7 +662,7 @@ export function AddDeviceDialog(props: AddDeviceDialogProps) {
           </>
         ) : stage === "start" ? (
           <Button onClick={finish}>Cancel</Button>
-        ) : stage === "zherodius" || stage === "paired" ? null : (
+        ) : stage === "zherodius" || stage === "paired" || stage === "mqtt" ? null : (
           <Button onClick={close}>Close</Button>
         )}
       </DialogActions>

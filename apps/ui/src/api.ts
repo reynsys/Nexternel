@@ -717,6 +717,18 @@ export type LivePipelineDiagnostics = {
   recentUnmatchedTopics: { topic: string; at: string; payloadPreview: string }[];
 };
 
+export type MqttDeviceLogin = { username: string; password: string; address: string | null; name: string; port: number };
+export type MqttMessagePart = { path: string[]; value: string | number | boolean };
+export type MqttHeardMessage = { topic: string; payload: string; at: string; kept: boolean; count: number; parts: MqttMessagePart[] };
+export type MqttHeard = { listening: boolean; messages: MqttHeardMessage[]; logins: string[] };
+export type MqttDeviceAdd = {
+  name: string;
+  roomId: string | null;
+  login: string | null;
+  presence: { topic: string; path?: string[]; online: string; offline: string } | null;
+  items: { kind: string; name: string; unit: string | null; stateTopic: string; commandTopic: string | null; path: string[]; on?: string; off?: string }[];
+};
+
 export const api = {
   health: () => apiFetch<Health>("/api/v1/health"),
 
@@ -903,6 +915,21 @@ export const api = {
     }),
 
   /** Devices → Add device → Search my home (only listens; changes nothing). */
+  /** Devices → Add device → MQTT device: the device's own login (shown once) and where it connects. */
+  mqttDeviceLogin: (name: string) =>
+    apiFetch<MqttDeviceLogin>("/api/v1/mqtt-devices/login", { method: "POST", body: JSON.stringify({ name }) }),
+  /** The add window closed without adding the device: its login stops working. */
+  mqttDeviceForgetLogin: (username: string) =>
+    apiFetch<{ ok: boolean }>(`/api/v1/mqtt-devices/login/${encodeURIComponent(username)}`, { method: "DELETE" }),
+  /** Keep listening for messages no device owns yet; what has been heard. */
+  mqttDeviceListen: () => apiFetch<MqttHeard>("/api/v1/mqtt-devices/listen", { method: "POST", body: "{}" }),
+  /** Add the MQTT device with the readings and switches chosen. */
+  mqttDeviceAdd: (body: MqttDeviceAdd) =>
+    apiFetch<{ device: { id: string } }>("/api/v1/mqtt-devices", { method: "POST", body: JSON.stringify(body) }),
+  /** A new password for a hand-added MQTT device's own login. */
+  mqttDeviceNewPassword: (deviceId: string) =>
+    apiFetch<MqttDeviceLogin>(`/api/v1/mqtt-devices/${encodeURIComponent(deviceId)}/new-password`, { method: "POST", body: "{}" }),
+
   homeNetworkSearch: () =>
     apiFetch<{ devices: FoundDevice[] }>("/api/v1/home-network/search", { method: "POST", body: "{}" }),
 

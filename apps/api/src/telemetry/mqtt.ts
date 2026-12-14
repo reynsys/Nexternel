@@ -38,6 +38,8 @@ import {
   type MqttObservationKind,
 } from "./mqtt-observer.js";
 import { logActivity } from "../activity/activity.js";
+import { cleanValueMap, hasValueMap, mappedSwitchWord, readMappedValue, type ValueMap } from "../mqtt-devices/values.js";
+import { listPresenceTopics, presenceWord, type PresenceTopic } from "../mqtt-devices/presence.js";
 
 let client: MqttClient | null = null;
 let status: "disconnected" | "connecting" | "connected" | "error" = "disconnected";
@@ -46,8 +48,16 @@ let presenceTimer: ReturnType<typeof setInterval> | null = null;
 const subscribedTopics = new Set<string>();
 let brokerSniffTimer: ReturnType<typeof setTimeout> | null = null;
 
-/** state_topic → capability ids (usually one) */
-const topicIndex = new Map<string, { capabilityId: string; kind: string }[]>();
+/**
+ * state_topic → capability ids (usually one). A hand-added MQTT device's items also carry how their
+ * value is read from the message (map) and their own place in history (mqtt-devices/values.ts).
+ */
+type TopicEntry = { capabilityId: string; kind: string; map?: ValueMap; history?: HistoryKey };
+const topicIndex = new Map<string, TopicEntry[]>();
+/** A hand-added switch's own on and off words, by capability id (what is sent to it). */
+const switchWords = new Map<string, ValueMap>();
+/** The message that says a hand-added MQTT device is online or offline, by topic. */
+const presenceTopics = new Map<string, PresenceTopic[]>();
 
 /**
  * Shelly: `${prefix}\0switch:N` → capability id.
@@ -158,13 +168,21 @@ function longestPrefixForTopic(topic: string): string | null {
 
 async function rebuildTopicIndex() {
   topicIndex.clear();
+  switchWords.clear();
+  presenceTopics.clear();
   shellySwitchIndex.clear();
   shellyPrefixes.clear();
   clearLiveTopicMap();
 
   const bindings = await listStateTopicBindings();
   for (const b of bindings) {
-    registerTopicBinding(b.state_topic, b.capability_id, b.kind);
+    const map = cleanValueMap(b.value_map);
+    const history = b.history_device && b.history_entity ? { deviceSlug: b.history_device, entityId: b.history_entity } : undefined;
+    registerTopicBinding(b.state_topic, b.capability_id, b.kind, hasValueMap(map) || history ? { map, history } : undefined);
+    if (b.kind === "switch" && hasValueMap(map)) switchWords.set(b.capability_id, map);
+  }
+  for (const p of await listPresenceTopics()) {
+    presenceTopics.set(p.topic, [...(presenceTopics.get(p.topic) ?? []), p]);
   }
 
   const entities = await listEsphomeLiveEntities();
@@ -213,6 +231,31 @@ function historyKeyOf(topic: string, kind: string): HistoryKey | null {
 
 function reportFromTopic(topic: string, capabilityId: string, value: unknown, retained: boolean, kind: string) {
   devicePath.reportItem(capabilityId, value, { kind, retained, history: historyKeyOf(topic, kind) });
+}
+
+/** A hand-added MQTT device's own online / offline message (its words, chosen when it was added). */
+function applyPresenceTopic(topic: string, payload: string): boolean {
+  const list = presenceTopics.get(topic);
+  if (!list) return false;
+  for (const p of list) {
+    const said = presenceWord(p, payload);
+    if (said === "online") devicePath.deviceOnline([p.deviceId]);
+    else if (said === "offline") devicePath.deviceOffline([p.deviceId]);
+  }
+  return true;
+}
+
+/**
+ * Whether a message already belongs to something Nexternel knows: one of its own addresses, a device's
+ * address, an item's or a hand-added device's online message. The add window lists only the others.
+ */
+export function isTopicKnown(topic: string): boolean {
+  if (topic.startsWith("$SYS/")) return true;
+  const root = installationMqttRoot();
+  if (topic === root || topic.startsWith(`${root}/`)) return true;
+  if (topicIndex.has(topic) || presenceTopics.has(topic) || sentTopics.has(topic)) return true;
+  if (getLiveTopicBindings(topic).length) return true;
+  return longestPrefixForTopic(topic) !== null;
 }
 
 /** Device presence: explicit MQTT availability + last_seen; Offline derived at read time. */
@@ -332,10 +375,10 @@ function inferSensorMatchFromEntity(entityId: string): {
   return null;
 }
 
-function registerTopicBinding(topic: string, capabilityId: string, kind: string) {
+function registerTopicBinding(topic: string, capabilityId: string, kind: string, read?: { map: ValueMap; history?: HistoryKey }) {
   const list = topicIndex.get(topic) ?? [];
   if (!list.some((e) => e.capabilityId === capabilityId)) {
-    list.push({ capabilityId, kind });
+    list.push({ capabilityId, kind, ...(read && hasValueMap(read.map) ? { map: read.map } : {}), ...(read?.history ? { history: read.history } : {}) });
     topicIndex.set(topic, list);
   }
   registerLiveTopicBinding(topic, capabilityId, kind);
@@ -373,7 +416,7 @@ async function tryHealEsphomeSensorTopic(
      FROM devices d
      JOIN sensors s ON s.device_id = d.id
      JOIN capabilities c ON c.source_type = 'sensor' AND c.source_id = s.id AND c.is_enabled = TRUE
-     WHERE (d.mqtt_topic_prefix = $1 OR ($4::text IS NOT NULL AND d.slug = $4))
+     WHERE (d.mqtt_topic_prefix = $1 OR ($4::text IS NOT NULL AND d.slug = $4)) AND COALESCE(d.firmware_type, 'esphome') <> 'mqtt'
        AND (s.esphome_entity_id = $2 OR s.mqtt_state_topic = $3)
      LIMIT 1`,
     [prefix, entityId, topic, deviceSlug]
@@ -391,7 +434,7 @@ async function tryHealEsphomeSensorTopic(
        FROM devices d
        JOIN sensors s ON s.device_id = d.id
        JOIN capabilities c ON c.source_type = 'sensor' AND c.source_id = s.id AND c.is_enabled = TRUE
-       WHERE (d.mqtt_topic_prefix = $1 OR ($4::text IS NOT NULL AND d.slug = $4))
+       WHERE (d.mqtt_topic_prefix = $1 OR ($4::text IS NOT NULL AND d.slug = $4)) AND COALESCE(d.firmware_type, 'esphome') <> 'mqtt'
          AND s.sensor_type = $2
          AND ($3::text IS NULL OR LOWER(s.name) LIKE '%' || $3 || '%')
        ORDER BY s.updated_at DESC
@@ -456,7 +499,7 @@ async function tryHealEsphomeSwitchTopic(
      FROM devices d
      JOIN relays r ON r.device_id = d.id
      JOIN capabilities c ON c.source_type = 'relay' AND c.source_id = r.id AND c.is_enabled = TRUE
-     WHERE (d.mqtt_topic_prefix = $1 OR ($4::text IS NOT NULL AND d.slug = $4))
+     WHERE (d.mqtt_topic_prefix = $1 OR ($4::text IS NOT NULL AND d.slug = $4)) AND COALESCE(d.firmware_type, 'esphome') <> 'mqtt'
        AND (r.esphome_entity_id = $2 OR r.mqtt_state_topic = $3)
      LIMIT 1`,
     [prefix, entityId, topic, deviceSlug]
@@ -475,7 +518,7 @@ async function tryHealEsphomeSwitchTopic(
        FROM devices d
        JOIN relays r ON r.device_id = d.id
        JOIN capabilities c ON c.source_type = 'relay' AND c.source_id = r.id AND c.is_enabled = TRUE
-       WHERE (d.mqtt_topic_prefix = $1 OR ($2::text IS NOT NULL AND d.slug = $2))
+       WHERE (d.mqtt_topic_prefix = $1 OR ($2::text IS NOT NULL AND d.slug = $2)) AND COALESCE(d.firmware_type, 'esphome') <> 'mqtt'
          AND (LOWER(r.name) LIKE '%measur%' OR LOWER(r.slug) LIKE '%pms%')
        ORDER BY r.updated_at DESC
        LIMIT 1`,
@@ -513,7 +556,7 @@ async function tryHealEsphomeSwitchTopic(
   return true;
 }
 
-function lookupTopicBindings(topic: string): { capabilityId: string; kind: string }[] {
+function lookupTopicBindings(topic: string): TopicEntry[] {
   const fromIndex = topicIndex.get(topic);
   if (fromIndex?.length) return fromIndex;
   return getLiveTopicBindings(topic).map((b) => ({
@@ -554,6 +597,7 @@ async function handleMessage(
   if (sentTopics.has(topic)) return;
 
   const presenceHandled =
+    applyPresenceTopic(topic, payload) ||
     applyDeviceRootStatusTopic(topic, payload) ||
     applyDeviceShellyOnlineTopic(topic, payload, retained);
   if (presenceHandled) {
@@ -611,7 +655,16 @@ async function handleMessage(
   }
 
   observationKind = "capability_binding";
-  for (const { capabilityId, kind } of entries) {
+  for (const { capabilityId, kind, map, history } of entries) {
+    if (map || history) {
+      // A hand-added MQTT device: its value read with the item's own map; a message without it leaves it be.
+      const value = map ? readMappedValue(kind, payload, map) : parseMqttPayload(kind, payload);
+      if (value === undefined) continue;
+      observationCapabilityIds.push(capabilityId);
+      devicePath.reportItem(capabilityId, value, { kind, retained, history: kind === "switch" ? null : (history ?? null) });
+      mqttCapabilityUpdates += 1;
+      continue;
+    }
     observationCapabilityIds.push(capabilityId);
     reportFromTopic(topic, capabilityId, parseMqttPayload(kind, payload), retained, kind);
     mqttCapabilityUpdates += 1;
@@ -717,7 +770,7 @@ export async function startTelemetry(): Promise<void> {
       const topics = collectMqttSubscriptionTopics({
         installationRoot: installationMqttRoot(),
         devicePrefixes: cachedPrefixes,
-        bindingStateTopics: [...topicIndex.keys()],
+        bindingStateTopics: [...topicIndex.keys(), ...presenceTopics.keys()],
       });
       for (const topic of topics) {
         subscribedTopics.add(topic);
@@ -760,7 +813,7 @@ export async function refreshTelemetrySubscriptions(): Promise<void> {
   const topics = collectMqttSubscriptionTopics({
     installationRoot: installationMqttRoot(),
     devicePrefixes: cachedPrefixes,
-    bindingStateTopics: [...topicIndex.keys()],
+    bindingStateTopics: [...topicIndex.keys(), ...presenceTopics.keys()],
   });
   for (const topic of topics) {
     if (subscribedTopics.has(topic)) continue;
@@ -778,7 +831,10 @@ export function requestHealthReport(prefix: string): boolean {
 }
 
 /** What a board understands as on or off on its command topic. */
-function switchPayload(cap: { firmware_type: string | null; command_topic: string | null }, on: boolean): string {
+function switchPayload(cap: { id: string; firmware_type: string | null; command_topic: string | null }, on: boolean): string {
+  // A hand-added MQTT device: its own words (mqtt-devices/values.ts).
+  const own = mappedSwitchWord(switchWords.get(cap.id), on);
+  if (own !== null) return own;
   const shelly = cap.firmware_type === "shelly" || looksLikeShellyCommandTopic(cap.command_topic);
   if (shelly) return on ? "on" : "off";
   return on ? "ON" : "OFF";
