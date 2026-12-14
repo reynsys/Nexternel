@@ -2,6 +2,10 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.13.3 — 14/12/2026
+
+- **Background effect pictures no longer look stretched** on Appearance → Look. They are now redrawn whenever their tile changes size.
+
 ## V5.13.2 — 14/12/2026
 
 - **Settings opens quickly at Appearance → Look.** The Look tab drew a small dashboard for every Look, one after another (about a second before the page was full). It now shows the Looks by name, with one sample of six panels in the chosen Look.

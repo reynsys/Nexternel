@@ -416,6 +416,17 @@ export function startEffect(canvas: HTMLCanvasElement, initial: EffectOptions): 
     pointer.x = pointer.y = -9999;
   };
   window.addEventListener("resize", onResize);
+  // Its own box can change size without the window doing so (a tile that grows when the page around it
+  // is laid out): drawn at the old size, the picture would be stretched.
+  let lastBox = "";
+  const boxWatch = new ResizeObserver(() => {
+    const b = canvas.getBoundingClientRect();
+    const key = `${Math.round(b.width)}x${Math.round(b.height)}`;
+    if (key === lastBox) return;
+    lastBox = key;
+    onResize();
+  });
+  boxWatch.observe(canvas);
   document.addEventListener("visibilitychange", onVisibility);
   window.addEventListener("pointermove", onPointer, { passive: true });
   document.addEventListener("pointerleave", onLeave);
@@ -431,6 +442,7 @@ export function startEffect(canvas: HTMLCanvasElement, initial: EffectOptions): 
       cancelAnimationFrame(raf);
       window.clearTimeout(resizeTimer);
       window.removeEventListener("resize", onResize);
+      boxWatch.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("pointermove", onPointer);
       document.removeEventListener("pointerleave", onLeave);
