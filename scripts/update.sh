@@ -110,7 +110,11 @@ if as_docker "docker compose build && docker compose up -d --remove-orphans"; th
   for _ in $(seq 1 60); do
     if curl -sf -m 3 "http://127.0.0.1:${API_PORT:-4000}/api/v1/health" >/dev/null 2>&1; then
       say "Nexternel $NEW is running."
-      as_docker "docker image prune -f" >/dev/null 2>&1 || true
+      # Old build files and program versions grow with every update: clear them (never fails).
+      # Nexternel is already running; the first time this can take several minutes.
+      say "Clearing old build files (Nexternel is already running)…"
+      as_docker "bash scripts/tidy-docker.sh" 2>/dev/null || true
+      say "Update finished."
       exit 0
     fi
     sleep 3

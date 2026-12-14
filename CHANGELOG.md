@@ -2,6 +2,11 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.12.10 — 14/12/2026
+
+- **Updates no longer fill the disk.** Every update builds Nexternel on your server, and Docker kept all the old build files (57 GB on one server after a few months). After each update Nexternel now clears them, keeping only the newest so the next update stays quick, and removes old versions of the programs it no longer uses. Your readings, settings, backups and anything else on the computer are never touched.
+- Installing this update from **Settings → System** clears what has piled up so far. That can take a few minutes after Nexternel is already running again. (Updating by hand with `./scripts/update.sh` clears it with the next update.)
+
 ## V5.12.9 — 14/12/2026
 
 - **New panels start smaller.** A panel you add now takes only the room it needs, for example the Radio, Clock and Gauge start at 2 × 2 squares and Charts and Weather at 4 × 2. Make any panel bigger or smaller as before.

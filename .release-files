@@ -945,6 +945,7 @@ scripts/load-env.sh
 scripts/mqtt-subscribe.sh
 scripts/run-api-tests.sh
 scripts/setup-server.sh
+scripts/tidy-docker.sh
 scripts/update.sh
 SECURITY.md
 THIRD_PARTY.md
