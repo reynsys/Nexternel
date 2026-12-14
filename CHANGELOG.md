@@ -2,6 +2,11 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.12.9 — 14/12/2026
+
+- **New panels start smaller.** A panel you add now takes only the room it needs, for example the Radio, Clock and Gauge start at 2 × 2 squares and Charts and Weather at 4 × 2. Make any panel bigger or smaller as before.
+- Panels already on your dashboards keep their size.
+
 ## V5.12.8 — 13/12/2026
 
 - **Settings → System redesigned.** **Health** shows a light for each part: Nexternel, the computer, the database, device messages and Nexternel Anywhere.

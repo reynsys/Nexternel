@@ -40,7 +40,7 @@ export const CORE_PANEL_REGISTRY: readonly PanelDefinition[] = [
     supportedKinds: ["switch", "brightness", "colour", "thermostat", "light", "climate", "cover", "fan"],
     userSelectable: true,
     sortOrder: 10,
-    defaultSize: { w: 2, h: 2, minW: 2, minH: 2 },
+    defaultSize: { w: 2, h: 1, minW: 2, minH: 1 },
   },
   {
     kind: "panel.status",
@@ -72,7 +72,7 @@ export const CORE_PANEL_REGISTRY: readonly PanelDefinition[] = [
     excludeKinds: ["switch", "brightness", "colour", "thermostat", "light", "climate", "cover", "fan"],
     userSelectable: true,
     sortOrder: 20,
-    defaultSize: { w: 4, h: 2, minW: 2, minH: 2 },
+    defaultSize: { w: 2, h: 1, minW: 2, minH: 1 },
   },
   {
     kind: "panel.charts",
@@ -97,7 +97,7 @@ export const CORE_PANEL_REGISTRY: readonly PanelDefinition[] = [
     excludeKinds: ["switch", "brightness", "colour", "thermostat", "light", "climate", "cover", "fan"],
     userSelectable: true,
     sortOrder: 30,
-    defaultSize: { w: 8, h: 4, minW: 4, minH: 2 },
+    defaultSize: { w: 4, h: 2, minW: 4, minH: 2 },
   },
   {
     kind: "panel.camera",
@@ -107,7 +107,7 @@ export const CORE_PANEL_REGISTRY: readonly PanelDefinition[] = [
     supportedKinds: ["camera"],
     userSelectable: true,
     sortOrder: 40,
-    defaultSize: { w: 8, h: 4, minW: 4, minH: 2 },
+    defaultSize: { w: 4, h: 2, minW: 4, minH: 2 },
   },
   {
     kind: "panel.weather",
@@ -117,7 +117,7 @@ export const CORE_PANEL_REGISTRY: readonly PanelDefinition[] = [
     supportedKinds: ["weather"],
     userSelectable: true,
     sortOrder: 50,
-    defaultSize: { w: 8, h: 4, minW: 4, minH: 2 },
+    defaultSize: { w: 4, h: 2, minW: 4, minH: 2 },
   },
   {
     kind: "panel.calendar",
@@ -127,7 +127,7 @@ export const CORE_PANEL_REGISTRY: readonly PanelDefinition[] = [
     supportedKinds: [],
     userSelectable: true,
     sortOrder: 55,
-    defaultSize: { w: 5, h: 7, minW: 3, minH: 3 },
+    defaultSize: { w: 3, h: 4, minW: 3, minH: 3 },
   },
   {
     kind: "panel.list",
@@ -137,7 +137,7 @@ export const CORE_PANEL_REGISTRY: readonly PanelDefinition[] = [
     supportedKinds: [],
     userSelectable: true,
     sortOrder: 56,
-    defaultSize: { w: 4, h: 4, minW: 2, minH: 3 },
+    defaultSize: { w: 2, h: 3, minW: 2, minH: 3 },
   },
   {
     kind: "panel.radio",
@@ -147,7 +147,7 @@ export const CORE_PANEL_REGISTRY: readonly PanelDefinition[] = [
     supportedKinds: [],
     userSelectable: true,
     sortOrder: 57,
-    defaultSize: { w: 3, h: 4, minW: 2, minH: 2 },
+    defaultSize: { w: 2, h: 2, minW: 2, minH: 2 },
   },
   {
     kind: "panel.clock",
@@ -157,7 +157,7 @@ export const CORE_PANEL_REGISTRY: readonly PanelDefinition[] = [
     supportedKinds: [],
     userSelectable: true,
     sortOrder: 45,
-    defaultSize: { w: 4, h: 4, minW: 2, minH: 2 },
+    defaultSize: { w: 2, h: 2, minW: 2, minH: 2 },
   },
   {
     kind: "panel.devices",
@@ -177,7 +177,7 @@ export const CORE_PANEL_REGISTRY: readonly PanelDefinition[] = [
     supportedKinds: [],
     userSelectable: true,
     sortOrder: 60,
-    defaultSize: { w: 8, h: 4, minW: 4, minH: 2 },
+    defaultSize: { w: 2, h: 2, minW: 2, minH: 2 },
   },
   {
     kind: "panel.rooms",
@@ -187,7 +187,7 @@ export const CORE_PANEL_REGISTRY: readonly PanelDefinition[] = [
     supportedKinds: [],
     userSelectable: true,
     sortOrder: 65,
-    defaultSize: { w: 2, h: 4, minW: 2, minH: 2 },
+    defaultSize: { w: 2, h: 2, minW: 2, minH: 2 },
   },
 ];
 

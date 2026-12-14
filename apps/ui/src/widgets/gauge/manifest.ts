@@ -33,7 +33,7 @@ export const gaugePanelMeta = {
   category: "sensors" as const,
   needsCapability: false,
   bindingSlots: GAUGE_BINDING_SLOTS,
-  defaultSize: { w: 4, h: 4 },
+  defaultSize: { w: 2, h: 2 },
   rendererClass: "radial-gauge" as const,
   /** Between Status (20) and Charts (30) in Add Panel. */
   sortOrder: 25,
