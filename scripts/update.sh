@@ -110,6 +110,16 @@ if as_docker "docker compose build && docker compose up -d --remove-orphans"; th
   for _ in $(seq 1 60); do
     if curl -sf -m 3 "http://127.0.0.1:${API_PORT:-4000}/api/v1/health" >/dev/null 2>&1; then
       say "Nexternel $NEW is running."
+      # Settings copies made before updates: keep the newest 10 (names sort by date). Removed
+      # through Docker, because some were written by Docker as another user. Never fails the update.
+      OLD_COPIES="$( { ls -1 backups 2>/dev/null | grep -E '^pre-update-[0-9-]+\.tar\.gz$' | sort -r | tail -n +11 | tr '\n' ' '; } || true)"
+      if [ -n "$OLD_COPIES" ]; then
+        if as_docker "docker run --rm -v '$DIR/backups':/b -w /b alpine:3.20 rm -f -- $OLD_COPIES" >/dev/null 2>&1; then
+          say "Older settings copies removed: $(printf '%s' "$OLD_COPIES" | wc -w) (the newest 10 kept)."
+        else
+          say "Older settings copies kept: they could not be removed."
+        fi
+      fi
       # Old build files and program versions grow with every update: clear them (never fails).
       # Nexternel is already running; the first time this can take several minutes.
       say "Clearing old build files (Nexternel is already running)…"

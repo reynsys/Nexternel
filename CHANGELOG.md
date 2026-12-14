@@ -2,6 +2,10 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.12.11 — 14/12/2026
+
+- **Settings copies made before updates no longer pile up.** Each update saves a small copy of your settings first; now only the newest 10 are kept. Your backups are not affected.
+
 ## V5.12.10 — 14/12/2026
 
 - **Updates no longer fill the disk.** Every update builds Nexternel on your server, and Docker kept all the old build files (57 GB on one server after a few months). After each update Nexternel now clears them, keeping only the newest so the next update stays quick, and removes old versions of the programs it no longer uses. Your readings, settings, backups and anything else on the computer are never touched.
