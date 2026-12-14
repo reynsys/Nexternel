@@ -2,6 +2,11 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.12.12 — 14/12/2026
+
+- **Device messages always start again after the computer restarts.** Nexternel reloaded the device-message service in a way that Docker wrongly remembered as "stopped by hand"; after the next restart of the computer it then stayed off, and devices could not send or receive anything. Fixed at the cause.
+- Updating from an older version restarts device messages once (a second or two) to clear that wrong record. Devices reconnect by themselves.
+
 ## V5.12.11 — 14/12/2026
 
 - **Settings copies made before updates no longer pile up.** Each update saves a small copy of your settings first; now only the newest 10 are kept. Your backups are not affected.

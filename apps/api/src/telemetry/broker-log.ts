@@ -32,8 +32,20 @@ export async function ensureBrokerLogTopic(): Promise<void> {
   if (text.split("\n").some((l) => l.trim() === LOG_LINE)) return;
   const block = `\n# Nexternel reads the message service's notices (why a device was disconnected) from $SYS/broker/log.\n${LOG_LINE}\n`;
   fs.writeFileSync(file, text.replace(/\s*$/, "\n") + block);
-  // Mosquitto re-reads its log settings on a reload signal: no restart, no device is disconnected.
-  await execFileAsync("docker", ["kill", "-s", "HUP", "nexternel-mosquitto"], { timeout: 15_000 }).catch(() => undefined);
+  await reloadMessageService();
+}
+
+/**
+ * Mosquitto re-reads its settings on a reload signal: no restart, no device is disconnected.
+ * The signal is sent from inside the container (Mosquitto is its first process). Never with
+ * `docker kill`: Docker counts any signal sent that way as "stopped by hand", and a container
+ * with `restart: unless-stopped` is then left off after the computer restarts (moby/moby#41302,
+ * #47792; it happened on a real server on 14/12/2026).
+ */
+export const RELOAD_COMMAND = ["exec", "nexternel-mosquitto", "kill", "-HUP", "1"] as const;
+
+export async function reloadMessageService(): Promise<void> {
+  await execFileAsync("docker", [...RELOAD_COMMAND], { timeout: 15_000 }).catch(() => undefined);
 }
 
 /** A client's address, from its "New client connected" notice (client id → address). */

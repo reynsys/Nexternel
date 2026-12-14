@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { takeoverWords } from "./broker-log.js";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { RELOAD_COMMAND, takeoverWords } from "./broker-log.js";
 
 const MIN = 60_000;
 
@@ -28,4 +31,28 @@ test("an unknown address is never taken for a second device", () => {
   let words = "";
   for (let i = 0; i < 5; i++) words = takeoverWords("unknown", i % 2 ? "10.0.0.5" : null, i * 10_000);
   assert.match(words, /not getting through reliably/);
+});
+
+test("the message service is reloaded from inside, never with docker kill", () => {
+  // `docker kill` (any signal) makes Docker treat the container as stopped by hand: after the
+  // computer restarts it is left off (moby/moby#41302). Nothing in the server may use it.
+  assert.deepEqual([...RELOAD_COMMAND], ["exec", "nexternel-mosquitto", "kill", "-HUP", "1"]);
+  const src = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+  const offenders: string[] = [];
+  const walk = (dir: string) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (entry.name.endsWith(".ts") && !entry.name.endsWith(".test.ts")) {
+        const text = fs
+          .readFileSync(full, "utf8")
+          .split("\n")
+          .filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l))
+          .join("\n");
+        if (/\[\s*["']kill["']/.test(text) || /docker\s+kill/.test(text)) offenders.push(path.relative(src, full));
+      }
+    }
+  };
+  walk(src);
+  assert.deepEqual(offenders, []);
 });
