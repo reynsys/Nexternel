@@ -3,11 +3,11 @@ import { Alert, Box, Button, Dialog, DialogContent, DialogTitle, Stack, Typograp
 import { type Capability, type DeviceConnection, type DeviceRecord } from "../../../api";
 import { deviceConnectivityState } from "../../../lib/device-utils";
 import { BoardSoftware } from "./BoardSoftware";
-import { InfoCard, durationWords, wifiSignalWords } from "./DeviceBits";
+import { Fact, InfoCard, durationWords, wifiSignalWords } from "./DeviceBits";
 import { ZherodiusSoftware } from "./ZherodiusSoftware";
 import { ZherodiusPairing } from "./ZherodiusPairing";
 import { MqttNewPassword } from "./MqttDeviceWizard";
-import { readingValue, switchWord } from "./device-summary";
+import { controlWord, readingValue, switchWord } from "./device-summary";
 import { devicesOutlinedButton } from "./devices-panel-styles";
 import { FullDateTime } from "../../../components/FullDateTime";
 
@@ -35,6 +35,9 @@ export function DeviceOverviewTab({ device, isAdmin, busy, connection, values, o
   const connectivity = deviceConnectivityState(device);
   const items = [
     ...device.relays.filter((r) => r.isEnabled).map((r) => ({ id: r.id, name: r.customName ?? r.name, value: switchWord(r.lastState) })),
+    ...device.controls
+      .filter((c) => c.isEnabled)
+      .map((c) => ({ id: c.id, name: c.customName ?? c.name, value: controlWord(c.controlType, (c.capabilityId && values.get(c.capabilityId)) || undefined) })),
     ...device.sensors
       .filter((s) => s.isEnabled)
       .map((s) => ({ id: s.id, name: s.customName ?? s.name, value: readingValue((s.capabilityId && values.get(s.capabilityId)) || { state: null, unit: s.unit, kind: s.sensorType }) })),
@@ -125,13 +128,20 @@ export function DeviceOverviewTab({ device, isAdmin, busy, connection, values, o
             <Typography variant="h6">MQTT device</Typography>
             {isAdmin ? <MqttNewPassword deviceId={device.id} /> : null}
           </InfoCard>
+        ) : device.matter ? (
+          <InfoCard title="Device">
+            <Typography variant="h6">Matter device</Typography>
+            {device.matter.maker ? <Fact label="Maker" value={device.matter.maker} /> : null}
+            {device.matter.model ? <Fact label="Model" value={device.matter.model} /> : null}
+            {device.matter.network ? <Fact label="Connected by" value={device.matter.network} /> : null}
+          </InfoCard>
         ) : (
           <InfoCard title="Device">
             <Typography variant="h6">{device.firmwareType === "shelly" ? "Shelly switch" : "Device"}</Typography>
           </InfoCard>
         )}
 
-        <InfoCard title={device.relays.length && !device.sensors.length ? "Switches" : device.sensors.length && !device.relays.length ? "Readings" : "Readings & switches"}>
+        <InfoCard title={device.controls.length ? "What it can do" : device.relays.length && !device.sensors.length ? "Switches" : device.sensors.length && !device.relays.length ? "Readings" : "Readings & switches"}>
           {shown.length ? (
             shown.map((i) => (
               <Box key={i.id} sx={{ display: "flex", gap: 1, justifyContent: "space-between" }}>

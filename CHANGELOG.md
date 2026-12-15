@@ -2,6 +2,14 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.14.1 — 15/12/2026
+
+- **Add Matter devices.** Devices → Add device → **Matter device**. Type the setup code on the device, press Connect, tick what you want to use and press Add device. Plugs, lights, blinds, heating, fans, climate sensors, door contacts, and leak and smoke sensors can be added.
+- **Not yet tested with real devices.** Matter was tested with pretend devices only. Setting up a new device over Bluetooth and joining it to your Wi-Fi are not tested yet.
+- Nexternel needs the internet once, when you add your first Matter device, to download the Matter service (115 MB). After that Matter works without the internet. Your backups include your Matter devices.
+- Not possible yet: Matter over Thread, and Matter locks, buttons, air conditioning, cameras and vacuums.
+- **Device pages now show lights, blinds, fans and heating** with their current state, for every kind of device. Before, they were left out.
+
 ## V5.13.3 — 14/12/2026
 
 - **Background effect pictures no longer look stretched** on Appearance → Look. They are now redrawn whenever their tile changes size.

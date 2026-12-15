@@ -72,7 +72,7 @@ export type AutomationItem = {
   unit: string | null;
 };
 
-const YES_NO_KINDS = new Set(["door", "motion", "binary_sensor"]);
+const YES_NO_KINDS = new Set(["door", "motion", "binary_sensor", "alarm"]);
 const CONTROL_KINDS = new Set(["thermostat", "light", "climate", "cover", "fan"]);
 
 export type AutomationItemGroup = "number" | "yesno" | "switch" | "control";
@@ -296,6 +296,7 @@ export function stateText(kind: string | undefined, is: boolean): string {
   if (kind === "door") return is ? "is open" : "is closed";
   if (kind === "motion") return is ? "detects motion" : "detects no motion";
   if (kind === "binary_sensor") return is ? "detects a person" : "detects no person";
+  if (kind === "alarm") return is ? "is detected" : "is not detected";
   return is ? "is on" : "is off";
 }
 

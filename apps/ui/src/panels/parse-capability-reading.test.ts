@@ -18,6 +18,7 @@ test("a yes/no reading says what it is, in words", () => {
   assert.deepEqual(words("door"), ["Open", "Closed"]);
   assert.deepEqual(words("motion"), ["Motion", "No motion"]);
   assert.deepEqual(words("binary_sensor"), ["Person", "No person"]);
+  assert.deepEqual(words("alarm"), ["Detected", "Not detected"]);
   assert.deepEqual(words("switch"), ["On", "Off"]);
   assert.deepEqual(words("number"), ["Yes", "No"]);
   assert.equal(yesNoWord(undefined, true), "Yes");

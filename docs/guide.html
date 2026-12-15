@@ -227,7 +227,7 @@ main > nav ol { columns: 2; column-gap: 32px; }
   <ol>
     <li>Open <span class="screen">Devices</span> in the menu. Press <span class="screen">Add device</span>.</li>
     <li>Press <span class="screen">Search this network</span>. Nexternel lists <span class="screen">Devices already on this network</span>.</li>
-    <li>Pick one. Or choose a kind: <span class="screen">Zherodius</span>, <span class="screen">Shelly</span>, <span class="screen">Camera or doorbell</span>, <span class="screen">MQTT device</span>.</li>
+    <li>Pick one. Or choose a kind: <span class="screen">Zherodius</span>, <span class="screen">Shelly</span>, <span class="screen">Camera or doorbell</span>, <span class="screen">MQTT device</span>, <span class="screen">Matter device</span>.</li>
   </ol>
   <h3>Add a Zherodius device</h3>
   <ol>
@@ -245,6 +245,17 @@ main > nav ol { columns: 2; column-gap: 32px; }
     <li>For each one choose its <span class="screen">Kind</span>, <span class="screen">Name</span> and <span class="screen">Unit</span>. For a switch, check <span class="screen">Send to</span>, <span class="screen">On</span> and <span class="screen">Off</span>. Press <span class="screen">Add device</span>.</li>
   </ol>
   <p>Each MQTT device has its own login. Removing the device removes its login. A new password: the device's <span class="screen">Overview</span> → <span class="screen">Make a new password</span>.</p>
+  <h3>Add a Matter device</h3>
+  <p><strong>Not yet tested with real devices.</strong> Matter was tested with pretend devices only.</p>
+  <ol>
+    <li><span class="screen">Devices</span> → <span class="screen">Add device</span> → <span class="screen">Matter device</span>.</li>
+    <li>Type a <span class="screen">Name</span>, pick its area and type the <span class="screen">Setup code</span> that came with the device: 11 digits, or the text that starts with MT:.</li>
+    <li>Check <span class="screen">Wi-Fi for devices</span>. A new Wi-Fi device joins this Wi-Fi.</li>
+    <li>Press <span class="screen">Connect</span>. The first Matter device takes longer: Nexternel downloads the Matter service (115 MB).</li>
+    <li>Tick what you want to use, check each <span class="screen">Name</span> and press <span class="screen">Add device</span>.</li>
+  </ol>
+  <p>A new device is set up over Bluetooth, so the Nexternel computer needs Bluetooth and the device must be near it. Without Bluetooth, add the device in another app first, share it from there, and type the new code in Nexternel.</p>
+  <p>Not possible yet: Matter over Thread, and Matter locks, buttons, air conditioning, cameras and vacuums.</p>
   <h3>A device's page</h3>
   <p>Press a device in the list. It has <span class="screen">Overview</span>, <span class="screen">Readings &amp; switches</span>, <span class="screen">Troubleshooting</span> and, for administrators, <span class="screen">Advanced</span>.</p>
   <p><span class="screen">Device settings</span> holds its <span class="screen">Name</span>, its area, and <span class="screen">Remove device</span>.</p>

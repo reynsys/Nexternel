@@ -52,6 +52,8 @@ export type DeviceDetail = {
     /** The device no longer accepts this Nexternel: "forgotten" (removed on its page) or "reset"; null: fine. Offer Reconnect. */
     needsPairing: "forgotten" | "reset" | null;
   } | null;
+  /** A Matter device: what it says about itself. */
+  matter: { maker: string | null; model: string | null; serial: string | null; version: string | null; network: string | null } | null;
   ipAddress: string | null;
   macAddress: string | null;
   isEnabled: boolean;
@@ -91,6 +93,18 @@ export type DeviceDetail = {
     customName: string | null;
     icon: string | null;
   }[];
+  /** Lights, blinds, fans, heating and air conditioning: their state is their item's live value. */
+  controls: {
+    id: string;
+    name: string;
+    slug: string;
+    controlType: string;
+    isEnabled: boolean;
+    capabilityId: string | null;
+    systemId: string | null;
+    customName: string | null;
+    icon: string | null;
+  }[];
 };
 
 type DeviceRow = {
@@ -115,6 +129,7 @@ type DeviceRow = {
   zh_version: string | null;
   zh_address: string | null;
   zh_hub_name: string | null;
+  matter: DeviceDetail["matter"];
 };
 
 export async function listDevicesDetailed(): Promise<DeviceDetail[]> {
@@ -127,10 +142,12 @@ export async function listDevicesDetailed(): Promise<DeviceDetail[]> {
             COALESCE(d.is_enabled, TRUE) AS is_enabled,
             d.availability, d.last_seen_at,
             d.esphome_management_mode, d.esphome_lifecycle_state, d.esphome_yaml_path,
-            z.serial AS zh_serial, z.version AS zh_version, z.address AS zh_address, z.hub_name AS zh_hub_name
+            z.serial AS zh_serial, z.version AS zh_version, z.address AS zh_address, z.hub_name AS zh_hub_name,
+            CASE WHEN mt.device_id IS NOT NULL THEN json_build_object('maker', mt.maker, 'model', mt.model, 'serial', mt.serial, 'version', mt.version, 'network', mt.network) END AS matter
      FROM devices d
      LEFT JOIN rooms r ON r.id = d.room_id
      LEFT JOIN zherodius_pairings z ON z.device_id = d.id
+     LEFT JOIN matter_devices mt ON mt.device_id = d.id
      ORDER BY d.name ASC`
   );
 
@@ -187,6 +204,27 @@ export async function listDevicesDetailed(): Promise<DeviceDetail[]> {
     [ids]
   );
 
+  const controls = await pool.query<{
+    device_id: string;
+    id: string;
+    name: string;
+    slug: string;
+    control_type: string;
+    is_enabled: boolean;
+    capability_id: string | null;
+    system_id: string | null;
+    custom_name: string | null;
+    icon: string | null;
+  }>(
+    `SELECT dc.device_id, dc.id, dc.name, dc.slug, dc.control_type, COALESCE(dc.is_enabled, TRUE) AS is_enabled,
+            c.id AS capability_id, c.system_id, c.custom_name, c.icon
+     FROM device_controls dc
+     LEFT JOIN capabilities c ON c.source_type = 'control' AND c.source_id = dc.id
+     WHERE dc.device_id = ANY($1::uuid[])
+     ORDER BY dc.name ASC`,
+    [ids]
+  );
+
   const sensorsByDevice = new Map<string, DeviceDetail["sensors"]>();
   for (const s of sensors.rows) {
     const list = sensorsByDevice.get(s.device_id) ?? [];
@@ -230,6 +268,19 @@ export async function listDevicesDetailed(): Promise<DeviceDetail[]> {
   return devices.rows.map((d) => {
     const sensors = sensorsByDevice.get(d.id) ?? [];
     const relays = relaysByDevice.get(d.id) ?? [];
+    const controlsHere = controls.rows
+      .filter((c) => c.device_id === d.id)
+      .map((c) => ({
+        id: c.id,
+        name: c.name,
+        slug: c.slug,
+        controlType: c.control_type,
+        isEnabled: c.is_enabled,
+        capabilityId: c.capability_id,
+        systemId: c.system_id,
+        customName: c.custom_name,
+        icon: c.icon,
+      }));
     const capabilityLive = [];
     for (const s of sensors) {
       if (!s.capabilityId) continue;
@@ -276,6 +327,7 @@ export async function listDevicesDetailed(): Promise<DeviceDetail[]> {
       zherodius: d.zh_serial
         ? { serial: d.zh_serial, version: d.zh_version, address: d.zh_address ?? "", hubName: d.zh_hub_name, needsPairing: needsPairing(d.id) }
         : null,
+      matter: d.matter,
       ipAddress: d.ip_address,
       macAddress: d.mac_address,
       isEnabled: d.is_enabled,
@@ -287,6 +339,7 @@ export async function listDevicesDetailed(): Promise<DeviceDetail[]> {
       esphomeYamlPath: d.esphome_yaml_path,
       sensors,
       relays,
+      controls: controlsHere,
     };
   });
 }
@@ -801,6 +854,11 @@ export async function deleteDevice(
     const { unpairZherodius } = await import("../zherodius/service.js");
     await unpairZherodius(id);
   }
+  // A Matter device is told to forget Nexternel, so it can be added somewhere else.
+  if (row?.firmware_type === "matter") {
+    const { removeMatterDevice } = await import("../matter/service.js");
+    await removeMatterDevice(id);
+  }
 
   const result = await getPool().query(`DELETE FROM devices WHERE id = $1 RETURNING id`, [
     id,
@@ -961,6 +1019,14 @@ export async function renameRelay(relayId: string, name: string): Promise<boolea
   return renameCapabilityBySource("relay", relayId, name);
 }
 
+/** A Matter device says itself what it has: an item its owner removed stays away. */
+async function leaveOutOfMatter(deviceId: string, table: "sensors" | "relays", itemId: string): Promise<void> {
+  await getPool().query(
+    `UPDATE matter_devices SET left_out = array_append(left_out, (SELECT slug FROM ${table} WHERE id = $2)) WHERE device_id = $1`,
+    [deviceId, itemId]
+  );
+}
+
 /** Your own name for a sensor. The sensor keeps the device's name, so device updates cannot undo it. */
 export async function renameSensor(sensorId: string, name: string): Promise<boolean> {
   const { renameCapabilityBySource } = await import("../capabilities/settings.js");
@@ -974,6 +1040,7 @@ export async function deleteSensor(deviceId: string, sensorId: string): Promise<
     deviceId,
   ]);
   if ((owned.rowCount ?? 0) === 0) return false;
+  await leaveOutOfMatter(deviceId, "sensors", sensorId);
   await pool.query(`DELETE FROM capabilities WHERE source_type = 'sensor' AND source_id = $1`, [
     sensorId,
   ]);
@@ -988,6 +1055,7 @@ export async function deleteRelay(deviceId: string, relayId: string): Promise<bo
     deviceId,
   ]);
   if ((owned.rowCount ?? 0) === 0) return false;
+  await leaveOutOfMatter(deviceId, "relays", relayId);
   await pool.query(`DELETE FROM capabilities WHERE source_type = 'relay' AND source_id = $1`, [
     relayId,
   ]);

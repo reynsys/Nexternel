@@ -15,6 +15,8 @@ const YES_NO_WORDS: Record<string, readonly [string, string]> = {
   motion: ["Motion", "No motion"],
   // The presence radar: the only yes/no reading of this kind.
   binary_sensor: ["Person", "No person"],
+  // A leak, smoke, freezing.
+  alarm: ["Detected", "Not detected"],
   switch: ["On", "Off"],
 };
 

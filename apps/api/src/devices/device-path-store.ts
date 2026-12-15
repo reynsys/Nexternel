@@ -20,6 +20,8 @@ async function sender(connection: Connection): Promise<ItemSender> {
       return (await import("../telemetry/mqtt.js")).mqttItemSender;
     case "zherodius":
       return (await import("../zherodius/service.js")).zherodius.sender;
+    case "matter":
+      return (await import("../matter/service.js")).matterSender;
     case "extension":
       return (await import("../plugins/devices.js")).extensionSender;
     default:
@@ -47,13 +49,16 @@ async function getControl(itemId: string): Promise<ControlInfo | null> {
 let exemptCache: Set<string> | null = null;
 let exemptCacheAt = 0;
 
-/** The Octopus meter is read on its own poll schedule; its readings are not aged out here. */
+/**
+ * Readings not aged out here: the Octopus meter is read on its own poll schedule, and a Matter device reports only
+ * what changes (the Matter Server itself says when the device stops answering).
+ */
 async function itemsExemptFromFreshness(): Promise<Set<string>> {
   const now = Date.now();
   if (exemptCache && now - exemptCacheAt < 60_000) return exemptCache;
   try {
     const r = await getPool().query<{ id: string }>(
-      `SELECT c.id FROM capabilities c JOIN devices d ON d.id = c.device_id WHERE d.connection = 'octopus'`
+      `SELECT c.id FROM capabilities c JOIN devices d ON d.id = c.device_id WHERE d.connection IN ('octopus', 'matter')`
     );
     exemptCache = new Set(r.rows.map((row) => row.id));
     exemptCacheAt = now;

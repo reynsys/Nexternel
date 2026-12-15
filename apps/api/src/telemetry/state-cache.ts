@@ -119,7 +119,7 @@ export function parseMqttPayload(kind: string, payload: string): unknown {
     if (u === "OFF" || u === "FALSE" || u === "0") return false;
     return raw;
   }
-  if (kind === "binary_sensor" || kind === "motion" || kind === "door") {
+  if (kind === "binary_sensor" || kind === "motion" || kind === "door" || kind === "alarm") {
     const u = raw.toUpperCase();
     if (u === "ON" || u === "TRUE" || u === "1" || u === "OPEN") return true;
     if (u === "OFF" || u === "FALSE" || u === "0" || u === "CLOSED") return false;

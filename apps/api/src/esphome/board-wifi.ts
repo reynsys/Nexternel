@@ -74,6 +74,14 @@ export function readBoardWifi(dir = esphomeDir()): BoardWifi {
   };
 }
 
+/** The Wi-Fi with its password, to hand to a new Matter device (never sent to a screen); null: not set. */
+export function readBoardWifiForMatter(dir = esphomeDir()): { ssid: string; password: string } | null {
+  const { ssid, passwordSet } = readBoardWifi(dir);
+  if (!ssid || !passwordSet) return null;
+  const file = pathExists(secretsFile(dir)) ? secretsFile(dir) : path.join(dir, "secrets.yml");
+  return { ssid, password: readSecretValue(fs.readFileSync(file, "utf8"), "wifi_password") ?? "" };
+}
+
 export class BoardWifiInvalid extends Error {}
 
 /**

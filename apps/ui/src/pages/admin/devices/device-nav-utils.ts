@@ -50,6 +50,9 @@ export function deviceMatchesSearch(d: DeviceRecord, query: string): boolean {
   for (const r of d.relays) {
     if (r.name.toLowerCase().includes(q)) return true;
   }
+  for (const c of d.controls) {
+    if (c.name.toLowerCase().includes(q)) return true;
+  }
   return false;
 }
 

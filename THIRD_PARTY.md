@@ -11,6 +11,7 @@ Nexternel stands on the work of many open-source projects. Each keeps its own li
 | [PostgreSQL](https://www.postgresql.org) | Stores devices, rooms, dashboards and accounts | PostgreSQL License |
 | [InfluxDB 2](https://www.influxdata.com) | Stores sensor history for charts | MIT |
 | [go2rtc](https://github.com/AlexxIT/go2rtc) | Plays camera streams in the browser | MIT |
+| [Matter Server](https://github.com/matter-js/matterjs-server) | Talks to Matter devices; downloaded with the first one | Apache-2.0 |
 | [Node.js](https://nodejs.org) | Runs Nexternel's server | MIT |
 | [nginx](https://nginx.org) | Serves Nexternel's web app | BSD-2-Clause |
 

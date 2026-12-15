@@ -51,12 +51,15 @@ async function runInfluxBackup(destDir: string): Promise<{ rel: string; data: Bu
 async function operationalSnapshot(): Promise<OperationalBackup> {
   const { exportZherodius } = await import("../zherodius/store.js");
   const zherodius = await exportZherodius();
+  const { exportMatter } = await import("../matter/store.js");
+  const matter = await exportMatter();
   return {
     mqttUsername: config.mqttUsername(),
     mqttPassword: config.mqttPassword(),
     mqttTopicPrefix: process.env.MQTT_TOPIC_PREFIX?.trim() || "nexternel",
     serverIp: config.serverIp() || "",
     ...(zherodius ? { zherodius } : {}),
+    ...(matter ? { matter } : {}),
   };
 }
 

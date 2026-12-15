@@ -33,6 +33,8 @@ import { syncCapabilitiesFromLegacy } from "./capabilities/sync.js";
 import { startTelemetry } from "./telemetry/mqtt.js";
 import { devicePath } from "./devices/device-path-store.js";
 import { zherodiusRoutes } from "./routes/zherodius.js";
+import { matterRoutes } from "./routes/matter.js";
+import { ensureMatterSchema } from "./matter/store.js";
 import { ensureZherodiusSchema } from "./zherodius/store.js";
 import { ensureLiveStateSchema, restoreKeptStates, startKeepingStates } from "./telemetry/state-keep.js";
 import { ensureBrokerLogTopic } from "./telemetry/broker-log.js";
@@ -210,6 +212,7 @@ await app.register(async (api) => {
   await api.register(devicesWifiRoutes);
   await api.register(octopusRoutes);
   await api.register(zherodiusRoutes);
+  await api.register(matterRoutes);
   await api.register(panelApiRoutes, { apiVersion: "v5" });
   await api.register(v4Routes);
   await api.register(wsRoutes);
@@ -229,6 +232,7 @@ try {
   await ensureRolesSchema();
   await ensureDevicesSchema();
   await ensureZherodiusSchema();
+  await ensureMatterSchema();
   await ensureActivitySchema();
   await ensureAutomationSchema();
   await ensureListSchema();
@@ -429,6 +433,10 @@ try {
   void import("./zherodius/service.js")
     .then((m) => m.zherodius.start())
     .catch((err) => app.log.warn({ err }, "Zherodius lines not started"));
+  // Matter devices: the line to the Matter Server, which runs only in homes that have one.
+  void import("./matter/service.js")
+    .then((m) => m.startMatter())
+    .catch((err) => app.log.warn({ err }, "Matter devices not started"));
   try {
     await statusEngine.start();
   } catch (err) {

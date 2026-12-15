@@ -146,6 +146,8 @@ services:
       - ./anywhere:/anywhere
       # Home network search (the local-name service answers through this socket)
       - home_network_socket:/run/home-network
+      # Matter devices: the Matter Server's socket, and its files for the backup
+      - matter_data:/matter-data
     networks:
       - default
       - plugins
@@ -274,6 +276,42 @@ services:
       - api
 
 
+  # Matter devices (optional): runs once the first Matter device is added (COMPOSE_PROFILES=matter in .env,
+  # kept by Nexternel). It answers only Nexternel, through a socket file, and never uses the internet: the
+  # makers' certificates are checked against the list that comes with this version, and it does not look for
+  # device updates. Host network: Matter finds devices with messages that do not pass through Docker's own network.
+  matter:
+    image: ghcr.io/matter-js/matterjs-server:1.6.1
+    container_name: nexternel-matter
+    restart: unless-stopped
+    profiles: ["matter"]
+    network_mode: host
+    user: "0:0"
+    entrypoint: ["sh", "/matter/start.sh"]
+    environment:
+      TZ: ${TZ}
+      LISTEN_ADDRESS: /matter-data/matter.sock
+      DCL_OFFLINE: "true"
+      DISABLE_OTA: "true"
+      DISABLE_DASHBOARD: "true"
+      DISABLE_THREAD_DIAGNOSTICS: "true"
+      DEFAULT_FABRIC_LABEL: Nexternel
+      LOG_LEVEL: notice
+      MATTER_LOG_FORMAT: plain
+      # Only for testing with pretend devices; test certificates are refused otherwise.
+      ENABLE_TEST_NET_DCL: ${MATTER_TEST_DEVICES:-false}
+    volumes:
+      - matter_data:/matter-data
+      - ./matter:/matter:ro
+      - /run/dbus:/run/dbus:ro
+    tmpfs:
+      - /data
+    cap_drop: [ALL]
+    # The Bluetooth adapter, where the computer has no Bluetooth program of its own.
+    cap_add: [NET_ADMIN, NET_RAW]
+    security_opt:
+      - no-new-privileges:true
+
   # GPS tracking (optional): only runs where COMPOSE_PROFILES=gps is set in .env.
   traccar-db:
     image: postgres:16.15-alpine
@@ -356,6 +394,7 @@ networks:
   plugins:
 
 volumes:
+  matter_data:
   traccar_db_data:
   traccar_logs:
   postgres_data:

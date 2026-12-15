@@ -9,12 +9,12 @@ import { ItemIcon } from "../../../lib/icons/ItemIcon";
 import { insetSx } from "../../../skins/surfaceStyles";
 import { ButtonRow } from "../../../components/ButtonRow";
 import type { ReadingToEdit } from "./ReadingSettingsDialog";
-import { readingValue, switchWord } from "./device-summary";
+import { controlWord, readingValue, switchWord } from "./device-summary";
 import { devicesOutlinedButton } from "./devices-panel-styles";
 
 type Item = {
   key: string;
-  kind: "sensor" | "relay";
+  kind: "sensor" | "relay" | "control";
   id: string;
   capabilityId: string | null;
   name: string;
@@ -67,6 +67,23 @@ export function DeviceReadingsTab({ device, isAdmin, values, systems, onEditRead
       entityId: r.esphomeEntityId,
       systemId: r.systemId ?? null,
     })),
+    ...device.controls.map((c) => ({
+      key: `c-${c.id}`,
+      kind: "control" as const,
+      id: c.id,
+      capabilityId: c.capabilityId,
+      name: c.customName ?? c.name,
+      originalName: c.name,
+      renamed: Boolean(c.customName),
+      icon: c.icon,
+      iconKind: c.controlType,
+      kindWord: capabilityKindLabel(c.controlType),
+      unit: null,
+      value: controlWord(c.controlType, (c.capabilityId && values.get(c.capabilityId)) || undefined),
+      topic: null,
+      entityId: null,
+      systemId: c.systemId,
+    })),
     ...device.sensors.map((s) => ({
       key: `s-${s.id}`,
       kind: "sensor" as const,
@@ -86,8 +103,13 @@ export function DeviceReadingsTab({ device, isAdmin, values, systems, onEditRead
     })),
   ];
   const readings = items.filter((i) => i.kind === "sensor").length;
-  const switches = items.length - readings;
-  const what = [readings ? `${readings} reading${readings === 1 ? "" : "s"}` : "", switches ? `${switches} switch${switches === 1 ? "" : "es"}` : ""].filter(Boolean).join(" and ");
+  const switches = items.filter((i) => i.kind === "relay").length;
+  const controls = [...new Set(items.filter((i) => i.kind === "control").map((i) => i.kindWord))].map((w) => {
+    const n = items.filter((i) => i.kind === "control" && i.kindWord === w).length;
+    return n > 1 ? `${n} × ${w}` : w;
+  });
+  const counted = [readings ? `${readings} reading${readings === 1 ? "" : "s"}` : "", switches ? `${switches} switch${switches === 1 ? "" : "es"}` : ""].filter(Boolean).join(" and ");
+  const what = [...controls, counted].filter(Boolean).join(" · ");
 
   return (
     <Stack spacing={2}>
@@ -142,9 +164,11 @@ export function DeviceReadingsTab({ device, isAdmin, values, systems, onEditRead
                     >
                       Name &amp; icon
                     </Button>
-                    <IconButton aria-label={`More for ${i.name}`} onClick={(e) => setMenu({ anchor: e.currentTarget, item: i })}>
-                      <MoreVertRoundedIcon fontSize="small" />
-                    </IconButton>
+                    {i.kind !== "control" || systems.length ? (
+                      <IconButton aria-label={`More for ${i.name}`} onClick={(e) => setMenu({ anchor: e.currentTarget, item: i })}>
+                        <MoreVertRoundedIcon fontSize="small" />
+                      </IconButton>
+                    ) : null}
                   </ButtonRow>
                 ) : null}
               </Box>
@@ -171,14 +195,14 @@ export function DeviceReadingsTab({ device, isAdmin, values, systems, onEditRead
                   {sys.label}
                 </MenuItem>
               )),
-              <Divider key="d" />,
+              ...(menu.item.kind === "control" ? [] : [<Divider key="d" />]),
             ]
           : null}
-        {menu ? (
+        {menu && menu.item.kind !== "control" ? (
           <MenuItem
             sx={{ color: "error.main" }}
             onClick={() => {
-              onRemove(menu.item.kind, device.id, menu.item.id, menu.item.name);
+              if (menu.item.kind !== "control") onRemove(menu.item.kind, device.id, menu.item.id, menu.item.name);
               setMenu(null);
             }}
           >

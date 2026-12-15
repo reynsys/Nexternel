@@ -64,8 +64,8 @@ function hasFreshLiveCapability(
   return false;
 }
 
-/** Devices whose own connection says online and offline (MQTT birth and last will; Zherodius's open line). */
-const ANNOUNCES_OWN_STATUS = new Set(["esphome", "shelly", "zherodius"]);
+/** Devices whose own connection says online and offline (MQTT birth and last will; Zherodius's open line; the Matter Server). */
+const ANNOUNCES_OWN_STATUS = new Set(["esphome", "shelly", "zherodius", "matter"]);
 
 export function deriveDeviceConnectivityState(
   input: ConnectivityInput

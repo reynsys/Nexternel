@@ -1,6 +1,6 @@
 /**
- * The one device path. Every way of reaching a device (MQTT, extensions, Zherodius's direct line, the
- * Octopus meter) hands what it hears to this module, and every press or change goes out through it:
+ * The one device path. Every way of reaching a device (MQTT, extensions, Zherodius's direct line, Matter,
+ * the Octopus meter) hands what it hears to this module, and every press or change goes out through it:
  *
  * - a reading, position or control state a device reported (live value, quality, history, Activity log),
  * - a device being heard from, coming online or going offline,
@@ -26,7 +26,7 @@ import {
 import { LIVE_CAPABILITY_PRESENCE_MS } from "./presence.js";
 
 /** The ways Nexternel reaches a device (stored per device: devices.connection). */
-export type Connection = "mqtt" | "extension" | "zherodius" | "octopus";
+export type Connection = "mqtt" | "extension" | "zherodius" | "matter" | "octopus";
 
 /**
  * How one connection sends to its device. The device reports its new position or state itself

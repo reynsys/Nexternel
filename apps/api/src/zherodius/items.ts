@@ -7,6 +7,7 @@
  * From Zherodius 2.7.1 a light is a light control (on, brightness, and colour for WS2812B LEDs; the board's status light
  * is not an item), and a buzzer is a switch: on = it sounds for its own set time, then it reports off by itself.
  */
+import type { ItemMap, ItemPlan as DeviceItemPlan } from "../devices/item-plan.js";
 import type { DeviceInfo, DeviceStatus } from "./line.js";
 
 /** A reading's key on the line: t h p c w e, and from Zherodius 2.5.1 also longer ones (pm25, lux, motion …). */
@@ -36,10 +37,8 @@ const MODEL_READS: Record<string, Reading[]> = {
   SCD4X: ["c", "t", "h"],
 };
 
-export type ItemPlan =
-  | { kind: "relay"; slug: string; name: string; partId: number }
-  | { kind: "control"; slug: string; name: string; partId: number; controlType: "light"; features: { brightness: true; color: boolean } }
-  | { kind: "sensor"; slug: string; name: string; partId: number; reading: Reading; sensorType: string; unit: string };
+/** An item Nexternel keeps, and the part of the device it belongs to. */
+export type ItemPlan = DeviceItemPlan & { partId: number; reading?: Reading };
 
 export const relaySlug = (partId: number) => `relay_${partId}`;
 export const contactSlug = (partId: number) => `contact_${partId}`;
@@ -107,8 +106,7 @@ export function planItems(info: DeviceInfo): ItemPlan[] {
   return out;
 }
 
-/** Nexternel's items of one device, by slug: the item (capability) id and what it is. */
-export type ItemMap = Map<string, { itemId: string; kind: string }>;
+export type { ItemMap };
 
 /** control = a light's state ({ on, brightness, color }), reported as a device control. */
 export type ItemReport = { itemId: string; value: unknown; kind: string; slug: string; control?: boolean };

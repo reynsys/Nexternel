@@ -261,6 +261,19 @@ export async function runRestoreBackupJob(
       }
     }
 
+    // Matter devices know this home by the keys in the Matter Server's files: put them back while it is stopped.
+    if (operational?.matter) {
+      try {
+        const { restoreMatterHome } = await import("../matter/restore.js");
+        const kept = await restoreMatterHome(operational.matter);
+        phases.push({ name: "Matter devices", ok: true, message: `${kept} device${kept === 1 ? "" : "s"} kept` });
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        errors.push(`Matter devices: ${msg}`);
+        phases.push({ name: "Matter devices", ok: false, message: msg });
+      }
+    }
+
     // Devices still carry the old server's MQTT login in their firmware: keep using it here.
     let carriedMqttLogin = false;
     const oldMqttUser = operational?.mqttUsername?.trim() ?? "";

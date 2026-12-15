@@ -930,6 +930,17 @@ export const api = {
   mqttDeviceNewPassword: (deviceId: string) =>
     apiFetch<MqttDeviceLogin>(`/api/v1/mqtt-devices/${encodeURIComponent(deviceId)}/new-password`, { method: "POST", body: "{}" }),
 
+  /** Devices → Add device → Matter device: how connecting it goes; what it can do once connected. */
+  matterConnectState: () => apiFetch<MatterConnectState>("/api/v1/matter/connect"),
+  /** Connect a Matter device with its setup code (answers at once). */
+  matterConnect: (body: { code: string; name: string }) =>
+    apiFetch<{ ok: true }>("/api/v1/matter/connect", { method: "POST", body: JSON.stringify(body) }),
+  /** The add window closed without adding the device: it is let go. */
+  matterConnectDrop: () => apiFetch<{ ok: true }>("/api/v1/matter/connect", { method: "DELETE" }),
+  /** Add the connected Matter device with the items chosen. */
+  matterDeviceAdd: (body: { name: string; roomId: string | null; items: { slug: string; name: string }[] }) =>
+    apiFetch<{ device: { id: string } }>("/api/v1/matter/devices", { method: "POST", body: JSON.stringify(body) }),
+
   homeNetworkSearch: () =>
     apiFetch<{ devices: FoundDevice[] }>("/api/v1/home-network/search", { method: "POST", body: "{}" }),
 
@@ -2522,6 +2533,14 @@ export type DeviceReplaceCandidate = {
   missing: { name: string; kind: string }[];
 };
 
+/** One thing a connected Matter device can do, before it is added. */
+export type MatterFoundItem = { slug: string; name: string; kind: string; unit: string | null; value: unknown };
+export type MatterConnectState = (
+  | { step: "idle" | "preparing" | "connecting" }
+  | { step: "failed"; message: string }
+  | { step: "found"; about: { maker: string | null; model: string | null }; items: MatterFoundItem[] }
+) & { bluetooth: boolean | null };
+
 export type DeviceRecord = {
   id: string;
   roomId: string | null;
@@ -2530,7 +2549,7 @@ export type DeviceRecord = {
   slug: string;
   mqttTopicPrefix: string | null;
   /** How Nexternel reaches the device. */
-  connection: "mqtt" | "extension" | "zherodius" | "octopus";
+  connection: "mqtt" | "extension" | "zherodius" | "octopus" | "matter";
   /** A paired Zherodius device: its serial number, software version and address. */
   zherodius: {
     serial: string;
@@ -2540,6 +2559,8 @@ export type DeviceRecord = {
     /** The device no longer accepts this Nexternel: "forgotten" (removed on its page) or "reset"; null: fine. Offer Reconnect. */
     needsPairing: "forgotten" | "reset" | null;
   } | null;
+  /** A Matter device: what it says about itself. */
+  matter: { maker: string | null; model: string | null; serial: string | null; version: string | null; network: string | null } | null;
   esphomeName: string | null;
   firmwareType?: string;
   ipAddress: string | null;
@@ -2580,6 +2601,18 @@ export type DeviceRecord = {
     /** The owner's own name (null = the device's name above). */
     customName?: string | null;
     icon?: string | null;
+  }[];
+  /** Lights, blinds, fans, heating and air conditioning: their state is their item's live value. */
+  controls: {
+    id: string;
+    name: string;
+    slug: string;
+    controlType: string;
+    isEnabled: boolean;
+    capabilityId: string | null;
+    systemId: string | null;
+    customName: string | null;
+    icon: string | null;
   }[];
 };
 

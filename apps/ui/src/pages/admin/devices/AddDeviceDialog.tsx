@@ -31,6 +31,7 @@ import { insetSx } from "../../../skins/surfaceStyles";
 import { DevicesWifiForm } from "../../../components/DevicesWifi";
 import { ShellyGuide, type ShellyGuideStep } from "./ShellyGuide";
 import { ZherodiusPaired, ZherodiusPairing, type Paired } from "./ZherodiusPairing";
+import { MatterDeviceWizard } from "./MatterDeviceWizard";
 import { MqttDeviceWizard } from "./MqttDeviceWizard";
 
 /** What happens to one device while it is being brought in. */
@@ -55,13 +56,12 @@ export type AddDeviceDialogProps = {
   ) => Promise<void>;
 };
 
-type Stage = "start" | "searching" | "results" | "shelly" | "zherodius" | "paired" | "soon" | "more" | "mqtt";
+type Stage = "start" | "searching" | "results" | "shelly" | "zherodius" | "paired" | "soon" | "more" | "mqtt" | "matter";
 
 /** Kinds that have a tile but can't be added yet. */
-type SoonKind = "zigbee" | "matter";
+type SoonKind = "zigbee";
 const SOON: Record<SoonKind, { title: string }> = {
   zigbee: { title: "Zigbee device" },
-  matter: { title: "Matter device" },
 };
 
 /** The plain sentence that says what bringing this device in does. */
@@ -360,18 +360,23 @@ export function AddDeviceDialog(props: AddDeviceDialogProps) {
           ready: true,
           go: () => setStage("mqtt"),
         })}
-        {(["zigbee", "matter"] as const).map((k) =>
-          tile({
-            key: k,
-            title: SOON[k].title,
-            icon: k === "zigbee" ? <HubOutlinedIcon /> : <DeviceHubOutlinedIcon />,
-            soon: true,
-            go: () => {
-              setSoon(k);
-              setStage("soon");
-            },
-          })
-        )}
+        {tile({
+          key: "matter",
+          title: "Matter device",
+          icon: <DeviceHubOutlinedIcon />,
+          ready: true,
+          go: () => setStage("matter"),
+        })}
+        {tile({
+          key: "zigbee",
+          title: SOON.zigbee.title,
+          icon: <HubOutlinedIcon />,
+          soon: true,
+          go: () => {
+            setSoon("zigbee");
+            setStage("soon");
+          },
+        })}
         {tile({
           key: "more",
           title: "More kinds",
@@ -391,7 +396,7 @@ export function AddDeviceDialog(props: AddDeviceDialogProps) {
       maxWidth="sm"
     >
       <DialogTitle>
-        {stage === "shelly" ? "Add a Shelly" : stage === "zherodius" ? "Add a Zherodius device" : stage === "mqtt" ? "Add an MQTT device" : "Add a device"}
+        {stage === "shelly" ? "Add a Shelly" : stage === "zherodius" ? "Add a Zherodius device" : stage === "mqtt" ? "Add an MQTT device" : stage === "matter" ? "Add a Matter device" : "Add a device"}
       </DialogTitle>
       <DialogContent>
         <Stack gap={2.5} sx={{ mt: 0.5 }}>
@@ -421,6 +426,17 @@ export function AddDeviceDialog(props: AddDeviceDialogProps) {
 
           {stage === "mqtt" ? (
             <MqttDeviceWizard
+              areas={props.areas}
+              onLeave={reset}
+              onFinished={(id) => {
+                finish();
+                props.onDeviceAdded(id);
+              }}
+            />
+          ) : null}
+
+          {stage === "matter" ? (
+            <MatterDeviceWizard
               areas={props.areas}
               onLeave={reset}
               onFinished={(id) => {
@@ -662,7 +678,7 @@ export function AddDeviceDialog(props: AddDeviceDialogProps) {
           </>
         ) : stage === "start" ? (
           <Button onClick={finish}>Cancel</Button>
-        ) : stage === "zherodius" || stage === "paired" || stage === "mqtt" ? null : (
+        ) : stage === "zherodius" || stage === "paired" || stage === "mqtt" || stage === "matter" ? null : (
           <Button onClick={close}>Close</Button>
         )}
       </DialogActions>

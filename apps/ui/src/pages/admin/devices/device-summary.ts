@@ -1,5 +1,6 @@
 import type { BoardStatus, Capability, DeviceRecord } from "../../../api";
 import { deviceConnectivityState } from "../../../lib/device-utils";
+import { controlStateOf, controlSummary } from "../../../widgets/control/control-view";
 import { parseCapabilityReading } from "../../../panels/parse-capability-reading";
 
 /**
@@ -37,6 +38,11 @@ export function switchWord(state: string | null | undefined): string {
   return s === "ON" || s === "TRUE" || s === "1" ? "On" : s === "OFF" || s === "FALSE" || s === "0" ? "Off" : "—";
 }
 
+/** A light's, blind's, fan's or heating's state in words: "60%", "Off", "21°". */
+export function controlWord(kind: string, cap: Pick<Capability, "state"> | undefined): string {
+  return cap?.state ? controlSummary(kind, controlStateOf(cap.state.value)) : "—";
+}
+
 /** "CO2 640 ppm · 20.9 °C" / "4 switches · all off" — at most three readings, then the switches. */
 export function deviceSummary(d: DeviceRecord, values: Map<string, Capability>): string {
   const parts: string[] = [];
@@ -51,6 +57,10 @@ export function deviceSummary(d: DeviceRecord, values: Map<string, Capability>):
     const word = relays.length === 1 ? "1 switch" : `${relays.length} switches`;
     parts.push(`${word} · ${on === 0 ? "all off" : on === relays.length ? (relays.length === 1 ? "on" : "all on") : `${on} on`}`);
   }
+  const controls = d.controls.filter((c) => c.isEnabled);
+  const states = controls.slice(0, 2).map((c) => controlWord(c.controlType, (c.capabilityId && values.get(c.capabilityId)) || undefined));
+  if (states.some((s) => s !== "—")) parts.push(...states);
+  else if (controls.length) parts.push(controls.map((c) => c.customName ?? c.name).slice(0, 2).join(", "));
   if (!parts.length) return d.firmwareType === "shelly" ? "Shelly switch" : "No readings yet";
   return parts.join(" · ");
 }

@@ -21,6 +21,7 @@ export function kindFromSensorType(sensorType: string): string {
   ]);
   if (known.has(t)) return t;
   if (t === "presence" || t === "binary_sensor") return "binary_sensor";   // Zherodius presence radar: someone there yes / no
+  if (t === "alarm") return "alarm";   // a leak, smoke, freezing: detected or not
   if (t.includes("temp")) return "temperature";
   if (t.includes("humid")) return "humidity";
   if (t.includes("pm10") || t.includes("pm_10")) return "pm10";

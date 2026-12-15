@@ -103,11 +103,22 @@ export type OperationalBackup = {
   serverIp: string;
   /** Zherodius direct lines: this home's line key and each paired device's key (backups from 18/11/2026). */
   zherodius?: ZherodiusBackup;
+  /** Matter devices: which is which, and the Matter Server's files with their keys (backups from 15/12/2026). */
+  matter?: MatterBackup;
 };
 
 export type ZherodiusBackup = {
   hubKey: string;
   pairings: { deviceId: string; serial: string; address: string; deviceKey: string; version: string | null }[];
+};
+
+export type MatterBackup = {
+  devices: {
+    deviceId: string; nodeId: number; maker: string | null; model: string | null; serial: string | null;
+    version: string | null; network: string | null; leftOut: string[];
+  }[];
+  /** name = path inside the Matter Server's folder; data = base64. */
+  files: { name: string; data: string }[];
 };
 
 export type InspectResult = {

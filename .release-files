@@ -115,6 +115,7 @@ apps/api/src/devices/display-name.test.ts
 apps/api/src/devices/display-name.ts
 apps/api/src/devices/ensure-esphome-builder-schema.ts
 apps/api/src/devices/ensure-schema.ts
+apps/api/src/devices/item-plan.ts
 apps/api/src/devices/presence.ts
 apps/api/src/devices/replace.test.ts
 apps/api/src/devices/replace.ts
@@ -178,6 +179,12 @@ apps/api/src/lists/routes.ts
 apps/api/src/lists/store.ts
 apps/api/src/live/changes.test.ts
 apps/api/src/live/changes.ts
+apps/api/src/matter/client.ts
+apps/api/src/matter/items.test.ts
+apps/api/src/matter/items.ts
+apps/api/src/matter/restore.ts
+apps/api/src/matter/service.ts
+apps/api/src/matter/store.ts
 apps/api/src/migrate/align-mqtt-topics.test.ts
 apps/api/src/migrate/align-mqtt-topics.ts
 apps/api/src/migrate/detect-esphome-mqtt-credentials.test.ts
@@ -254,6 +261,7 @@ apps/api/src/routes/history.test.ts
 apps/api/src/routes/history.ts
 apps/api/src/routes/home-network.ts
 apps/api/src/routes/home.ts
+apps/api/src/routes/matter.ts
 apps/api/src/routes/octopus.ts
 apps/api/src/routes/plugins.ts
 apps/api/src/routes/roles.ts
@@ -286,6 +294,8 @@ apps/api/src/system/log-redact.test.ts
 apps/api/src/system/log-redact.ts
 apps/api/src/system/maintenance.test.ts
 apps/api/src/system/maintenance.ts
+apps/api/src/system/optional-services.test.ts
+apps/api/src/system/optional-services.ts
 apps/api/src/system/readings.ts
 apps/api/src/system/repair-live-data.test.ts
 apps/api/src/system/repair-mqtt.ts
@@ -627,6 +637,7 @@ apps/ui/src/pages/admin/devices/devices-panel-styles.ts
 apps/ui/src/pages/admin/devices/device-summary.test.ts
 apps/ui/src/pages/admin/devices/device-summary.ts
 apps/ui/src/pages/admin/devices/DeviceTroubleshootingTab.tsx
+apps/ui/src/pages/admin/devices/MatterDeviceWizard.tsx
 apps/ui/src/pages/admin/devices/MqttDeviceWizard.tsx
 apps/ui/src/pages/admin/devices/mqtt-guess.test.ts
 apps/ui/src/pages/admin/devices/mqtt-guess.ts
@@ -907,6 +918,7 @@ go2rtc/go2rtc.yaml
 INSTALL.md
 install.sh
 LICENSE
+matter/start.sh
 mosquitto/config/.gitkeep
 mosquitto/config/mosquitto.conf
 package.json

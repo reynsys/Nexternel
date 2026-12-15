@@ -7,6 +7,7 @@ import ToggleOnOutlinedIcon from "@mui/icons-material/ToggleOnOutlined";
 import SettingsInputAntennaOutlinedIcon from "@mui/icons-material/SettingsInputAntennaOutlined";
 import VideocamOutlinedIcon from "@mui/icons-material/VideocamOutlined";
 import CloudOutlinedIcon from "@mui/icons-material/CloudOutlined";
+import DeviceHubOutlinedIcon from "@mui/icons-material/DeviceHubOutlined";
 import DeveloperBoardOutlinedIcon from "@mui/icons-material/DeveloperBoardOutlined";
 import { ICON_SIZE } from "../../../lib/appearance/type";
 import { insetSx } from "../../../skins/surfaceStyles";
@@ -16,12 +17,13 @@ import { fullDateTime } from "../../../lib/full-date";
 import { FullDateTime } from "../../../components/FullDateTime";
 
 /** The kinds of thing on the Devices page, each with its picture and its name in words. */
-export type DeviceKind = "zherodius" | "board" | "switch" | "mqtt" | "camera" | "service";
+export type DeviceKind = "zherodius" | "board" | "switch" | "mqtt" | "matter" | "camera" | "service";
 export const KIND_ICON: Record<DeviceKind, SvgIconComponent> = {
   zherodius: DeveloperBoardOutlinedIcon,
   board: MemoryRoundedIcon,
   switch: ToggleOnOutlinedIcon,
   mqtt: SettingsInputAntennaOutlinedIcon,
+  matter: DeviceHubOutlinedIcon,
   camera: VideocamOutlinedIcon,
   service: CloudOutlinedIcon,
 };
@@ -30,6 +32,7 @@ export const KIND_WORD: Record<DeviceKind, string> = {
   board: "ESPHome board",
   switch: "Shelly switch",
   mqtt: "MQTT device",
+  matter: "Matter device",
   camera: "Camera",
   service: "Online service",
 };
@@ -45,6 +48,7 @@ const TONE_COLOUR: Record<StatusTone, string> = {
 /** What kind of thing a device is (its picture and name on the Devices page). */
 export function deviceKind(device: Pick<DeviceRecord, "firmwareType" | "connection">): DeviceKind {
   if (device.connection === "zherodius") return "zherodius";
+  if (device.connection === "matter") return "matter";
   if (device.firmwareType === "mqtt") return "mqtt";
   return device.firmwareType === "shelly" ? "switch" : "board";
 }

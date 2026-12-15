@@ -342,8 +342,8 @@ export function AutomationEditor({
                   value={w.itemId}
                   onChange={(itemId) => {
                     const c = byId.get(itemId);
-                    // Motion counts at once; a number or a door after some minutes.
-                    const quick = w.kind === "switch" || c?.kind === "motion" || c?.kind === "binary_sensor";
+                    // Motion or a leak counts at once; a number or a door after some minutes.
+                    const quick = w.kind === "switch" || c?.kind === "motion" || c?.kind === "binary_sensor" || c?.kind === "alarm";
                     setWhen({ itemId, forMin: quick ? "0" : "5" });
                   }}
                 />
