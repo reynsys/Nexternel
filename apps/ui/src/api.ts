@@ -2,7 +2,7 @@ import type { AutomationDefinition, AutomationWords } from "@nexternel/domain";
 import { pushDiagnosticError } from "./diagnostics/errorRing";
 import type { CameraPlay } from "./lib/camera-player";
 import { dashboardHistoryScheduler } from "./lib/dashboard-data-runtime/history-scheduler";
-import type { DashboardGridCols, FoundDevice } from "@nexternel/domain";
+import type { CalcOp, CalcWhenMissing, DashboardGridCols, FoundDevice } from "@nexternel/domain";
 
 const ACCESS_KEY = "nexternel_access_token";
 const REFRESH_KEY = "nexternel_refresh_token";
@@ -940,6 +940,12 @@ export const api = {
   /** Add the connected Matter device with the items chosen. */
   matterDeviceAdd: (body: { name: string; roomId: string | null; items: { slug: string; name: string }[] }) =>
     apiFetch<{ device: { id: string } }>("/api/v1/matter/devices", { method: "POST", body: JSON.stringify(body) }),
+
+  /** Calculated readings: what can be chosen (with the values now), add one, change one. */
+  calculatedReadings: () => apiFetch<{ readings: CalcReading[] }>("/api/v1/calculated/readings"),
+  calculatedAdd: (body: CalcBody) => apiFetch<{ device: { id: string } }>("/api/v1/calculated", { method: "POST", body: JSON.stringify(body) }),
+  calculatedChange: (deviceId: string, body: CalcBody) =>
+    apiFetch<{ ok: true }>(`/api/v1/calculated/${encodeURIComponent(deviceId)}`, { method: "PUT", body: JSON.stringify(body) }),
 
   homeNetworkSearch: () =>
     apiFetch<{ devices: FoundDevice[] }>("/api/v1/home-network/search", { method: "POST", body: "{}" }),
@@ -2541,6 +2547,23 @@ export type MatterConnectState = (
   | { step: "found"; about: { maker: string | null; model: string | null }; items: MatterFoundItem[] }
 ) & { bluetooth: boolean | null };
 
+/** A reading that can be calculated with, as it counts now. */
+export type CalcReading = {
+  id: string;
+  deviceId: string;
+  deviceName: string;
+  areaName: string | null;
+  name: string;
+  kind: string;
+  unit: string | null;
+  value: number | null;
+  /** Why it has no value ("Offline"). */
+  short: string | null;
+  /** A calculated reading: the readings it is made from. */
+  madeFrom: string[] | null;
+};
+export type CalcBody = { name: string; roomId: string | null; op: CalcOp; whenMissing: CalcWhenMissing; sources: string[] };
+
 export type DeviceRecord = {
   id: string;
   roomId: string | null;
@@ -2549,7 +2572,7 @@ export type DeviceRecord = {
   slug: string;
   mqttTopicPrefix: string | null;
   /** How Nexternel reaches the device. */
-  connection: "mqtt" | "extension" | "zherodius" | "octopus" | "matter";
+  connection: "mqtt" | "extension" | "zherodius" | "octopus" | "matter" | "calculated";
   /** A paired Zherodius device: its serial number, software version and address. */
   zherodius: {
     serial: string;
@@ -2561,6 +2584,8 @@ export type DeviceRecord = {
   } | null;
   /** A Matter device: what it says about itself. */
   matter: { maker: string | null; model: string | null; serial: string | null; version: string | null; network: string | null } | null;
+  /** A calculated reading: what it is and the items it is made from. `broken`: readings it needs were removed. */
+  calculated: { op: CalcOp; whenMissing: CalcWhenMissing; sources: string[]; broken: boolean } | null;
   esphomeName: string | null;
   firmwareType?: string;
   ipAddress: string | null;

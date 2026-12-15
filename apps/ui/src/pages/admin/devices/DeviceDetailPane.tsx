@@ -21,6 +21,7 @@ import type { DeviceSelection } from "./device-nav-utils";
 import type { ReadingToEdit } from "./ReadingSettingsDialog";
 import { deviceStatus } from "./device-summary";
 import { InfoCard, KIND_WORD, KindTile, StatusWord, deviceKind, useDeviceConnection, type DeviceKind } from "./DeviceBits";
+import { CalculatedReadingPage } from "./CalculatedReadingPage";
 import { DeviceOverviewTab } from "./DeviceOverviewTab";
 import { DeviceReadingsTab } from "./DeviceReadingsTab";
 import { DeviceTroubleshootingTab } from "./DeviceTroubleshootingTab";
@@ -37,6 +38,8 @@ type TabKey = "overview" | "readings" | "troubleshooting" | "advanced";
 export type DeviceDetailActions = {
   /** Device settings (name, area, use this device, delete). */
   onEdit: (device: DeviceRecord) => void;
+  /** Change what a calculated reading is made from. */
+  onEditCalculated: (device: DeviceRecord) => void;
   onToggleEnabled: (device: DeviceRecord) => void;
   onRestoreYaml: (device: DeviceRecord) => void;
   onEditBuilder: (device: DeviceRecord) => void;
@@ -144,7 +147,7 @@ export function DeviceDetailPane({ selection, device, isAdmin, busy, hostname, s
   const isBoard = kind === "board";
   const board = boards?.find((b) => b.deviceId === device.id) ?? null;
   const status = deviceStatus(device, board, values);
-  const since = connection?.since && (status.tone === "ok" || status.tone === "bad") ? connection.since : undefined;
+  const since = !device.calculated && connection?.since && (status.tone === "ok" || status.tone === "bad") ? connection.since : undefined;
 
   return (
     <Box sx={devicesPanelChromeSx(contentSurface, theme)}>
@@ -167,17 +170,23 @@ export function DeviceDetailPane({ selection, device, isAdmin, busy, hostname, s
           <StatusWord word={status.word} since={since} tone={status.tone} emphasis />
           {isAdmin ? (
             <ButtonRow direction="row">
-              <Button {...devicesOutlinedButton} startIcon={<TuneRoundedIcon />} onClick={() => actions.onEdit(device)}>
-                Device settings
+              <Button {...devicesOutlinedButton} startIcon={<TuneRoundedIcon />} onClick={() => (device.calculated ? actions.onEditCalculated(device) : actions.onEdit(device))}>
+                {device.calculated ? "Change" : "Device settings"}
               </Button>
               <Button {...devicesOutlinedButton} color="error" startIcon={<DeleteOutlineIcon />} onClick={() => actions.onDelete(device)}>
-                Remove device
+                {device.calculated ? "Remove" : "Remove device"}
               </Button>
             </ButtonRow>
           ) : null}
         </Stack>
       </Box>
 
+      {device.calculated ? (
+        <Box sx={{ ...devicesPanelBodySx(), pt: 2 }}>
+          <CalculatedReadingPage device={device} calculated={device.calculated} isAdmin={isAdmin} onEditReading={actions.onEditReading} />
+        </Box>
+      ) : null}
+      {device.calculated ? null : (
       <Tabs
         value={tab}
         onChange={(_, v: TabKey) => setTab(v)}
@@ -190,7 +199,9 @@ export function DeviceDetailPane({ selection, device, isAdmin, busy, hostname, s
         <Tab value="troubleshooting" label="Troubleshooting" />
         {isBoard && isAdmin ? <Tab value="advanced" label="Advanced" /> : null}
       </Tabs>
+      )}
 
+      {device.calculated ? null : (
       <Box sx={{ ...devicesPanelBodySx(), pt: 2 }}>
         {tab === "overview" ? (
           <DeviceOverviewTab
@@ -218,6 +229,7 @@ export function DeviceDetailPane({ selection, device, isAdmin, busy, hostname, s
         {tab === "troubleshooting" ? <DeviceTroubleshootingTab device={device} connection={connection} board={board} values={values} /> : null}
         {tab === "advanced" && isBoard && isAdmin ? <AdvancedTab device={device} hostname={hostname} busy={busy} actions={actions} /> : null}
       </Box>
+      )}
     </Box>
   );
 }

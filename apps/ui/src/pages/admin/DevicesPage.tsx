@@ -31,6 +31,8 @@ import {
   type StatusFilter,
 } from "./devices/device-nav-utils";
 import { useLiveChanges } from "../../lib/live-changes";
+import { CalculatedReadingForm } from "./devices/CalculatedReadingForm";
+import { calculatedUsing } from "./devices/calculated-using";
 import { AddDeviceDialog, type BringInState } from "./devices/AddDeviceDialog";
 import { ButtonRow } from "../../components/ButtonRow";
 import { DevicesWifiForm } from "../../components/DevicesWifi";
@@ -50,6 +52,7 @@ export function DevicesPage() {
   const { confirm } = useConfirm();
   const theme = useTheme();
   const isNarrow = useMediaQuery(theme.breakpoints.down("md"));
+  const isPhone = useMediaQuery(theme.breakpoints.down("sm"));
   const [searchParams, setSearchParams] = useSearchParams();
   const [devices, setDevices] = useState<DeviceRecord[]>([]);
   const [areas, setAreas] = useState<AreaOption[]>([]);
@@ -67,6 +70,7 @@ export function DevicesPage() {
   const [editing, setEditing] = useState<DeviceRecord | null>(null);
   const [form, setForm] = useState(emptyForm);
   const [deleteTarget, setDeleteTarget] = useState<DeviceRecord | null>(null);
+  const [calcEditing, setCalcEditing] = useState<DeviceRecord | null>(null);
   const [deleteYamlToo, setDeleteYamlToo] = useState(false);
   const [addDeviceChooserOpen, setAddDeviceChooserOpen] = useState(false);
   const [wifiOpen, setWifiOpen] = useState(false);
@@ -367,9 +371,11 @@ export function DevicesPage() {
 
   async function removeEntity(kind: "sensor" | "relay", deviceId: string, entityId: string, name: string) {
     const label = kind === "relay" ? "relay" : "sensor";
+    const item = kind === "sensor" ? devices.find((d) => d.id === deviceId)?.sensors.find((s) => s.id === entityId)?.capabilityId : null;
+    const usedIn = calculatedUsing(devices, item ? [item] : []);
     const ok = await confirm({
       title: `Remove ${label}?`,
-      message: `Remove ${label} “${name}” from this device? Dashboard bindings to it will stop working until you sync again.`,
+      message: `Remove ${label} “${name}” from this device? Dashboard bindings to it will stop working until you sync again.${usedIn ? ` ${usedIn}` : ""}`,
       confirmLabel: "Remove",
     });
     if (!ok) return;
@@ -383,6 +389,7 @@ export function DevicesPage() {
     }
   }
 
+  const deleteUsedIn = deleteTarget ? calculatedUsing(devices, deleteTarget.sensors.map((s) => s.capabilityId)) : null;
   const physicalDeviceCount = devices.filter(isPhysicalDevice).length;
   const showConnectedServices = true;
   const showNavigator = !isNarrow || !selection;
@@ -390,6 +397,7 @@ export function DevicesPage() {
 
   const detailActions = {
     onEdit: openEdit,
+    onEditCalculated: setCalcEditing,
     onToggleEnabled: toggleEnabled,
     onRestoreYaml: restoreYaml,
     onEditBuilder: openEditBuilder,
@@ -634,6 +642,23 @@ export function DevicesPage() {
         </DialogActions>
       </Dialog>
 
+      <Dialog open={Boolean(calcEditing)} onClose={() => setCalcEditing(null)} fullWidth fullScreen={isPhone} maxWidth="sm">
+        <DialogTitle>Change calculated reading</DialogTitle>
+        <DialogContent>
+          {calcEditing ? (
+            <CalculatedReadingForm
+              areas={areas}
+              device={calcEditing}
+              onLeave={() => setCalcEditing(null)}
+              onSaved={() => {
+                setCalcEditing(null);
+                void load();
+              }}
+            />
+          ) : null}
+        </DialogContent>
+      </Dialog>
+
       <AddDeviceDialog
         open={addDeviceChooserOpen}
         onClose={() => setAddDeviceChooserOpen(false)}
@@ -684,13 +709,14 @@ export function DevicesPage() {
         fullWidth
         maxWidth="xs"
       >
-        <DialogTitle>Remove device</DialogTitle>
+        <DialogTitle>{deleteTarget?.calculated ? "Remove calculated reading" : "Remove device"}</DialogTitle>
         <DialogContent>
           <Stack spacing={2}>
             <Typography>
-              Remove <strong>{deleteTarget?.name}</strong> from Nexternel, with its readings and switches? This cannot be
+              Remove <strong>{deleteTarget?.name}</strong> from Nexternel{deleteTarget?.calculated ? "" : ", with its readings and switches"}? This cannot be
               undone.
             </Typography>
+            {deleteUsedIn ? <Alert severity="warning">{deleteUsedIn}</Alert> : null}
             {deleteTarget?.zherodius ? (
               <Typography variant="body2" color="text.secondary">
                 The device still lists this Nexternel. To remove it there: device's page, Settings → Nexternel, Unpair{" "}

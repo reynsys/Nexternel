@@ -2,6 +2,14 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.15.1 — 15/12/2026
+
+- **Calculated readings.** Devices → Add device → **Calculated reading**. Make one reading from several others: their average, highest, lowest, total or difference. For example, the average temperature of five rooms, or the total power of three plugs. You see the result before you add it.
+- Use it like any other reading: on panels and charts, with a status light, and in automations. Your backups include it.
+- **When a device is offline**, an average, highest or lowest uses the others; a total or difference shows no value. You can change this for each calculated reading.
+- A new calculated reading starts with the last 7 days of history, as far back as its readings go.
+- Removing a device warns you first if a calculated reading uses it.
+
 ## V5.14.1 — 15/12/2026
 
 - **Add Matter devices.** Devices → Add device → **Matter device**. Type the setup code on the device, press Connect, tick what you want to use and press Add device. Plugs, lights, blinds, heating, fans, climate sensors, door contacts, and leak and smoke sensors can be added.

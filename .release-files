@@ -36,8 +36,6 @@ apps/api/src/auth/totp.test.ts
 apps/api/src/auth/totp.ts
 apps/api/src/automations/engine.test.ts
 apps/api/src/automations/engine.ts
-apps/api/src/automations/known.test.ts
-apps/api/src/automations/known.ts
 apps/api/src/automations/routes.ts
 apps/api/src/automations/service.ts
 apps/api/src/automations/store.ts
@@ -72,6 +70,10 @@ apps/api/src/backup/topic-roots.test.ts
 apps/api/src/backup/topic-roots.ts
 apps/api/src/backup/types.ts
 apps/api/src/backup/upload.ts
+apps/api/src/calculated/past.test.ts
+apps/api/src/calculated/past.ts
+apps/api/src/calculated/service.ts
+apps/api/src/calculated/store.ts
 apps/api/src/calendar/calendar.test.ts
 apps/api/src/calendar/calendar.ts
 apps/api/src/calendar/routes.ts
@@ -179,6 +181,9 @@ apps/api/src/lists/routes.ts
 apps/api/src/lists/store.ts
 apps/api/src/live/changes.test.ts
 apps/api/src/live/changes.ts
+apps/api/src/live/known-items.ts
+apps/api/src/live/known.test.ts
+apps/api/src/live/known.ts
 apps/api/src/matter/client.ts
 apps/api/src/matter/items.test.ts
 apps/api/src/matter/items.ts
@@ -251,6 +256,7 @@ apps/api/src/radio/store.ts
 apps/api/src/radio/stream.ts
 apps/api/src/routes/addons.ts
 apps/api/src/routes/auth.ts
+apps/api/src/routes/calculated.ts
 apps/api/src/routes/cameras.ts
 apps/api/src/routes/capabilities.ts
 apps/api/src/routes/devices.ts
@@ -625,6 +631,10 @@ apps/ui/src/pages/admin/devices/BoardSignalHistory.tsx
 apps/ui/src/pages/admin/devices/BoardSoftware.tsx
 apps/ui/src/pages/admin/devices/BoardUpdateDetails.tsx
 apps/ui/src/pages/admin/devices/BoardUpdatesCard.tsx
+apps/ui/src/pages/admin/devices/CalculatedReadingForm.tsx
+apps/ui/src/pages/admin/devices/CalculatedReadingPage.tsx
+apps/ui/src/pages/admin/devices/calculated-using.test.ts
+apps/ui/src/pages/admin/devices/calculated-using.ts
 apps/ui/src/pages/admin/devices/CameraPane.tsx
 apps/ui/src/pages/admin/devices/DeviceBits.tsx
 apps/ui/src/pages/admin/devices/DeviceDetailPane.tsx
@@ -644,6 +654,7 @@ apps/ui/src/pages/admin/devices/mqtt-guess.ts
 apps/ui/src/pages/admin/DevicesPage.tsx
 apps/ui/src/pages/admin/devices/ReadingSettingsDialog.tsx
 apps/ui/src/pages/admin/devices/ShellyGuide.tsx
+apps/ui/src/pages/admin/devices/use-calc-readings.ts
 apps/ui/src/pages/admin/devices/use-capability-values.ts
 apps/ui/src/pages/admin/devices/ZherodiusPairing.tsx
 apps/ui/src/pages/admin/devices/ZherodiusSoftware.tsx
@@ -929,6 +940,8 @@ packages/domain/src/add-panel-catalog.test.ts
 packages/domain/src/add-panel-catalog.ts
 packages/domain/src/automation.test.ts
 packages/domain/src/automation.ts
+packages/domain/src/calculated.test.ts
+packages/domain/src/calculated.ts
 packages/domain/src/capability.ts
 packages/domain/src/classification.test.ts
 packages/domain/src/classification.ts

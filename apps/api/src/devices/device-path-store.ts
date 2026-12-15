@@ -51,14 +51,15 @@ let exemptCacheAt = 0;
 
 /**
  * Readings not aged out here: the Octopus meter is read on its own poll schedule, and a Matter device reports only
- * what changes (the Matter Server itself says when the device stops answering).
+ * what changes (the Matter Server itself says when the device stops answering); a calculated reading judges the
+ * readings it is made from itself.
  */
 async function itemsExemptFromFreshness(): Promise<Set<string>> {
   const now = Date.now();
   if (exemptCache && now - exemptCacheAt < 60_000) return exemptCache;
   try {
     const r = await getPool().query<{ id: string }>(
-      `SELECT c.id FROM capabilities c JOIN devices d ON d.id = c.device_id WHERE d.connection IN ('octopus', 'matter')`
+      `SELECT c.id FROM capabilities c JOIN devices d ON d.id = c.device_id WHERE d.connection IN ('octopus', 'matter', 'calculated')`
     );
     exemptCache = new Set(r.rows.map((row) => row.id));
     exemptCacheAt = now;

@@ -26,7 +26,7 @@ import {
 import { LIVE_CAPABILITY_PRESENCE_MS } from "./presence.js";
 
 /** The ways Nexternel reaches a device (stored per device: devices.connection). */
-export type Connection = "mqtt" | "extension" | "zherodius" | "matter" | "octopus";
+export type Connection = "mqtt" | "extension" | "zherodius" | "matter" | "octopus" | "calculated";
 
 /**
  * How one connection sends to its device. The device reports its new position or state itself
@@ -190,6 +190,11 @@ export function createDevicePath(deps: DevicePathDeps) {
       if (!retained && typeof before === "boolean" && before !== value) deps.logSwitchChange(itemId, value);
       deps.saveSwitchPosition(itemId, value);
     }
+  }
+
+  /** An item has no value at the moment, and no fault either (a calculated reading whose readings are away). */
+  function reportNoValue(itemId: string) {
+    setLiveState(itemId, null, { quality: "stale" });
   }
 
   /**
@@ -385,6 +390,7 @@ export function createDevicePath(deps: DevicePathDeps) {
 
   return {
     reportItem,
+    reportNoValue,
     reportControl,
     deviceOnline,
     deviceOffline,

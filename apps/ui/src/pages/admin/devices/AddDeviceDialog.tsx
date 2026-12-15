@@ -18,6 +18,7 @@ import SearchIcon from "@mui/icons-material/Search";
 import ToggleOnOutlinedIcon from "@mui/icons-material/ToggleOnOutlined";
 import VideocamOutlinedIcon from "@mui/icons-material/VideocamOutlined";
 import HubOutlinedIcon from "@mui/icons-material/HubOutlined";
+import CalculateOutlinedIcon from "@mui/icons-material/CalculateOutlined";
 import DeviceHubOutlinedIcon from "@mui/icons-material/DeviceHubOutlined";
 import ExtensionOutlinedIcon from "@mui/icons-material/ExtensionOutlined";
 import DeveloperBoardOutlinedIcon from "@mui/icons-material/DeveloperBoardOutlined";
@@ -31,6 +32,7 @@ import { insetSx } from "../../../skins/surfaceStyles";
 import { DevicesWifiForm } from "../../../components/DevicesWifi";
 import { ShellyGuide, type ShellyGuideStep } from "./ShellyGuide";
 import { ZherodiusPaired, ZherodiusPairing, type Paired } from "./ZherodiusPairing";
+import { CalculatedReadingForm } from "./CalculatedReadingForm";
 import { MatterDeviceWizard } from "./MatterDeviceWizard";
 import { MqttDeviceWizard } from "./MqttDeviceWizard";
 
@@ -56,7 +58,7 @@ export type AddDeviceDialogProps = {
   ) => Promise<void>;
 };
 
-type Stage = "start" | "searching" | "results" | "shelly" | "zherodius" | "paired" | "soon" | "more" | "mqtt" | "matter";
+type Stage = "start" | "searching" | "results" | "shelly" | "zherodius" | "paired" | "soon" | "more" | "mqtt" | "matter" | "calculated";
 
 /** Kinds that have a tile but can't be added yet. */
 type SoonKind = "zigbee";
@@ -368,6 +370,13 @@ export function AddDeviceDialog(props: AddDeviceDialogProps) {
           go: () => setStage("matter"),
         })}
         {tile({
+          key: "calculated",
+          title: "Calculated reading",
+          icon: <CalculateOutlinedIcon />,
+          ready: true,
+          go: () => setStage("calculated"),
+        })}
+        {tile({
           key: "zigbee",
           title: SOON.zigbee.title,
           icon: <HubOutlinedIcon />,
@@ -396,7 +405,7 @@ export function AddDeviceDialog(props: AddDeviceDialogProps) {
       maxWidth="sm"
     >
       <DialogTitle>
-        {stage === "shelly" ? "Add a Shelly" : stage === "zherodius" ? "Add a Zherodius device" : stage === "mqtt" ? "Add an MQTT device" : stage === "matter" ? "Add a Matter device" : "Add a device"}
+        {stage === "shelly" ? "Add a Shelly" : stage === "zherodius" ? "Add a Zherodius device" : stage === "mqtt" ? "Add an MQTT device" : stage === "matter" ? "Add a Matter device" : stage === "calculated" ? "Add a calculated reading" : "Add a device"}
       </DialogTitle>
       <DialogContent>
         <Stack gap={2.5} sx={{ mt: 0.5 }}>
@@ -429,6 +438,18 @@ export function AddDeviceDialog(props: AddDeviceDialogProps) {
               areas={props.areas}
               onLeave={reset}
               onFinished={(id) => {
+                finish();
+                props.onDeviceAdded(id);
+              }}
+            />
+          ) : null}
+
+          {stage === "calculated" ? (
+            <CalculatedReadingForm
+              areas={props.areas}
+              device={null}
+              onLeave={reset}
+              onSaved={(id) => {
                 finish();
                 props.onDeviceAdded(id);
               }}
@@ -678,7 +699,7 @@ export function AddDeviceDialog(props: AddDeviceDialogProps) {
           </>
         ) : stage === "start" ? (
           <Button onClick={finish}>Cancel</Button>
-        ) : stage === "zherodius" || stage === "paired" || stage === "mqtt" || stage === "matter" ? null : (
+        ) : stage === "zherodius" || stage === "paired" || stage === "mqtt" || stage === "matter" || stage === "calculated" ? null : (
           <Button onClick={close}>Close</Button>
         )}
       </DialogActions>

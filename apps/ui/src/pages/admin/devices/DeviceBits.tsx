@@ -6,6 +6,7 @@ import MemoryRoundedIcon from "@mui/icons-material/MemoryRounded";
 import ToggleOnOutlinedIcon from "@mui/icons-material/ToggleOnOutlined";
 import SettingsInputAntennaOutlinedIcon from "@mui/icons-material/SettingsInputAntennaOutlined";
 import VideocamOutlinedIcon from "@mui/icons-material/VideocamOutlined";
+import CalculateOutlinedIcon from "@mui/icons-material/CalculateOutlined";
 import CloudOutlinedIcon from "@mui/icons-material/CloudOutlined";
 import DeviceHubOutlinedIcon from "@mui/icons-material/DeviceHubOutlined";
 import DeveloperBoardOutlinedIcon from "@mui/icons-material/DeveloperBoardOutlined";
@@ -17,13 +18,14 @@ import { fullDateTime } from "../../../lib/full-date";
 import { FullDateTime } from "../../../components/FullDateTime";
 
 /** The kinds of thing on the Devices page, each with its picture and its name in words. */
-export type DeviceKind = "zherodius" | "board" | "switch" | "mqtt" | "matter" | "camera" | "service";
+export type DeviceKind = "zherodius" | "board" | "switch" | "mqtt" | "matter" | "calculated" | "camera" | "service";
 export const KIND_ICON: Record<DeviceKind, SvgIconComponent> = {
   zherodius: DeveloperBoardOutlinedIcon,
   board: MemoryRoundedIcon,
   switch: ToggleOnOutlinedIcon,
   mqtt: SettingsInputAntennaOutlinedIcon,
   matter: DeviceHubOutlinedIcon,
+  calculated: CalculateOutlinedIcon,
   camera: VideocamOutlinedIcon,
   service: CloudOutlinedIcon,
 };
@@ -33,6 +35,7 @@ export const KIND_WORD: Record<DeviceKind, string> = {
   switch: "Shelly switch",
   mqtt: "MQTT device",
   matter: "Matter device",
+  calculated: "Calculated reading",
   camera: "Camera",
   service: "Online service",
 };
@@ -49,6 +52,7 @@ const TONE_COLOUR: Record<StatusTone, string> = {
 export function deviceKind(device: Pick<DeviceRecord, "firmwareType" | "connection">): DeviceKind {
   if (device.connection === "zherodius") return "zherodius";
   if (device.connection === "matter") return "matter";
+  if (device.connection === "calculated") return "calculated";
   if (device.firmwareType === "mqtt") return "mqtt";
   return device.firmwareType === "shelly" ? "switch" : "board";
 }

@@ -1,3 +1,4 @@
+import type { CalcOp, CalcWhenMissing } from "@nexternel/domain";
 import type { Connection } from "./device-path.js";
 import type { PoolClient } from "pg";
 import { getPool } from "../db.js";
@@ -54,6 +55,8 @@ export type DeviceDetail = {
   } | null;
   /** A Matter device: what it says about itself. */
   matter: { maker: string | null; model: string | null; serial: string | null; version: string | null; network: string | null } | null;
+  /** A calculated reading: what it is and the items it is made from (calculated/store.ts). */
+  calculated: { op: CalcOp; whenMissing: CalcWhenMissing; sources: string[]; broken: boolean } | null;
   ipAddress: string | null;
   macAddress: string | null;
   isEnabled: boolean;
@@ -130,6 +133,7 @@ type DeviceRow = {
   zh_address: string | null;
   zh_hub_name: string | null;
   matter: DeviceDetail["matter"];
+  calculated: DeviceDetail["calculated"];
 };
 
 export async function listDevicesDetailed(): Promise<DeviceDetail[]> {
@@ -143,11 +147,13 @@ export async function listDevicesDetailed(): Promise<DeviceDetail[]> {
             d.availability, d.last_seen_at,
             d.esphome_management_mode, d.esphome_lifecycle_state, d.esphome_yaml_path,
             z.serial AS zh_serial, z.version AS zh_version, z.address AS zh_address, z.hub_name AS zh_hub_name,
-            CASE WHEN mt.device_id IS NOT NULL THEN json_build_object('maker', mt.maker, 'model', mt.model, 'serial', mt.serial, 'version', mt.version, 'network', mt.network) END AS matter
+            CASE WHEN mt.device_id IS NOT NULL THEN json_build_object('maker', mt.maker, 'model', mt.model, 'serial', mt.serial, 'version', mt.version, 'network', mt.network) END AS matter,
+            CASE WHEN cr.device_id IS NOT NULL THEN json_build_object('op', cr.op, 'whenMissing', cr.when_missing, 'sources', cr.sources, 'broken', cr.broken) END AS calculated
      FROM devices d
      LEFT JOIN rooms r ON r.id = d.room_id
      LEFT JOIN zherodius_pairings z ON z.device_id = d.id
      LEFT JOIN matter_devices mt ON mt.device_id = d.id
+     LEFT JOIN calculated_readings cr ON cr.device_id = d.id
      ORDER BY d.name ASC`
   );
 
@@ -328,6 +334,7 @@ export async function listDevicesDetailed(): Promise<DeviceDetail[]> {
         ? { serial: d.zh_serial, version: d.zh_version, address: d.zh_address ?? "", hubName: d.zh_hub_name, needsPairing: needsPairing(d.id) }
         : null,
       matter: d.matter,
+      calculated: d.calculated,
       ipAddress: d.ip_address,
       macAddress: d.mac_address,
       isEnabled: d.is_enabled,

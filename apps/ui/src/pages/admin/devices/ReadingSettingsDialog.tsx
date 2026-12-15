@@ -24,6 +24,8 @@ export type ReadingToEdit = {
   icon: string | null;
   kind: string;
   unit?: string | null;
+  /** Its name is set somewhere else (a calculated reading: Change). */
+  nameElsewhere?: boolean;
 };
 
 /**
@@ -60,7 +62,7 @@ export function ReadingSettingsDialog({
     try {
       const trimmed = name.trim();
       await api.updateCapability(reading.capabilityId, {
-        name: trimmed && trimmed !== reading.originalName ? trimmed : null,
+        ...(reading.nameElsewhere ? {} : { name: trimmed && trimmed !== reading.originalName ? trimmed : null }),
         icon,
       });
       onSaved();
@@ -74,9 +76,10 @@ export function ReadingSettingsDialog({
 
   return (
     <Dialog open={Boolean(reading)} onClose={onClose} fullWidth maxWidth="xs">
-      <DialogTitle>Name &amp; icon</DialogTitle>
+      <DialogTitle>{reading?.nameElsewhere ? "Icon & status light" : "Name & icon"}</DialogTitle>
       <DialogContent>
         <ButtonRow sx={{ pt: 1 }}>
+          {reading?.nameElsewhere ? null : (
           <TextField
             label="Name"
             value={name}
@@ -86,7 +89,8 @@ export function ReadingSettingsDialog({
             inputProps={{ maxLength: 100 }}
             helperText={`Device's name: ${reading?.originalName ?? ""}`}
           />
-          {reading && name.trim() !== reading.originalName && (
+          )}
+          {reading && !reading.nameElsewhere && name.trim() !== reading.originalName && (
             <Button size="small" sx={{ alignSelf: "flex-start" }} onClick={() => setName(reading.originalName)}>
               Use the device's name
             </Button>

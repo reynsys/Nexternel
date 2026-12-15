@@ -266,6 +266,11 @@ export function automationItemIds(d: AutomationDefinition): string[] {
 
 // --- in words ---
 
+/** Device and item ("Kitchen Climate Humidity"); once when both have the same name (a calculated reading). */
+export function deviceItemName(deviceName: string, name: string, between = " "): string {
+  return deviceName.trim().toLowerCase() === name.trim().toLowerCase() ? name : `${deviceName}${between}${name}`;
+}
+
 /** An item's name in a sentence: its own name when that is enough, else with its device. */
 export function automationItemLabel(id: string, items: readonly AutomationItem[]): string {
   const item = items.find((i) => i.id === id);
@@ -274,7 +279,7 @@ export function automationItemLabel(id: string, items: readonly AutomationItem[]
   const unique = items.filter((i) => same(i.name)).length === 1;
   const group = automationItemGroup(item.kind);
   const speaks = Boolean(item.customName) || group === "switch" || group === "control" || item.kind === "door";
-  return unique && speaks ? item.name : `${item.deviceName} ${item.name}`;
+  return unique && speaks ? item.name : deviceItemName(item.deviceName, item.name);
 }
 
 const DAY = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];

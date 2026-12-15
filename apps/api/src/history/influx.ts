@@ -43,7 +43,9 @@ function getQueryApi() {
 export async function querySensorHistory(
   deviceSlug: string,
   entityId: string,
-  range: HistoryRange
+  range: HistoryRange,
+  /** `exact`: not rounded for a chart. */
+  opts: { exact?: boolean } = {}
 ): Promise<{ points: HistoryPoint[]; aggregateEvery: string }> {
   const device = sanitizeInfluxTag(deviceSlug);
   const entity = sanitizeInfluxTag(entityId);
@@ -72,7 +74,7 @@ export async function querySensorHistory(
         if (!Number.isFinite(v)) return;
         points.push({
           t: String(record._time),
-          v: Math.round(v * 10) / 10,
+          v: opts.exact ? v : Math.round(v * 10) / 10,
         });
       },
       error(err) {
@@ -95,17 +97,27 @@ export async function writeSensorReading(input: {
   value: number;
   timestampMs?: number;
 }): Promise<void> {
+  const { value, timestampMs, ...place } = input;
+  await writeSensorReadings({ ...place, readings: [{ value, timestampMs }] });
+}
+
+/** Write readings of one item, all at once. */
+export async function writeSensorReadings(input: {
+  deviceSlug: string;
+  entityId: string;
+  entityType?: string;
+  readings: { value: number; timestampMs?: number }[];
+}): Promise<void> {
   const { url, token, org, bucket } = config.influx();
   if (!token.trim()) return;
 
   const device = sanitizeInfluxTag(input.deviceSlug);
   const entity = sanitizeInfluxTag(input.entityId);
   const entityType = sanitizeInfluxTag(input.entityType ?? "sensor");
-  const value = input.value;
-  if (!Number.isFinite(value)) return;
-
-  const ts = input.timestampMs ?? Date.now();
-  const line = `sensor_reading,device=${device},entity_type=${entityType},entity_id=${entity} value=${value} ${ts}`;
+  const lines = input.readings
+    .filter((r) => Number.isFinite(r.value))
+    .map((r) => `sensor_reading,device=${device},entity_type=${entityType},entity_id=${entity} value=${r.value} ${r.timestampMs ?? Date.now()}`);
+  if (!lines.length) return;
 
   const res = await fetch(
     `${url.replace(/\/$/, "")}/api/v2/write?org=${encodeURIComponent(org)}&bucket=${encodeURIComponent(bucket)}&precision=ms`,
@@ -115,7 +127,7 @@ export async function writeSensorReading(input: {
         Authorization: `Token ${token}`,
         "Content-Type": "text/plain; charset=utf-8",
       },
-      body: line,
+      body: lines.join("\n"),
     }
   );
 

@@ -1,3 +1,5 @@
+import type { CalcOp, CalcWhenMissing } from "@nexternel/domain";
+import { listCalculated } from "../calculated/store.js";
 import type { StatusLightSettings } from "@nexternel/domain";
 import type { PluginManifest } from "@nexternel/plugin-sdk";
 import { loadCustomStatusSettings } from "../capabilities/status-lights.js";
@@ -115,6 +117,8 @@ export type DomainExport = {
   lists?: ExportedList[];
   /** My stations and saved equaliser settings for Radio panels (versions after V5.11.1). */
   radio?: ExportedRadio;
+  /** Calculated readings: what each is made from (versions after V5.14.1). Their devices are with the others. */
+  calculated?: { deviceId: string; op: CalcOp; whenMissing: CalcWhenMissing; sources: string[] }[];
   integrations: {
     octopus: ExportedOctopus | null;
     /** Installed plugins (V5.2.86+). Secret settings are stored readable here — the backup itself is encrypted. */
@@ -355,6 +359,7 @@ export async function exportDomain(): Promise<DomainExport> {
     place: await getPlace(),
     lists: await exportLists(),
     radio: await exportRadio(),
+    calculated: (await listCalculated()).map(({ deviceId, op, whenMissing, sources }) => ({ deviceId, op, whenMissing, sources })),
   });
 }
 

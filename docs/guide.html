@@ -227,7 +227,7 @@ main > nav ol { columns: 2; column-gap: 32px; }
   <ol>
     <li>Open <span class="screen">Devices</span> in the menu. Press <span class="screen">Add device</span>.</li>
     <li>Press <span class="screen">Search this network</span>. Nexternel lists <span class="screen">Devices already on this network</span>.</li>
-    <li>Pick one. Or choose a kind: <span class="screen">Zherodius</span>, <span class="screen">Shelly</span>, <span class="screen">Camera or doorbell</span>, <span class="screen">MQTT device</span>, <span class="screen">Matter device</span>.</li>
+    <li>Pick one. Or choose a kind: <span class="screen">Zherodius</span>, <span class="screen">Shelly</span>, <span class="screen">Camera or doorbell</span>, <span class="screen">MQTT device</span>, <span class="screen">Matter device</span>, <span class="screen">Calculated reading</span>.</li>
   </ol>
   <h3>Add a Zherodius device</h3>
   <ol>
@@ -256,6 +256,18 @@ main > nav ol { columns: 2; column-gap: 32px; }
   </ol>
   <p>A new device is set up over Bluetooth, so the Nexternel computer needs Bluetooth and the device must be near it. Without Bluetooth, add the device in another app first, share it from there, and type the new code in Nexternel.</p>
   <p>Not possible yet: Matter over Thread, and Matter locks, buttons, air conditioning, cameras and vacuums.</p>
+  <h3>Add a calculated reading</h3>
+  <p>A calculated reading is one reading made from several others, for example the average temperature of five rooms.</p>
+  <ol>
+    <li><span class="screen">Devices</span> → <span class="screen">Add device</span> → <span class="screen">Calculated reading</span>.</li>
+    <li>Type a <span class="screen">Name</span> and pick its area.</li>
+    <li>Choose the <span class="screen">Kind of reading</span>, and what to <span class="screen">Calculate</span>: <span class="screen">Average</span>, <span class="screen">Highest</span>, <span class="screen">Lowest</span>, <span class="screen">Total</span> or <span class="screen">Difference</span>. <span class="screen">Total</span> is offered only for readings that can be added up, such as power and energy.</li>
+    <li>Tick at least two readings. For <span class="screen">Difference</span>, choose the reading to <span class="screen">Start with</span>, then tick the ones to <span class="screen">Take away</span>.</li>
+    <li>Under <span class="screen">When one is offline</span> choose <span class="screen">Use the others</span> or <span class="screen">Show no value</span>.</li>
+    <li>Check <span class="screen">Result now</span> and press <span class="screen">Add</span>.</li>
+  </ol>
+  <p>Use it like any other reading: on panels and charts, and in automations. It is in the Devices list under <span class="screen">Calculated readings</span>. There, <span class="screen">Change</span> changes its readings and <span class="screen">Remove</span> removes it. Its kind of reading cannot be changed.</p>
+  <p>The last 7 days are filled in when you add it, as far back as its readings go. Changing it later does not change its past.</p>
   <h3>A device's page</h3>
   <p>Press a device in the list. It has <span class="screen">Overview</span>, <span class="screen">Readings &amp; switches</span>, <span class="screen">Troubleshooting</span> and, for administrators, <span class="screen">Advanced</span>.</p>
   <p><span class="screen">Device settings</span> holds its <span class="screen">Name</span>, its area, and <span class="screen">Remove device</span>.</p>

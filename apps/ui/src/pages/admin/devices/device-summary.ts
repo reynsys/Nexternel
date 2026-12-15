@@ -1,3 +1,4 @@
+import { CALC_OP_WORDS } from "@nexternel/domain";
 import type { BoardStatus, Capability, DeviceRecord } from "../../../api";
 import { deviceConnectivityState } from "../../../lib/device-utils";
 import { controlStateOf, controlSummary } from "../../../widgets/control/control-view";
@@ -15,6 +16,11 @@ const PROBLEM_LIFECYCLE = new Set(["error", "configuration_missing", "validation
 export function deviceStatus(d: DeviceRecord, board?: BoardStatus | null, values?: Map<string, Capability>): DeviceStatus {
   if (!d.isEnabled) return { word: "Switched off", tone: "off" };
   if (PROBLEM_LIFECYCLE.has(d.esphomeLifecycleState ?? "")) return { word: "Needs attention", tone: "warn" };
+  if (d.calculated) {
+    if (d.calculated.broken) return { word: "Needs attention", tone: "warn" };
+    const item = values?.get(d.sensors[0]?.capabilityId ?? "");
+    return item && (item.state?.value ?? null) === null ? { word: "No value", tone: "warn" } : { word: "Working", tone: "ok" };
+  }
   const c = deviceConnectivityState(d);
   if (c === "offline") return { word: "Offline", tone: "bad" };
   if (c === "no_recent_data") return { word: "No recent data", tone: "warn" };
@@ -45,6 +51,10 @@ export function controlWord(kind: string, cap: Pick<Capability, "state"> | undef
 
 /** "CO2 640 ppm · 20.9 °C" / "4 switches · all off" — at most three readings, then the switches. */
 export function deviceSummary(d: DeviceRecord, values: Map<string, Capability>): string {
+  if (d.calculated) {
+    const s = d.sensors[0];
+    return `${CALC_OP_WORDS[d.calculated.op]} · ${readingValue((s?.capabilityId && values.get(s.capabilityId)) || undefined)}`;
+  }
   const parts: string[] = [];
   const sensors = d.sensors.filter((x) => x.isEnabled);
   const shown = sensors.slice(0, 3).map((s) => readingValue((s.capabilityId && values.get(s.capabilityId)) || { state: null, unit: s.unit, kind: s.sensorType }));

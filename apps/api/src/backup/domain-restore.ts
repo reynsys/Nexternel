@@ -1,3 +1,4 @@
+import { CALC_OPS } from "@nexternel/domain";
 import { PRESETS_MAX, PRESET_NAME_MAX, STATIONS_MAX, readGains } from "../radio/store.js";
 import { normalizePluginBell } from "../notifications/service.js";
 import { forgetBellTopics, normalizeBellTopics, normalizeOfflineMinutes } from "../notifications/topics.js";
@@ -485,6 +486,19 @@ async function restoreRadio(client: PoolClient, domain: DomainExport) {
   }
 }
 
+/** What each calculated reading is made from (their devices and readings are back already). */
+async function restoreCalculated(client: PoolClient, domain: DomainExport) {
+  for (const c of Array.isArray(domain.calculated) ? domain.calculated : []) {
+    if (!CALC_OPS.includes(c?.op) || !Array.isArray(c.sources)) continue;
+    await client.query(
+      `INSERT INTO calculated_readings (device_id, op, when_missing, sources)
+       SELECT id, $2, $3, $4::uuid[] FROM devices WHERE id = $1::uuid
+       ON CONFLICT (device_id) DO UPDATE SET op = EXCLUDED.op, when_missing = EXCLUDED.when_missing, sources = EXCLUDED.sources, broken = FALSE`,
+      [c.deviceId, c.op, c.whenMissing === "none" ? "none" : "others", c.sources]
+    );
+  }
+}
+
 export async function restoreDomain(
   domain: DomainExport,
   opts?: { preserveAdminUsername?: string }
@@ -552,6 +566,7 @@ export async function restoreDomain(
     await restoreAutomations(client, clean);
     await restoreLists(client, clean);
     await restoreRadio(client, clean);
+    await restoreCalculated(client, clean);
     await client.query("COMMIT");
   } catch (err) {
     await client.query("ROLLBACK");
@@ -606,6 +621,8 @@ export async function restoreDomain(
     await refreshTelemetrySubscriptions();
     const { statusEngine } = await import("../capabilities/status-lights.js");
     await statusEngine.reload();
+    const { calculatedReadings } = await import("../calculated/service.js");
+    await calculatedReadings.reload();
     const { automations } = await import("../automations/service.js");
     await automations.reload();
   } catch {

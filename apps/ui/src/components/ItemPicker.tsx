@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { Autocomplete, Box, TextField, Typography } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 import DevicesOtherIcon from "@mui/icons-material/DevicesOther";
+import { deviceItemName } from "@nexternel/domain";
 import type { Capability } from "../api";
 import { capabilityWidgetTitle } from "../lib/capability-labels";
 import { capabilityDeviceGroupLabel, capabilityMatchesSearch, sortCapabilitiesForPicker } from "../lib/capability-picker";
@@ -37,7 +38,7 @@ export function ItemPicker({
       value={sorted.find((c) => c.id === value) ?? null}
       onChange={(_e, c) => onChange(c?.id ?? "")}
       groupBy={capabilityDeviceGroupLabel}
-      getOptionLabel={(c) => `${c.deviceName} · ${c.name}`}
+      getOptionLabel={(c) => deviceItemName(c.deviceName ?? "", c.name ?? "", " · ")}
       getOptionKey={(c) => c.id}
       isOptionEqualToValue={(a, b) => a.id === b.id}
       filterOptions={(list, s) => list.filter((c) => capabilityMatchesSearch(c, s.inputValue))}
