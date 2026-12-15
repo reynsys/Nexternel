@@ -1,4 +1,5 @@
 import { CODE_TEXT } from "../../../lib/appearance/type";
+import OpenInNewRoundedIcon from "@mui/icons-material/OpenInNewRounded";
 import { useCallback, useEffect, useState } from "react";
 import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack, Typography } from "@mui/material";
 import { api, getStoredAccessToken, type LivePipelineDiagnostics, type ServerDiagnostics } from "../../../api";
@@ -11,6 +12,8 @@ import { useShellAuth } from "../../../skins/useShellAuth";
 import { DeviceCheckResult } from "./SystemDiagnosticsSection";
 import { Rows, type Row } from "./system-parts";
 
+/** The user guide on the website (release/public/docs/guide.html). */
+const GUIDE_PAGE = "https://www.nexternel.com/guide";
 const LISTEN_MS = 30_000;
 const time = (d: Date) => d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
@@ -148,6 +151,16 @@ export function HelpSection() {
   }
 
   const rows: Row[] = [
+    {
+      key: "guide",
+      name: "Guide",
+      what: "How to set up and use Nexternel, step by step. Needs the internet.",
+      buttons: (
+        <Button variant="outlined" href={GUIDE_PAGE} target="_blank" rel="noopener noreferrer" endIcon={<OpenInNewRoundedIcon />}>
+          Open guide
+        </Button>
+      ),
+    },
     {
       key: "report",
       name: "Report for support",

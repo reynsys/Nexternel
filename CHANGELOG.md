@@ -2,6 +2,10 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.16.2 — 15/12/2026
+
+- **Open the guide from Nexternel.** Settings → System → Help & troubleshooting → **Open guide**. It opens in a new tab and needs the internet.
+
 ## V5.16.1 — 15/12/2026
 
 - **Timer button.** Turn on a switch, light or fan for a set time: press the clock beside it and choose 5 minutes to 2 hours, or **Other…** for up to 24 hours. The time left shows there, and it turns off by itself. **Stay on** stops the timer.
