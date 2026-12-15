@@ -32,6 +32,8 @@ export type DashboardTileChrome = {
   statusLook?: StatusLook | null;
   /** How this panel draws its switches (absent = the classic toggle). */
   switchStyle?: SwitchStyleId;
+  /** Its switches, lights and fans have a Timer button. */
+  timerButton?: boolean;
   /** The dashboard is being edited: readings without limits show their empty "set limits" light. */
   editing?: boolean;
   /** Dashboard panels only: the content's own part of the title (the calendar's month buttons). */

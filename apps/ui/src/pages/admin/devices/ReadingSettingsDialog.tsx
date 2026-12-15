@@ -24,7 +24,7 @@ export type ReadingToEdit = {
   icon: string | null;
   kind: string;
   unit?: string | null;
-  /** Its name is set somewhere else (a calculated reading: Change). */
+  /** Its name is set somewhere else (a calculated reading, a Nexternel switch: Change). */
   nameElsewhere?: boolean;
 };
 
@@ -76,7 +76,7 @@ export function ReadingSettingsDialog({
 
   return (
     <Dialog open={Boolean(reading)} onClose={onClose} fullWidth maxWidth="xs">
-      <DialogTitle>{reading?.nameElsewhere ? "Icon & status light" : "Name & icon"}</DialogTitle>
+      <DialogTitle>{reading?.nameElsewhere ? (readingCanHaveLight(reading.kind) ? "Icon & status light" : "Icon") : "Name & icon"}</DialogTitle>
       <DialogContent>
         <ButtonRow sx={{ pt: 1 }}>
           {reading?.nameElsewhere ? null : (

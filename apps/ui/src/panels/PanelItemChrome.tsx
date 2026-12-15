@@ -2,7 +2,7 @@ import { ICON_SIZE, ITEM_AREA_SIZE, ITEM_TITLE_SIZE } from "../lib/appearance/ty
 import { Box } from "@mui/material";
 import type { SvgIconComponent } from "@mui/icons-material";
 import type { SxProps, Theme } from "@mui/material/styles";
-import type { ReactNode } from "react";
+import { useEffect, useMemo, type ReactNode } from "react";
 import type { Capability, ResolvedPanelCapability } from "../api";
 import { panelContentRootSx } from "../components/DashboardTileBody";
 import { PanelTile } from "../components/PanelTile";
@@ -12,9 +12,12 @@ import { resolveItemHeading } from "../lib/panel-item-display";
 import { panelItemContextLine } from "./panel-item-context";
 import { StatusLight, lightPlacement } from "../components/status-light/StatusLight";
 import { ITEM_TILE_MIN_HEIGHT_PX } from "../lib/panel-item-grid";
+import { TimerButton, useShowsTimer } from "../widgets/control/TimerButton";
 
 const ITEM_NAME_LINE_PX = 18;
 const ITEM_AREA_LINE_PX = 16;
+/** An item this wide has room for its name and its Timer button on one line, beside its tile. */
+const NAME_AND_TIMER_FIT_PX = 280;
 
 const singleLineSx = {
   margin: 0,
@@ -75,7 +78,7 @@ export function PanelItemChrome({
   children,
   contentSx,
 }: Props) {
-  const { showItemContext, titleTile, itemDisplay, statusLook } = useDashboardTileChrome();
+  const { showItemContext, titleTile, itemDisplay, statusLook, setTitleExtras } = useDashboardTileChrome();
   const panelArea = titleTile?.area?.trim().toLowerCase() || null;
   // A tile with no title is the panel's only item: the title strip names it, so no heading here.
   const resolved = title?.trim()
@@ -118,7 +121,22 @@ export function PanelItemChrome({
   const titlePlacement = statusLook ? lightPlacement(statusLook, "title") : null;
   const readingPlacement = statusLook ? lightPlacement(statusLook, "reading") : null;
 
-  const heading = nameText || iconNode ? (
+  // The panel's only item has no heading of its own: its Timer button sits in the panel's title.
+  const only = !title?.trim();
+  const showsTimer = useShowsTimer(cap);
+  const inTitle = showsTimer && only && Boolean(titleTile?.title || titleTile?.area);
+  const timerId = showsTimer && cap ? cap.id : null;
+  const timer = useMemo(
+    () => (timerId && cap ? <TimerButton item={{ id: cap.id, kind: cap.kind, name: cap.name, hasCommand: cap.hasCommand, sourceType: cap.sourceType }} /> : null),
+    [timerId, cap?.kind, cap?.name, cap?.hasCommand, cap?.sourceType]
+  );
+  useEffect(() => {
+    if (!inTitle || !setTitleExtras) return;
+    setTitleExtras({ title: null, tools: timer });
+    return () => setTitleExtras(null);
+  }, [inTitle, setTitleExtras, timer]);
+
+  const heading = nameText || iconNode || (timer && !only) ? (
     // A title row like the panel's own: its status light takes less room when the row is narrow.
     <Box sx={{ display: "flex", alignItems: "flex-start", gap: "6px", minWidth: 0, containerType: "inline-size", containerName: "nx-title" }}>
       {iconNode}
@@ -134,6 +152,8 @@ export function PanelItemChrome({
           </Box>
         ) : null}
       </Box>
+      {/* As high as the name's line, so an item with a Timer button lines up with one without. */}
+      {timer ? <Box data-nx-item-timer="" sx={{ alignSelf: "center", flexShrink: 0, height: ITEM_NAME_LINE_PX, display: "flex", alignItems: "center" }}>{timer}</Box> : null}
       {titlePlacement === "inline" ? <Box sx={{ alignSelf: "center" }}>{lightAt("inline")}</Box> : null}
     </Box>
   ) : null;
@@ -142,6 +162,8 @@ export function PanelItemChrome({
     // The panel's only item: the panel's own title tile names it and carries its light.
     return (
       <PanelTile>
+        {/* No title either: in the tile's corner. */}
+        {timer && !inTitle ? <Box sx={{ position: "absolute", left: 6, top: 6, zIndex: 2 }}>{timer}</Box> : null}
         <Box sx={panelContentRootSx(contentSx)}>{children}</Box>
       </PanelTile>
     );
@@ -171,6 +193,12 @@ export function PanelItemChrome({
           alignItems: "stretch",
           "& > [data-nx-item-heading]": { flex: "1 1 55%", display: "flex", flexDirection: "column", justifyContent: "center", pb: "5px" },
           "& > [data-nx-panel-tile]": { flex: "1 1 45%" },
+        },
+        // On one line and narrow as well: the Timer button goes under the name, which would be cut to two letters beside it.
+        [`@container nx-item (max-height: ${ITEM_TILE_MIN_HEIGHT_PX - 1}px) and (max-width: ${NAME_AND_TIMER_FIT_PX - 1}px)`]: {
+          "& [data-nx-item-heading] > div": { flexWrap: "wrap", rowGap: "6px" },
+          "& [data-nx-item-timer]": { flexBasis: "100%", ml: "-5px" },
+          "& > [data-nx-item-heading]": { pt: "2px", pb: "4px" },
         },
         // Very short: the name only (the area line goes).
         "@container nx-item (max-height: 55px)": { "& [data-nx-item-area]": { display: "none" } },

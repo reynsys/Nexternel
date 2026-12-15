@@ -32,3 +32,10 @@ test("an online board whose sensor does not answer needs attention, and its summ
   assert.equal(deviceSummary(board, values), "Sensor not answering");
   assert.equal(deviceStatus(dev({ connectivityState: "offline", sensors: [sensor("t", "°C")] }), null, values).word, "Offline");
 });
+
+test("a Nexternel switch is always working, and says on or off", () => {
+  const sw = dev({ connection: "nexternel", connectivityState: "no_recent_data", relays: [{ ...relay("a", "OFF"), capabilityId: "c" }] as DeviceRecord["relays"] });
+  assert.equal(deviceStatus(sw).word, "Working");
+  assert.equal(deviceSummary(sw, new Map()), "Switch · off");
+  assert.equal(deviceSummary(sw, new Map([["c", { id: "c", state: { value: true, quality: "good", updatedAt: "" } } as Capability]])), "Switch · on");
+});

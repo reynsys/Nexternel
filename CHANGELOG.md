@@ -2,6 +2,16 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.16.1 — 15/12/2026
+
+- **Timer button.** Turn on a switch, light or fan for a set time: press the clock beside it and choose 5 minutes to 2 hours, or **Other…** for up to 24 hours. The time left shows there, and it turns off by itself. **Stay on** stops the timer.
+- The Timer button is off until you choose it: on the dashboard press Edit dashboard, then the pencil on the panel, and tick **Timer button** under Look.
+- **While Nexternel is off, nothing turns the device off.** It is turned off as soon as Nexternel is back. For a heater or pump, also set a timer on the device itself.
+- **Nexternel switch.** Devices → Add device → **Nexternel switch**. A switch with no device behind it, for example Holiday or Guests. Use it on a dashboard, and in automations as a Trigger or a Condition. Your backups include it.
+- In the Devices list, Calculated readings is now called **Made in Nexternel**. It also holds your Nexternel switches.
+- **Removing a device now tells you which automations use it.**
+- Fixed: a panel with one automation and one switch did not show their names.
+
 ## V5.15.2 — 15/12/2026
 
 - **Device settings can be saved for devices added with "MQTT device".** Changing the name or area, or switching the device off, gave an error.

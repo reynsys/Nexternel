@@ -32,6 +32,11 @@ export const OCTOPUS_STATUS: Record<OctopusState, DeviceStatus> = {
 /** The quick filters above the Devices list. */
 export type StatusFilter = "all" | "needs_attention" | "offline";
 
+/** Not a device but something made in Nexternel itself: a calculated reading, a Nexternel switch. */
+export function isMadeInNexternel(d: Pick<DeviceRecord, "connection">): boolean {
+  return d.connection === "calculated" || d.connection === "nexternel";
+}
+
 export function isPhysicalDevice(d: DeviceRecord): boolean {
   if (d.slug === OCTOPUS_DEVICE_SLUG) return false;
   const t = (d.firmwareType || "esphome").toLowerCase();

@@ -7,6 +7,7 @@
  * - What the sentence says is what happens: "When … only if …" runs as soon as both are so.
  * - A device that does not answer is tried 3 times; the result is always written down.
  * - Someone switching an item during a run wins: the automation leaves that item alone.
+ * - An item with a timer (timers/engine.ts) is turned off by its timer, not by Reset.
  * - What a run still has to turn off is kept in the database, so a restart does not forget it, and a
  *   turn-off that gets no answer is tried again every minute for a day.
  * - A start missed while Nexternel was off is not done late; it is written down.
@@ -16,9 +17,8 @@
  */
 import { undoOf, type AutomationAction, type AutomationCheck, type AutomationDefinition, type AutomationNotify } from "@nexternel/domain";
 import { reportConfirms, type ControlState } from "../devices/controls.js";
+import { OFF_AGAIN_FOR_MS, OFF_AGAIN_MS, tryTimes, TRIES } from "./tries.js";
 
-export const TRIES = 3;
-const TRY_AGAIN_MS = [3_000, 10_000];
 /** How long a reading may be away before its "for … min" starts again. */
 const GAP_MS = 5 * 60_000;
 /** Waiting for a reading to come back, but the reading is gone this long: turn off to be safe. */
@@ -26,8 +26,6 @@ export const LOST_READING_MS = 30 * 60_000;
 /** A start this late (a short restart) still counts as on time. */
 export const LATE_MS = 2 * 60_000;
 const CLOCK_JUMP_MS = 60_000;
-const OFF_AGAIN_MS = 60_000;
-const OFF_AGAIN_FOR_MS = 24 * 3_600_000;
 export const LOOP_RUNS = 20;
 const LOOP_MS = 10 * 60_000;
 
@@ -79,6 +77,8 @@ export type EngineDeps = {
   stateText(itemId: string, is: boolean): string;
   /** Who switched this item just now (null: at the device itself, or not known). */
   switchedBy(itemId: string): string | null;
+  /** When this item's timer turns it off (null: it has no timer). */
+  timerUntil(itemId: string): number | null;
   act(action: Exclude<AutomationAction, { type: "notify" }>, who: string): Promise<void>;
   notify(level: "info" | "warning", from: string, title: string, body: string, problem: boolean): void;
   /** A message the owner put in the automation: to the bell and to the phones of the people it is for. */
@@ -177,6 +177,7 @@ function restoreAction(action: Exclude<AutomationAction, { type: "notify" }>, be
     },
   };
 }
+const turnsOff = (a: Exclude<AutomationAction, { type: "notify" }>) => (a.type === "switch" ? !a.on : a.change.on === false);
 const makesSafe = (item: RunItem) => ["off", "close"].includes(undoOf(item.action) ?? "");
 
 function doneText(a: Exclude<AutomationAction, { type: "notify" }>): string {
@@ -475,16 +476,19 @@ export class AutomationEngine {
     this.keep(a);
   }
 
-  /** Gives the devices that were not put back, in words (empty: all were). */
-  private async finish(a: EngineAutomation, why?: string): Promise<string[]> {
+  /** Gives the devices that were not put back, in words (empty: all were). `person`: someone pressed its switch off. */
+  private async finish(a: EngineAutomation, why?: string, person = false): Promise<string[]> {
     const run = a.state.run;
     if (!run || this.busy.has(a.id)) return [];
     this.busy.add(a.id);
     try {
-      const todo = run.items.flatMap((item) => {
+      const all = run.items.flatMap((item) => {
         const action = undoAction(item);
         return action ? [{ item, action }] : [];
       });
+      // Someone gave it a time of its own: that decides when it goes off.
+      const timed = person ? [] : all.filter((t) => turnsOff(t.action) && this.deps.timerUntil(t.action.itemId) !== null);
+      const todo = all.filter((t) => !timed.includes(t));
       const again = Boolean(run.ending);
       const results = await Promise.all(todo.map(async (t) => ({ ...t, problem: await this.try3(t.action, a.name, again ? 1 : TRIES) })));
       const now = this.deps.now();
@@ -492,8 +496,10 @@ export class AutomationEngine {
       const since = run.ending?.since ?? now;
       const goOn = left.length > 0 && now - since < OFF_AGAIN_FOR_MS;
       const news = again ? results.filter((r) => !r.problem) : results;
-      if (news.length || (again && !goOn)) {
-        this.report(a, true, (news.length ? news : results).map((r) => ({ action: r.action, problem: r.problem })), false, why);
+      if (news.length || timed.length || (again && !goOn)) {
+        const timers = timed.map((t) => `${this.deps.label(t.action.itemId)}: timer until ${hhmm(this.deps.timerUntil(t.action.itemId) ?? now)}`);
+        const told = news.length || timed.length ? news : results;
+        this.report(a, true, told.map((r) => ({ action: r.action, problem: r.problem })), false, [why, ...timers].filter(Boolean).join(" · ") || undefined);
       }
       if (goOn) {
         run.items = left;
@@ -547,7 +553,7 @@ export class AutomationEngine {
     if (this.busy.has(id)) return { ok: false, text: "Still switching", on: on() };
     if (a.state.run) {
       // Turning off is never stopped by a Condition, nor by the automation being switched off.
-      const failed = await this.finish(a, `Turned off by ${by}`);
+      const failed = await this.finish(a, `Turned off by ${by}`, true);
       return { ok: !failed.length, text: failed.join(" · "), on: on() };
     }
     if (!a.enabled) return { ok: false, text: "This automation is switched off", on: false };
@@ -566,19 +572,9 @@ export class AutomationEngine {
 
   /** Up to 3 times. Gives null when the device confirmed it, else why not. */
   private async try3(action: Exclude<AutomationAction, { type: "notify" }>, name: string, tries = TRIES): Promise<string | null> {
-    let problem = "";
     // Every automation first hears the change that started this one; only then is anything switched.
     await Promise.resolve();
-    for (let n = 0; n < tries; n++) {
-      if (n) await this.deps.wait(TRY_AGAIN_MS[n - 1]!);
-      try {
-        await this.deps.act(action, name);
-        return null;
-      } catch (err) {
-        problem = err instanceof Error ? err.message : String(err);
-      }
-    }
-    return `${problem.replace(/\.$/, "")}${tries > 1 ? `. Tried ${tries} times` : ""}`;
+    return tryTimes(() => this.deps.act(action, name), this.deps.wait, tries);
   }
 
   private report(a: EngineAutomation, end: boolean, results: { action: AutomationAction; problem: string | null }[], notified: boolean, why?: string): void {

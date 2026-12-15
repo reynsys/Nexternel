@@ -1,3 +1,4 @@
+import { deviceItemName } from "@nexternel/domain";
 import { getPool } from "../db.js";
 import { publishChange } from "../live/changes.js";
 import { SwitchRepeats } from "./switch-repeats.js";
@@ -86,12 +87,13 @@ export async function logSwitchChange(capabilityId: string, value: boolean): Pro
     );
     const row = r.rows[0];
     if (!row) return;
+    const name = deviceItemName(row.device, row.name, " · ");
     const text =
       verdict.kind === "busy"
-        ? `${row.device} · ${row.name} keeps turning on and off by itself — from now on one line an hour says how often`
+        ? `${name} keeps turning on and off by itself — from now on one line an hour says how often`
         : verdict.kind === "summary"
-          ? `${row.device} · ${row.name} turned on or off ${verdict.count} times by itself in the last ${verdict.minutes} minutes`
-          : `${row.device} · ${row.name} turned ${value ? "on" : "off"}${fromNexternel ? "" : " (at the switch, or by the board itself)"}`;
+          ? `${name} turned on or off ${verdict.count} times by itself in the last ${verdict.minutes} minutes`
+          : `${name} turned ${value ? "on" : "off"}${fromNexternel ? "" : " (at the switch, or by the board itself)"}`;
     await logActivity({ kind: "switch", deviceId: row.device_id, text, who: fromNexternel ? cmd!.who : null });
   } catch {
     /* see logActivity */

@@ -8,6 +8,7 @@ import { statusEngine } from "../capabilities/status-lights.js";
 import { subscribeChanges } from "../live/changes.js";
 import { APP_VERSION } from "../version.js";
 import { automations } from "../automations/service.js";
+import { switchTimers } from "../timers/service.js";
 
 function tokenFromRequest(request: {
   headers: { authorization?: string; cookie?: string };
@@ -77,7 +78,8 @@ export const wsRoutes: FastifyPluginAsync = async (app) => {
             statuses: statusEngine.all(),
           })
         );
-        stops.push(subscribeLive(send), statusEngine.subscribe(send), automations.subscribeButtons(send));
+        send(switchTimers.shown());
+        stops.push(subscribeLive(send), statusEngine.subscribe(send), automations.subscribeButtons(send), switchTimers.subscribe(send));
       }
 
       socket.on("close", () => {

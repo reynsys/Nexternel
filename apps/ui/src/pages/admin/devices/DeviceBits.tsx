@@ -18,7 +18,7 @@ import { fullDateTime } from "../../../lib/full-date";
 import { FullDateTime } from "../../../components/FullDateTime";
 
 /** The kinds of thing on the Devices page, each with its picture and its name in words. */
-export type DeviceKind = "zherodius" | "board" | "switch" | "mqtt" | "matter" | "calculated" | "camera" | "service";
+export type DeviceKind = "zherodius" | "board" | "switch" | "mqtt" | "matter" | "calculated" | "nexternel" | "camera" | "service";
 export const KIND_ICON: Record<DeviceKind, SvgIconComponent> = {
   zherodius: DeveloperBoardOutlinedIcon,
   board: MemoryRoundedIcon,
@@ -26,6 +26,7 @@ export const KIND_ICON: Record<DeviceKind, SvgIconComponent> = {
   mqtt: SettingsInputAntennaOutlinedIcon,
   matter: DeviceHubOutlinedIcon,
   calculated: CalculateOutlinedIcon,
+  nexternel: ToggleOnOutlinedIcon,
   camera: VideocamOutlinedIcon,
   service: CloudOutlinedIcon,
 };
@@ -36,6 +37,7 @@ export const KIND_WORD: Record<DeviceKind, string> = {
   mqtt: "MQTT device",
   matter: "Matter device",
   calculated: "Calculated reading",
+  nexternel: "Nexternel switch",
   camera: "Camera",
   service: "Online service",
 };
@@ -52,7 +54,7 @@ const TONE_COLOUR: Record<StatusTone, string> = {
 export function deviceKind(device: Pick<DeviceRecord, "firmwareType" | "connection">): DeviceKind {
   if (device.connection === "zherodius") return "zherodius";
   if (device.connection === "matter") return "matter";
-  if (device.connection === "calculated") return "calculated";
+  if (device.connection === "calculated" || device.connection === "nexternel") return device.connection;
   if (device.firmwareType === "mqtt") return "mqtt";
   return device.firmwareType === "shelly" ? "switch" : "board";
 }

@@ -17,11 +17,12 @@ import { useBoardUpdates } from "../../../lib/board-updates";
 import { useContentSurfaceSx } from "../../../skins/useSurfaceStyles";
 import { ButtonRow } from "../../../components/ButtonRow";
 import { OctopusSettingsCard } from "../OctopusSettingsCard";
-import type { DeviceSelection } from "./device-nav-utils";
+import { isMadeInNexternel, type DeviceSelection } from "./device-nav-utils";
 import type { ReadingToEdit } from "./ReadingSettingsDialog";
 import { deviceStatus } from "./device-summary";
 import { InfoCard, KIND_WORD, KindTile, StatusWord, deviceKind, useDeviceConnection, type DeviceKind } from "./DeviceBits";
 import { CalculatedReadingPage } from "./CalculatedReadingPage";
+import { NexternelSwitchPage } from "./NexternelSwitchPage";
 import { DeviceOverviewTab } from "./DeviceOverviewTab";
 import { DeviceReadingsTab } from "./DeviceReadingsTab";
 import { DeviceTroubleshootingTab } from "./DeviceTroubleshootingTab";
@@ -38,8 +39,8 @@ type TabKey = "overview" | "readings" | "troubleshooting" | "advanced";
 export type DeviceDetailActions = {
   /** Device settings (name, area, use this device, delete). */
   onEdit: (device: DeviceRecord) => void;
-  /** Change what a calculated reading is made from. */
-  onEditCalculated: (device: DeviceRecord) => void;
+  /** Change something made in Nexternel (a calculated reading, a Nexternel switch). */
+  onEditMade: (device: DeviceRecord) => void;
   onToggleEnabled: (device: DeviceRecord) => void;
   onRestoreYaml: (device: DeviceRecord) => void;
   onEditBuilder: (device: DeviceRecord) => void;
@@ -147,7 +148,8 @@ export function DeviceDetailPane({ selection, device, isAdmin, busy, hostname, s
   const isBoard = kind === "board";
   const board = boards?.find((b) => b.deviceId === device.id) ?? null;
   const status = deviceStatus(device, board, values);
-  const since = !device.calculated && connection?.since && (status.tone === "ok" || status.tone === "bad") ? connection.since : undefined;
+  const made = isMadeInNexternel(device);
+  const since = !made && connection?.since && (status.tone === "ok" || status.tone === "bad") ? connection.since : undefined;
 
   return (
     <Box sx={devicesPanelChromeSx(contentSurface, theme)}>
@@ -170,11 +172,11 @@ export function DeviceDetailPane({ selection, device, isAdmin, busy, hostname, s
           <StatusWord word={status.word} since={since} tone={status.tone} emphasis />
           {isAdmin ? (
             <ButtonRow direction="row">
-              <Button {...devicesOutlinedButton} startIcon={<TuneRoundedIcon />} onClick={() => (device.calculated ? actions.onEditCalculated(device) : actions.onEdit(device))}>
-                {device.calculated ? "Change" : "Device settings"}
+              <Button {...devicesOutlinedButton} startIcon={<TuneRoundedIcon />} onClick={() => (made ? actions.onEditMade(device) : actions.onEdit(device))}>
+                {made ? "Change" : "Device settings"}
               </Button>
               <Button {...devicesOutlinedButton} color="error" startIcon={<DeleteOutlineIcon />} onClick={() => actions.onDelete(device)}>
-                {device.calculated ? "Remove" : "Remove device"}
+                {made ? "Remove" : "Remove device"}
               </Button>
             </ButtonRow>
           ) : null}
@@ -186,7 +188,12 @@ export function DeviceDetailPane({ selection, device, isAdmin, busy, hostname, s
           <CalculatedReadingPage device={device} calculated={device.calculated} isAdmin={isAdmin} onEditReading={actions.onEditReading} />
         </Box>
       ) : null}
-      {device.calculated ? null : (
+      {kind === "nexternel" ? (
+        <Box sx={{ ...devicesPanelBodySx(), pt: 2 }}>
+          <NexternelSwitchPage key={device.id} device={device} item={values.get(device.relays[0]?.capabilityId ?? "")} isAdmin={isAdmin} onEditReading={actions.onEditReading} />
+        </Box>
+      ) : null}
+      {made ? null : (
       <Tabs
         value={tab}
         onChange={(_, v: TabKey) => setTab(v)}
@@ -201,7 +208,7 @@ export function DeviceDetailPane({ selection, device, isAdmin, busy, hostname, s
       </Tabs>
       )}
 
-      {device.calculated ? null : (
+      {made ? null : (
       <Box sx={{ ...devicesPanelBodySx(), pt: 2 }}>
         {tab === "overview" ? (
           <DeviceOverviewTab

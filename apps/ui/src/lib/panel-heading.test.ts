@@ -225,3 +225,19 @@ test("camera panel never puts capability area in the title tile", () => {
   assert.equal(heading.title, "Cameras");
   assert.equal(heading.area, null);
 });
+
+test("a switch beside a Press to Start automation is not the panel's only item", () => {
+  const two = runtimePanel({
+    type: "panel.controls",
+    config: { panelScope: { contentMode: "manual", capabilityIds: ["movie", "lamp"] } },
+  });
+  const lamp = [cap({ id: "lamp", name: "Hall light", kind: "switch", unit: null })];
+  const heading = panelHeading(two, lamp, null, [], ["movie"]);
+  assert.equal(heading.ownsItemName, false);
+  assert.equal(heading.item ?? null, null);
+  assert.equal(heading.itemPrefix, null);
+  assert.equal(heading.title, "Controls");
+  assert.equal(heading.area, "Hall");
+  // An item whose device was removed does not count: the one left names the panel.
+  assert.equal(panelHeading(two, lamp, null, [], []).ownsItemName, true);
+});

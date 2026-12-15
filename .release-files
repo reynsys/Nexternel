@@ -40,6 +40,7 @@ apps/api/src/automations/routes.ts
 apps/api/src/automations/service.ts
 apps/api/src/automations/store.ts
 apps/api/src/automations/sun.ts
+apps/api/src/automations/tries.ts
 apps/api/src/backup/collect.ts
 apps/api/src/backup/counts.test.ts
 apps/api/src/backup/counts.ts
@@ -181,6 +182,7 @@ apps/api/src/lib/host-metrics.ts
 apps/api/src/lib/server-temperature.ts
 apps/api/src/lists/routes.ts
 apps/api/src/lists/store.ts
+apps/api/src/live/act.ts
 apps/api/src/live/changes.test.ts
 apps/api/src/live/changes.ts
 apps/api/src/live/known-items.ts
@@ -219,6 +221,7 @@ apps/api/src/mqtt-devices/service.ts
 apps/api/src/mqtt-devices/values.test.ts
 apps/api/src/mqtt-devices/values.ts
 apps/api/src/mqtt-login.ts
+apps/api/src/nexternel-switch/service.ts
 apps/api/src/notifications/routes.ts
 apps/api/src/notifications/service.test.ts
 apps/api/src/notifications/service.ts
@@ -270,6 +273,7 @@ apps/api/src/routes/history.ts
 apps/api/src/routes/home-network.ts
 apps/api/src/routes/home.ts
 apps/api/src/routes/matter.ts
+apps/api/src/routes/nexternel-switches.ts
 apps/api/src/routes/octopus.ts
 apps/api/src/routes/plugins.ts
 apps/api/src/routes/roles.ts
@@ -330,6 +334,10 @@ apps/api/src/telemetry/unanswered-presses.test.ts
 apps/api/src/telemetry/unanswered-presses.ts
 apps/api/src/telemetry/ws.ts
 apps/api/src/test-setup.ts
+apps/api/src/timers/engine.test.ts
+apps/api/src/timers/engine.ts
+apps/api/src/timers/service.ts
+apps/api/src/timers/store.ts
 apps/api/src/v4/capability-mapper.ts
 apps/api/src/v4/device-registry.ts
 apps/api/src/v4/drivers/esphome.ts
@@ -511,6 +519,8 @@ apps/ui/src/lib/dashboard-data-runtime/resolver-cache.ts
 apps/ui/src/lib/dashboard-data-runtime/runtime.test.ts
 apps/ui/src/lib/dashboard-data-runtime/runtime.ts
 apps/ui/src/lib/dashboard-data-runtime/status-store.ts
+apps/ui/src/lib/dashboard-data-runtime/timer-store.test.ts
+apps/ui/src/lib/dashboard-data-runtime/timer-store.ts
 apps/ui/src/lib/dashboard-data-runtime/types.ts
 apps/ui/src/lib/dashboard-document.ts
 apps/ui/src/lib/dashboard-icons.ts
@@ -590,6 +600,8 @@ apps/ui/src/lib/panel-scope.ts
 apps/ui/src/lib/panel-size-context.tsx
 apps/ui/src/lib/panel-size.test.ts
 apps/ui/src/lib/panel-size.ts
+apps/ui/src/lib/panel-timer-button.test.ts
+apps/ui/src/lib/panel-timer-button.ts
 apps/ui/src/lib/panel-title-icon.ts
 apps/ui/src/lib/permissions.ts
 apps/ui/src/lib/phone-screen.ts
@@ -653,9 +665,13 @@ apps/ui/src/pages/admin/devices/MatterDeviceWizard.tsx
 apps/ui/src/pages/admin/devices/MqttDeviceWizard.tsx
 apps/ui/src/pages/admin/devices/mqtt-guess.test.ts
 apps/ui/src/pages/admin/devices/mqtt-guess.ts
+apps/ui/src/pages/admin/devices/NameAreaFields.tsx
+apps/ui/src/pages/admin/devices/NexternelSwitchForm.tsx
+apps/ui/src/pages/admin/devices/NexternelSwitchPage.tsx
 apps/ui/src/pages/admin/DevicesPage.tsx
 apps/ui/src/pages/admin/devices/ReadingSettingsDialog.tsx
 apps/ui/src/pages/admin/devices/ShellyGuide.tsx
+apps/ui/src/pages/admin/devices/use-automations-using.ts
 apps/ui/src/pages/admin/devices/use-calc-readings.ts
 apps/ui/src/pages/admin/devices/use-capability-values.ts
 apps/ui/src/pages/admin/devices/ZherodiusPairing.tsx
@@ -831,6 +847,7 @@ apps/ui/src/widgets/control/control-view.test.ts
 apps/ui/src/widgets/control/control-view.ts
 apps/ui/src/widgets/control/DeviceControlBody.tsx
 apps/ui/src/widgets/control/TemperatureDial.tsx
+apps/ui/src/widgets/control/TimerButton.tsx
 apps/ui/src/widgets/control/useDeviceControl.ts
 apps/ui/src/widgets/echarts/chart-theme.ts
 apps/ui/src/widgets/echarts/chart-tooltip.ts
@@ -970,6 +987,8 @@ packages/domain/src/status-light.ts
 packages/domain/src/system.ts
 packages/domain/src/terms.ts
 packages/domain/src/theme-set.ts
+packages/domain/src/timer.test.ts
+packages/domain/src/timer.ts
 packages/domain/src/widget-bindings.test.ts
 packages/domain/src/widget-bindings.ts
 packages/domain/tsconfig.json

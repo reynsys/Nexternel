@@ -21,6 +21,7 @@ import type {
 } from "./types";
 import { panelActivityIsActive } from "./types";
 import type { CapabilityStatus } from "./status-store";
+import type { ItemTimer } from "./timer-store";
 
 const DashboardDataRuntimeContext =
   createContext<DashboardDataRuntime | null>(null);
@@ -79,6 +80,16 @@ export function useCapabilityStatus(capabilityId: string | null | undefined): Ca
     [runtime, capabilityId]
   );
   return useSyncExternalStore(subscribe, get, get);
+}
+
+/** This item's timer, kept live, and how long is left on the server's clock. */
+export function useItemTimer(itemId: string | null | undefined): { timer: ItemTimer | null; msLeft: () => number } {
+  const runtime = useContext(DashboardDataRuntimeContext);
+  const subscribe = useCallback((listener: () => void) => (runtime ? runtime.timers.subscribe(listener) : () => undefined), [runtime]);
+  const get = useCallback(() => (runtime && itemId ? runtime.timers.get(itemId) : null), [runtime, itemId]);
+  const timer = useSyncExternalStore(subscribe, get, get);
+  const msLeft = useCallback(() => (runtime && timer ? runtime.timers.msLeft(timer) : 0), [runtime, timer]);
+  return { timer, msLeft };
 }
 
 export function useDashboardDataRuntime(): DashboardDataRuntime {

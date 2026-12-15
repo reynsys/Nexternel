@@ -204,6 +204,16 @@ main > nav ol { columns: 2; column-gap: 32px; }
   <p>Press a station in <span class="screen">My stations</span> to play it; Previous and Next go through the list. The sound comes from the screen showing the dashboard; to use a Bluetooth speaker, pair it in that screen's own settings first. <span class="screen">Sound</span> has the equaliser and more; <span class="screen">Sleep timer</span> stops the radio after a time. <span class="screen">Change</span> moves or removes stations. Everyone shares the same stations.</p>
   <p>The home has one radio: every Radio panel shows the same, and any screen controls it. The sound comes out of one screen: press <span class="screen">Play here</span> on the screen that should play it; that screen then shows <span class="screen">Playing here</span>. It plays through its own speaker, or a Bluetooth speaker paired in its own settings. If that screen is closed, the panel says <span class="screen">Playing screen not open</span>.</p>
   <p>Stations come from the free world list at radio-browser.info, and the sound comes over the internet.</p>
+  <h3 id="timer">On for a set time</h3>
+  <p>The Timer button turns on a switch, light or fan, and turns it off when the time is over.</p>
+  <ol>
+    <li>Press <span class="screen">Edit dashboard</span>, then the pencil on a <span class="screen">Controls</span> panel.</li>
+    <li>Under <span class="screen">Look</span>, tick <span class="screen">Timer button</span>. Press <span class="screen">Apply</span>, then <span class="screen">Save</span>.</li>
+    <li>Press the clock beside the switch and choose a time, from 5 minutes to 2 hours. <span class="screen">Other…</span> sets any time up to 24 hours.</li>
+  </ol>
+  <p>The time left shows in place of the clock. Press it to choose a new time, or <span class="screen">Stay on</span> to stop the timer and leave the device on. Turning the device off also stops the timer.</p>
+  <p>If the device does not answer when the time is over, Nexternel tries again every minute for 24 hours and tells you in your notifications. Doors, gates, blinds and heating have no Timer button.</p>
+  <p class="note">While Nexternel is off, nothing turns the device off. It is turned off as soon as Nexternel is back. For a heater or pump, also set a timer on the device itself.</p>
   <h3>Change, move or remove a panel</h3>
   <ol>
     <li>Press <span class="screen">Edit dashboard</span>.</li>
@@ -227,7 +237,7 @@ main > nav ol { columns: 2; column-gap: 32px; }
   <ol>
     <li>Open <span class="screen">Devices</span> in the menu. Press <span class="screen">Add device</span>.</li>
     <li>Press <span class="screen">Search this network</span>. Nexternel lists <span class="screen">Devices already on this network</span>.</li>
-    <li>Pick one. Or choose a kind: <span class="screen">Zherodius</span>, <span class="screen">Shelly</span>, <span class="screen">Camera or doorbell</span>, <span class="screen">MQTT device</span>, <span class="screen">Matter device</span>, <span class="screen">Calculated reading</span>.</li>
+    <li>Pick one. Or choose a kind: <span class="screen">Zherodius</span>, <span class="screen">Shelly</span>, <span class="screen">Camera or doorbell</span>, <span class="screen">MQTT device</span>, <span class="screen">Matter device</span>, <span class="screen">Calculated reading</span>, <span class="screen">Nexternel switch</span>.</li>
   </ol>
   <h3>Add a Zherodius device</h3>
   <ol>
@@ -266,8 +276,16 @@ main > nav ol { columns: 2; column-gap: 32px; }
     <li>Under <span class="screen">When one is offline</span> choose <span class="screen">Use the others</span> or <span class="screen">Show no value</span>.</li>
     <li>Check <span class="screen">Result now</span> and press <span class="screen">Add</span>.</li>
   </ol>
-  <p>Use it like any other reading: on panels and charts, and in automations. It is in the Devices list under <span class="screen">Calculated readings</span>. There, <span class="screen">Change</span> changes its readings and <span class="screen">Remove</span> removes it. Its kind of reading cannot be changed.</p>
+  <p>Use it like any other reading: on panels and charts, and in automations. It is in the Devices list under <span class="screen">Made in Nexternel</span>. There, <span class="screen">Change</span> changes its readings and <span class="screen">Remove</span> removes it. Its kind of reading cannot be changed.</p>
   <p>The last 7 days are filled in when you add it, as far back as its readings go. Changing it later does not change its past.</p>
+  <h3>Add a Nexternel switch</h3>
+  <p>A Nexternel switch has no device behind it, for example Holiday or Guests. Automations can follow it.</p>
+  <ol>
+    <li><span class="screen">Devices</span> → <span class="screen">Add device</span> → <span class="screen">Nexternel switch</span>.</li>
+    <li>Type a <span class="screen">Name</span>, pick its area and press <span class="screen">Add</span>.</li>
+  </ol>
+  <p>Use it like any other switch: in a <span class="screen">Controls</span> panel, and in automations. For example, an automation with the Condition that Holiday is off does not run while Holiday is on.</p>
+  <p>It is in the Devices list under <span class="screen">Made in Nexternel</span>. Its page shows the automations that use it. It keeps its position when Nexternel restarts.</p>
   <h3>A device's page</h3>
   <p>Press a device in the list. It has <span class="screen">Overview</span>, <span class="screen">Readings &amp; switches</span>, <span class="screen">Troubleshooting</span> and, for administrators, <span class="screen">Advanced</span>.</p>
   <p><span class="screen">Device settings</span> holds its <span class="screen">Name</span>, its area, and <span class="screen">Remove device</span>.</p>
@@ -311,6 +329,7 @@ main > nav ol { columns: 2; column-gap: 32px; }
   <h3>Good to know</h3>
   <ul>
     <li>If you switch a device yourself during a run, the automation leaves that device alone until its next run.</li>
+    <li><span class="screen">Reset</span> does not turn off a device that has a timer running. The timer does.</li>
     <li>A device that does not answer is tried 3 times. If it does not turn off, Nexternel tries again every minute for 24 hours.</li>
     <li>A start missed while the server was off is not done later.</li>
     <li>An automation that runs more than 20 times in 10 minutes is switched off. Pressing it yourself never counts.</li>

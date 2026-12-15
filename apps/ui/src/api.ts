@@ -944,6 +944,11 @@ export const api = {
   /** Calculated readings: what can be chosen (with the values now), add one, change one. */
   calculatedReadings: () => apiFetch<{ readings: CalcReading[] }>("/api/v1/calculated/readings"),
   calculatedAdd: (body: CalcBody) => apiFetch<{ device: { id: string } }>("/api/v1/calculated", { method: "POST", body: JSON.stringify(body) }),
+  /** A Nexternel switch: a switch with no device behind it. */
+  nexternelSwitchAdd: (body: { name: string; roomId: string | null }) =>
+    apiFetch<{ device: { id: string } }>("/api/v1/nexternel-switches", { method: "POST", body: JSON.stringify(body) }),
+  nexternelSwitchChange: (deviceId: string, body: { name: string; roomId: string | null }) =>
+    apiFetch<{ ok: true }>(`/api/v1/nexternel-switches/${encodeURIComponent(deviceId)}`, { method: "PUT", body: JSON.stringify(body) }),
   calculatedChange: (deviceId: string, body: CalcBody) =>
     apiFetch<{ ok: true }>(`/api/v1/calculated/${encodeURIComponent(deviceId)}`, { method: "PUT", body: JSON.stringify(body) }),
 
@@ -1258,7 +1263,7 @@ export const api = {
     ),
 
   capabilities: () =>
-    apiFetch<{ capabilities: Capability[] }>("/api/v1/capabilities"),
+    apiFetch<{ capabilities: Capability[]; automationIds: string[] }>("/api/v1/capabilities"),
 
   /** A reading's status light limits; they apply wherever the reading is shown, and to the bell. */
   setStatusLimits: (id: string, settings: import("@nexternel/domain").StatusLightSettings) =>
@@ -1284,6 +1289,12 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ action }),
     }),
+
+  /** On for this many minutes, then off by itself: answers once the item is on. */
+  setTimer: (id: string, minutes: number) =>
+    apiFetch<{ ok: true }>(`/api/v1/capabilities/${encodeURIComponent(id)}/timer`, { method: "PUT", body: JSON.stringify({ minutes }) }),
+  /** The item stays on. */
+  cancelTimer: (id: string) => apiFetch<{ ok: true }>(`/api/v1/capabilities/${encodeURIComponent(id)}/timer`, { method: "DELETE" }),
 
   syncCapabilities: () =>
     apiFetch<{
@@ -2572,7 +2583,7 @@ export type DeviceRecord = {
   slug: string;
   mqttTopicPrefix: string | null;
   /** How Nexternel reaches the device. */
-  connection: "mqtt" | "extension" | "zherodius" | "octopus" | "matter" | "calculated";
+  connection: "mqtt" | "extension" | "zherodius" | "octopus" | "matter" | "calculated" | "nexternel";
   /** A paired Zherodius device: its serial number, software version and address. */
   zherodius: {
     serial: string;

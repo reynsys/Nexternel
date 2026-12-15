@@ -28,6 +28,7 @@ import { contentSurfaceSx } from "../skins/surfaceStyles";
 import { useGradientActive, useSolidContentPanels } from "../skins/useSurfaceStyles";
 import { LookDecor } from "../skins/looks/LookDecor";
 import { readPanelSwitchStyle } from "../lib/switch-styles";
+import { readPanelTimerButton } from "../lib/panel-timer-button";
 import { readPanelMotion } from "../lib/motion";
 import type { PanelActivity } from "../lib/dashboard-data-runtime";
 import { StatusLight, lightPlacement, resolveStatusLook, useGlowEdgeSx, useStatusLightPrefs } from "./status-light/StatusLight";
@@ -213,6 +214,8 @@ type PanelCardProps = {
   panel: RuntimePanelInstance;
   capabilities: Capability[];
   cameras?: CameraRecord[];
+  /** The Press to Start automations: a panel can show them beside its readings and switches. */
+  automationIds?: readonly string[];
   sectionRoomId?: string | null;
   editMode?: boolean;
   activity?: PanelActivity;
@@ -231,6 +234,7 @@ export function PanelCard({
   panel: w,
   capabilities,
   cameras,
+  automationIds,
   sectionRoomId,
   editMode = false,
   activity,
@@ -256,7 +260,7 @@ export function PanelCard({
   const switchStyle = readPanelSwitchStyle(runtimeConfigToPanelRecord(w.config));
   const motion = readPanelMotion(runtimeConfigToPanelRecord(w.config));
   const statusPrefs = useStatusLightPrefs();
-  const heading = panelHeading(w, capabilities, sectionRoomId, cameras);
+  const heading = panelHeading(w, capabilities, sectionRoomId, cameras, automationIds);
   // While arranging, every panel shows its name, so each one can be told apart and grabbed.
   const tileTitle = (heading.title && extras?.title) || (heading.title ?? (editActions ? editFallbackTitle ?? null : null));
   const areaLabel = heading.area;
@@ -373,6 +377,7 @@ export function PanelCard({
               itemDisplay: readPanelItemDisplay(runtimeConfigToPanelRecord(w.config)),
               statusLook,
               switchStyle,
+              timerButton: readPanelTimerButton(runtimeConfigToPanelRecord(w.config)),
               editing: editMode,
               setTitleExtras,
             }}

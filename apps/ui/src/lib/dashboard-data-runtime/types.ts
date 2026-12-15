@@ -1,4 +1,5 @@
 import type { CapabilityStatus } from "./status-store";
+import type { ItemTimer } from "./timer-store";
 
 export type CapabilityStateSnapshot = {
   value: unknown;
@@ -16,6 +17,9 @@ export type DashboardLiveEvent = {
   states?: LiveCapabilityUpdate[];
   status?: CapabilityStatus;
   statuses?: CapabilityStatus[];
+  /** Every item's timer, with the server's clock. */
+  timers?: ItemTimer[];
+  now?: string;
   message?: string;
 };
 

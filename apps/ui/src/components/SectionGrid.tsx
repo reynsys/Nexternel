@@ -72,6 +72,7 @@ type Props = {
   capabilities: Capability[];
   /** Every camera, so camera panels can name their title strip like other panels. */
   cameras?: CameraRecord[];
+  automationIds?: readonly string[];
   editMode: boolean;
   /** Add a panel to this section (while editing). */
   onAddPanel?: () => void;
@@ -128,6 +129,7 @@ export function SectionGrid({
   panels,
   capabilities,
   cameras = [],
+  automationIds,
   editMode,
   onAddPanel,
   onStartAdding,
@@ -266,7 +268,7 @@ export function SectionGrid({
   /** What the editing panel shows with no title or icon of its own — shown greyed in its editor. */
   const editingAutomatic: AutomaticTitle | undefined = (() => {
     if (!editing) return undefined;
-    const auto = panelHeading({ ...editing, title: undefined }, capabilities, sectionRoomId, cameras);
+    const auto = panelHeading({ ...editing, title: undefined }, capabilities, sectionRoomId, cameras, automationIds);
     return {
       title: auto.title,
       icon: panelTitleIcon(editing.type, runtimeConfigToPanelRecord(editing.config), auto, { ignoreChoice: true }),
@@ -286,7 +288,7 @@ export function SectionGrid({
   /** Where the panel being edited sits: its Edit menu can move it to another section or remove it. */
   const editingPlace: PanelPlace | null = editing
     ? {
-        name: panelHeading(editing, capabilities, sectionRoomId, cameras).title || widgetTypeLabel(editing.type),
+        name: panelHeading(editing, capabilities, sectionRoomId, cameras, automationIds).title || widgetTypeLabel(editing.type),
         section: { id: sectionId, title: sectionTitle ?? "" },
         moveTargets: onMovePanel ? moveTargets : [],
         onMove: (to) => {
@@ -321,7 +323,7 @@ export function SectionGrid({
     ? {
         value: areaLine,
         onChange: setAreaLine,
-        automatic: automaticPanelHeading(editing, capabilities, sectionRoomId, cameras).area,
+        automatic: automaticPanelHeading(editing, capabilities, sectionRoomId, cameras, automationIds).area,
         areas: areaList,
       }
     : null;
@@ -333,6 +335,7 @@ export function SectionGrid({
           size={editingSize}
           capabilities={capabilities}
           cameras={cameras}
+          automationIds={automationIds}
           sectionRoomId={sectionRoomId}
         />
       </PanelItemsContext.Provider>
@@ -442,7 +445,7 @@ export function SectionGrid({
           resizeHandles={["se"]}
         >
           {panels.map((w) => {
-            const tileTitle = panelHeading(w, capabilities, sectionRoomId, cameras).title;
+            const tileTitle = panelHeading(w, capabilities, sectionRoomId, cameras, automationIds).title;
             return (
               <div
                 key={w.id}
@@ -454,6 +457,7 @@ export function SectionGrid({
                   panel={w}
                   capabilities={capabilities}
                   cameras={cameras}
+                  automationIds={automationIds}
                   sectionRoomId={sectionRoomId}
                   editMode={editMode}
                   activity={activity}

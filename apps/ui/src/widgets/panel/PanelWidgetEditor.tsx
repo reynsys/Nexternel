@@ -6,10 +6,11 @@ import { StatusLightEditorSection, statusLightConfig } from "../../components/st
 
 import {
 
-
-
+  Checkbox,
 
   FormControl,
+
+  FormControlLabel,
 
 
   InputLabel,
@@ -84,6 +85,7 @@ import { readTitleIcon, writeTitleIcon } from "../../lib/panel-title-icon";
 import { PanelTitleFields, type AutomaticTitle } from "../../components/PanelTitleFields";
 import { DEFAULT_SWITCH_STYLE, readPanelSwitchStyle, type SwitchStyleId } from "../../lib/switch-styles";
 import { isControllableResolvedCapability } from "../../panels/panel-capabilities";
+import { itemCanHaveTimer, readPanelTimerButton } from "../../lib/panel-timer-button";
 import { SwitchStylePicker } from "../../components/switch-styles/SwitchStylePicker";
 import { PanelMotionField } from "../../components/PanelMotionField";
 import { readPanelMotion, type PanelMotion } from "../../lib/motion";
@@ -206,6 +208,7 @@ export function PanelWidgetEditor({
 
   const [itemStyle, setItemStyle] = useState<PanelItemStyle>(readPanelItemStyle(widget.config));
   const [switchStyle, setSwitchStyle] = useState<SwitchStyleId>(readPanelSwitchStyle(widget.config));
+  const [timerButton, setTimerButton] = useState(readPanelTimerButton(widget.config));
   const [motion, setMotion] = useState<PanelMotion>(readPanelMotion(widget.config));
   const [itemDisplay, setItemDisplay] = useState<PanelItemDisplay>(readPanelItemDisplay(widget.config));
   const [titleIcon, setTitleIcon] = useState(readTitleIcon(widget.config));
@@ -311,6 +314,7 @@ export function PanelWidgetEditor({
     setItemDisplay(readPanelItemDisplay(widget.config));
     setTitleIcon(readTitleIcon(widget.config));
     setSwitchStyle(readPanelSwitchStyle(widget.config));
+    setTimerButton(readPanelTimerButton(widget.config));
     setMotion(readPanelMotion(widget.config));
     setStatusLight(readPanelStatusLight(widget.config));
 
@@ -491,6 +495,7 @@ export function PanelWidgetEditor({
         direction: itemDirection,
         itemStyle,
         switchStyle: switchStyle === DEFAULT_SWITCH_STYLE ? undefined : switchStyle,
+        timerButton: timerButton || undefined,
         motion: motion === "follow" ? undefined : motion,
       },
     };
@@ -543,6 +548,8 @@ export function PanelWidgetEditor({
     (capabilityIds.length ? scopeCapabilities.filter((c) => capabilityIds.includes(c.id)) : scopeCapabilities).some(
       isControllableResolvedCapability
     );
+  const hasTimers =
+    hasSwitches && (capabilityIds.length ? scopeCapabilities.filter((c) => capabilityIds.includes(c.id)) : scopeCapabilities).some(itemCanHaveTimer);
   const hasLightTab = showSystemFilter && !isCamera && lightReadings.some((r) => readingCanHaveLight(r.kind));
   const kindLabel =
     panelKind === "panel.status"
@@ -684,6 +691,9 @@ export function PanelWidgetEditor({
               <Typography variant="subtitle2">Switch style</Typography>
               <SwitchStylePicker value={switchStyle} onChange={setSwitchStyle} />
             </Stack>
+          )}
+          {hasTimers && (
+            <FormControlLabel control={<Checkbox checked={timerButton} onChange={(e) => setTimerButton(e.target.checked)} />} label="Timer button" />
           )}
           {showArrange && (
             <FormControl fullWidth size="small">

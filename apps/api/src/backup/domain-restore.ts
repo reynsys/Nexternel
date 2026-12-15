@@ -623,6 +623,8 @@ export async function restoreDomain(
     await statusEngine.reload();
     const { calculatedReadings } = await import("../calculated/service.js");
     await calculatedReadings.reload();
+    const { reloadNexternelSwitches } = await import("../nexternel-switch/service.js");
+    await reloadNexternelSwitches();
     const { automations } = await import("../automations/service.js");
     await automations.reload();
   } catch {

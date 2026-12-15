@@ -22,6 +22,7 @@ import { useCapabilityValues } from "./devices/use-capability-values";
 import { useBoardUpdates } from "../../lib/board-updates";
 import { ReadingSettingsDialog, type ReadingToEdit } from "./devices/ReadingSettingsDialog";
 import {
+  isMadeInNexternel,
   isPhysicalDevice,
   octopusState,
   parseSelectionFromSearchParams,
@@ -32,7 +33,9 @@ import {
 } from "./devices/device-nav-utils";
 import { useLiveChanges } from "../../lib/live-changes";
 import { CalculatedReadingForm } from "./devices/CalculatedReadingForm";
-import { calculatedUsing } from "./devices/calculated-using";
+import { itemsUsedIn } from "./devices/calculated-using";
+import { automationsUsing, useAutomationsUsing } from "./devices/use-automations-using";
+import { NexternelSwitchForm } from "./devices/NexternelSwitchForm";
 import { AddDeviceDialog, type BringInState } from "./devices/AddDeviceDialog";
 import { ButtonRow } from "../../components/ButtonRow";
 import { DevicesWifiForm } from "../../components/DevicesWifi";
@@ -70,7 +73,7 @@ export function DevicesPage() {
   const [editing, setEditing] = useState<DeviceRecord | null>(null);
   const [form, setForm] = useState(emptyForm);
   const [deleteTarget, setDeleteTarget] = useState<DeviceRecord | null>(null);
-  const [calcEditing, setCalcEditing] = useState<DeviceRecord | null>(null);
+  const [madeEditing, setMadeEditing] = useState<DeviceRecord | null>(null);
   const [deleteYamlToo, setDeleteYamlToo] = useState(false);
   const [addDeviceChooserOpen, setAddDeviceChooserOpen] = useState(false);
   const [wifiOpen, setWifiOpen] = useState(false);
@@ -371,8 +374,9 @@ export function DevicesPage() {
 
   async function removeEntity(kind: "sensor" | "relay", deviceId: string, entityId: string, name: string) {
     const label = kind === "relay" ? "relay" : "sensor";
-    const item = kind === "sensor" ? devices.find((d) => d.id === deviceId)?.sensors.find((s) => s.id === entityId)?.capabilityId : null;
-    const usedIn = calculatedUsing(devices, item ? [item] : []);
+    const device = devices.find((d) => d.id === deviceId);
+    const item = (kind === "sensor" ? device?.sensors : device?.relays)?.find((e) => e.id === entityId)?.capabilityId;
+    const usedIn = item ? itemsUsedIn(devices, [item], await automationsUsing([item]).catch(() => [])) : null;
     const ok = await confirm({
       title: `Remove ${label}?`,
       message: `Remove ${label} “${name}” from this device? Dashboard bindings to it will stop working until you sync again.${usedIn ? ` ${usedIn}` : ""}`,
@@ -389,7 +393,12 @@ export function DevicesPage() {
     }
   }
 
-  const deleteUsedIn = deleteTarget ? calculatedUsing(devices, deleteTarget.sensors.map((s) => s.capabilityId)) : null;
+  const MadeForm = madeEditing?.calculated ? CalculatedReadingForm : NexternelSwitchForm;
+  const deleteSwitch = deleteTarget?.connection === "nexternel" ? deleteTarget : null;
+  const deleteItems = deleteTarget
+    ? [...deleteTarget.sensors, ...deleteTarget.relays, ...(deleteTarget.controls ?? [])].map((i) => i.capabilityId)
+    : [];
+  const deleteUsedIn = itemsUsedIn(devices, deleteItems, useAutomationsUsing(deleteItems) ?? []);
   const physicalDeviceCount = devices.filter(isPhysicalDevice).length;
   const showConnectedServices = true;
   const showNavigator = !isNarrow || !selection;
@@ -397,7 +406,7 @@ export function DevicesPage() {
 
   const detailActions = {
     onEdit: openEdit,
-    onEditCalculated: setCalcEditing,
+    onEditMade: setMadeEditing,
     onToggleEnabled: toggleEnabled,
     onRestoreYaml: restoreYaml,
     onEditBuilder: openEditBuilder,
@@ -642,16 +651,16 @@ export function DevicesPage() {
         </DialogActions>
       </Dialog>
 
-      <Dialog open={Boolean(calcEditing)} onClose={() => setCalcEditing(null)} fullWidth fullScreen={isPhone} maxWidth="sm">
-        <DialogTitle>Change calculated reading</DialogTitle>
+      <Dialog open={Boolean(madeEditing)} onClose={() => setMadeEditing(null)} fullWidth fullScreen={isPhone} maxWidth="sm">
+        <DialogTitle>{madeEditing?.calculated ? "Change calculated reading" : "Change Nexternel switch"}</DialogTitle>
         <DialogContent>
-          {calcEditing ? (
-            <CalculatedReadingForm
+          {madeEditing ? (
+            <MadeForm
               areas={areas}
-              device={calcEditing}
-              onLeave={() => setCalcEditing(null)}
+              device={madeEditing}
+              onLeave={() => setMadeEditing(null)}
               onSaved={() => {
-                setCalcEditing(null);
+                setMadeEditing(null);
                 void load();
               }}
             />
@@ -709,11 +718,11 @@ export function DevicesPage() {
         fullWidth
         maxWidth="xs"
       >
-        <DialogTitle>{deleteTarget?.calculated ? "Remove calculated reading" : "Remove device"}</DialogTitle>
+        <DialogTitle>{deleteTarget?.calculated ? "Remove calculated reading" : deleteSwitch ? "Remove Nexternel switch" : "Remove device"}</DialogTitle>
         <DialogContent>
           <Stack spacing={2}>
             <Typography>
-              Remove <strong>{deleteTarget?.name}</strong> from Nexternel{deleteTarget?.calculated ? "" : ", with its readings and switches"}? This cannot be
+              Remove <strong>{deleteTarget?.name}</strong> from Nexternel{deleteTarget && isMadeInNexternel(deleteTarget) ? "" : ", with its readings and switches"}? This cannot be
               undone.
             </Typography>
             {deleteUsedIn ? <Alert severity="warning">{deleteUsedIn}</Alert> : null}

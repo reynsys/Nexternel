@@ -13,6 +13,7 @@ import { itemNameSx } from "../PanelItemChrome";
 import { asSwitchCapability } from "../panel-capabilities";
 import { controlIsOn, controlSummary, controlToggle, isDeviceControlKind } from "../../widgets/control/control-view";
 import { useDeviceControl } from "../../widgets/control/useDeviceControl";
+import { TimerButton, useShowsTimer } from "../../widgets/control/TimerButton";
 import { parseCapabilityReading } from "../parse-capability-reading";
 import type { SemanticCapabilityView } from "./types";
 
@@ -97,11 +98,13 @@ function DeviceControlRow({ item }: { item: SemanticCapabilityView }) {
   const cap = item.source;
   const { state, error, change } = useDeviceControl(cap);
   const narrow = useNarrowScreen();
+  const showsTimer = useShowsTimer(cap);
   return (
     <RowShell item={item}>
       <Typography variant="caption" color={error ? "error" : "text.primary"} noWrap title={error ?? undefined} sx={{ minWidth: 0 }}>
         {error ? "No answer" : controlSummary(cap.kind, state)}
       </Typography>
+      {showsTimer ? <TimerButton item={cap} /> : null}
       <Switch size={narrow ? "medium" : "small"} checked={controlIsOn(cap.kind, state)} onChange={() => void change(controlToggle(cap.kind, state))} inputProps={{ "aria-label": `${item.label} on or off` }} />
     </RowShell>
   );
@@ -111,6 +114,7 @@ function ControlRow({ item }: { item: SemanticCapabilityView }) {
   const cap = item.source;
   const { on, error, toggle } = useSwitchControl(asSwitchCapability(cap), false);
   const narrow = useNarrowScreen();
+  const showsTimer = useShowsTimer(cap);
   return (
     <RowShell item={item}>
       {error ? (
@@ -118,6 +122,7 @@ function ControlRow({ item }: { item: SemanticCapabilityView }) {
           No answer
         </Typography>
       ) : null}
+      {showsTimer ? <TimerButton item={cap} /> : null}
       <Switch
         size={narrow ? "medium" : "small"}
         checked={on}

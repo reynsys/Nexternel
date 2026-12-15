@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Alert, Box, Button, Checkbox, CircularProgress, FormControl, InputLabel, ListItemButton, MenuItem, Paper, Select, Stack, TextField, Typography } from "@mui/material";
+import { Alert, Box, Button, Checkbox, CircularProgress, FormControl, InputLabel, ListItemButton, MenuItem, Paper, Select, Stack, Typography } from "@mui/material";
 import {
   CALC_MIN_SOURCES,
   CALC_OP_WORDS,
@@ -13,8 +13,8 @@ import {
 } from "@nexternel/domain";
 import { api, type CalcReading, type DeviceRecord } from "../../../api";
 import { ButtonRow } from "../../../components/ButtonRow";
-import { AREA } from "../../../lib/area-labels";
 import { capabilityKindLabel } from "../../../lib/capability-kind-labels";
+import { NameAreaFields } from "./NameAreaFields";
 import { calcReadingName, calcValueText, useCalcReadings } from "./use-calc-readings";
 
 /** Readings that go together: one kind, and units of one family (W with kW, % only with %). */
@@ -118,18 +118,7 @@ export function CalculatedReadingForm(props: {
   return (
     <Stack gap={2} sx={{ pt: 1 }}>
       <Box sx={pair}>
-        <TextField id="calc-name" label="Name" value={name} onChange={(e) => setName(e.target.value)} inputProps={{ maxLength: 100 }} fullWidth />
-        <FormControl fullWidth>
-          <InputLabel id="calc-area">{AREA.singular}</InputLabel>
-          <Select labelId="calc-area" label={AREA.singular} value={areaId} onChange={(e) => setAreaId(e.target.value)}>
-            <MenuItem value="">No {AREA.singular.toLowerCase()}</MenuItem>
-            {props.areas.map((a) => (
-              <MenuItem key={a.id} value={a.id}>
-                {a.name}
-              </MenuItem>
-            ))}
-          </Select>
-        </FormControl>
+        <NameAreaFields idPrefix="calc" areas={props.areas} name={name} areaId={areaId} onName={setName} onArea={setAreaId} />
         <FormControl fullWidth disabled={Boolean(own)}>
           <InputLabel id="calc-kind">Kind of reading</InputLabel>
           <Select

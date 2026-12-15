@@ -23,6 +23,7 @@ function home(start = at(12)) {
     saved: new Map<string, AutomationState>(),
     disabled: [] as string[],
     who: null as string | null,
+    timers: new Map<string, number>(),
     place: true,
   };
   const key = (a: AutomationAction) => (a.type === "switch" ? `${a.itemId} ${a.on ? "on" : "off"}` : a.type === "control" ? `${a.itemId} ${JSON.stringify(a.change)}` : "");
@@ -36,6 +37,7 @@ function home(start = at(12)) {
     label: (id) => id,
     stateText: (_id, is) => (is ? "is on" : "is off"),
     switchedBy: () => h.who,
+    timerUntil: (id) => h.timers.get(id) ?? null,
     async act(a) {
       h.sent.push(key(a));
       if (h.dead.has(a.itemId)) throw new Error("no answer");
@@ -532,4 +534,30 @@ test("Press to Start as a switch: on and off do something only when it changes a
   assert.deepEqual(t.h.sent, ["lamp on", "tv off"]);
   assert.equal((await t.engine.setButton("a", "toggle", "rey")).on, false);
   assert.deepEqual(t.h.sent, ["lamp on", "tv off", "lamp off", "tv on"]);
+});
+
+test("an item with a timer is not turned off by Reset; the others are", async () => {
+  const t = home(at(12, 59));
+  t.add("a", { ...lampAt({ type: "after", min: 5 }), then: [{ type: "switch", itemId: "lamp", on: true }, { type: "switch", itemId: "fan", on: true }] });
+  await t.pass(2 * MIN);
+  t.h.timers.set("lamp", at(13, 30));
+  t.h.sent.length = 0;
+  await t.pass(5 * MIN);
+  assert.deepEqual(t.h.sent, ["fan off"]);
+  assert.match(t.h.log.at(-1)!, /^a ok: Ended\. lamp: timer until 13:30 · fan: off$/);
+  assert.equal(t.engine.status("a")!.kind, "ok");
+  await t.pass(30 * MIN);
+  assert.deepEqual(t.h.sent, ["fan off"]);
+});
+
+test("an Action that turns off does so also with a timer, and so does a Press to Start switch set off by a person", async () => {
+  const t = home(at(12, 59));
+  t.h.timers.set("lamp", at(23));
+  t.add("off", { ...lampAt(), then: [{ type: "switch", itemId: "lamp", on: false }] });
+  await t.pass(2 * MIN);
+  assert.deepEqual(t.h.sent, ["lamp off"]);
+  t.add("b", { when: { type: "press" }, then: [{ type: "switch", itemId: "lamp", on: true }], after: { type: "stay" } });
+  await t.engine.press("b", "rey");
+  await t.engine.press("b", "rey");
+  assert.deepEqual(t.h.sent, ["lamp off", "lamp on", "lamp off"]);
 });

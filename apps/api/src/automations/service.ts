@@ -5,10 +5,7 @@
 import { actionText, automationItemLabel, stateText, type AutomationAction, type AutomationNotify } from "@nexternel/domain";
 import type { FastifyBaseLogger } from "fastify";
 import { logActivity, switchedBy } from "../activity/activity.js";
-import type { ControlState } from "../devices/controls.js";
-import { reportConfirms } from "../devices/controls.js";
-import { NotConfirmedError } from "../devices/device-path.js";
-import { devicePath } from "../devices/device-path-store.js";
+import { act, type SwitchAction } from "../live/act.js";
 import { publishChange } from "../live/changes.js";
 import { knownItems } from "../live/known-items.js";
 import { getCameraPlay } from "../cameras/service.js";
@@ -17,37 +14,19 @@ import { addNotification } from "../notifications/service.js";
 import { sendToPhones } from "../phones/service.js";
 import { bellTopicOn } from "../notifications/topics.js";
 import { getPlace, type HomePlace } from "../system/home.js";
-import { getLiveState, subscribeLive, type LiveCapabilityState } from "../telemetry/state-cache.js";
+import { switchTimers } from "../timers/service.js";
+import { subscribeLive, type LiveCapabilityState } from "../telemetry/state-cache.js";
 import { AutomationEngine, type AutomationStatus, type EngineDeps } from "./engine.js";
 import { listAutomations, readAlive, saveAutomationState, setAutomationEnabled, writeAlive } from "./store.js";
 import { sunTimes } from "./sun.js";
 
 const ALIVE_MS = 30_000;
 
-type SwitchAction = Exclude<AutomationAction, { type: "notify" }>;
-
 let place: HomePlace | null = null;
 let engine: AutomationEngine | null = null;
 let log: Pick<FastifyBaseLogger, "warn" | "info"> | null = null;
 
 const warn = (what: string) => (err: unknown) => log?.warn({ err }, what);
-
-/** Switch one item through the device path: done only when the device confirms it. */
-async function act(action: SwitchAction, who: string): Promise<void> {
-  if (!knownItems.item(action.itemId)) throw new Error("no longer in Nexternel");
-  const k = knownItems.known(action.itemId);
-  const value = getLiveState(action.itemId)?.value;
-  const already = action.type === "switch" ? value === action.on : reportConfirms((value ?? {}) as ControlState, action.change as ControlState);
-  // The device path takes "already so" as done; from an offline device that says nothing.
-  if (!k.live && already) throw new Error(k.why);
-  try {
-    if (action.type === "switch") await devicePath.switchItem(action.itemId, action.on ? "on" : "off", who);
-    else await devicePath.setControl(action.itemId, action.change, who);
-  } catch (err) {
-    // The device path speaks to the person who pressed; here nobody did.
-    throw err instanceof NotConfirmedError ? new Error(`No answer from ${knownItems.item(action.itemId)?.device_name ?? "the device"}`) : err;
-  }
-}
 
 /** A camera's picture now, for a message (none when the camera is gone, off or does not answer). */
 async function cameraPicture(cameraId: string): Promise<Buffer | null> {
@@ -96,6 +75,7 @@ const deps: EngineDeps = {
   label: (id) => automationItemLabel(id, knownItems.words()),
   stateText: (id, is) => stateText(knownItems.item(id)?.kind, is),
   switchedBy,
+  timerUntil: (id) => switchTimers.until(id),
   act,
   notify(level, from, title, body, problem) {
     void (async () => {

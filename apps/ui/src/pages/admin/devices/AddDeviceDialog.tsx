@@ -33,6 +33,7 @@ import { DevicesWifiForm } from "../../../components/DevicesWifi";
 import { ShellyGuide, type ShellyGuideStep } from "./ShellyGuide";
 import { ZherodiusPaired, ZherodiusPairing, type Paired } from "./ZherodiusPairing";
 import { CalculatedReadingForm } from "./CalculatedReadingForm";
+import { NexternelSwitchForm } from "./NexternelSwitchForm";
 import { MatterDeviceWizard } from "./MatterDeviceWizard";
 import { MqttDeviceWizard } from "./MqttDeviceWizard";
 
@@ -58,7 +59,7 @@ export type AddDeviceDialogProps = {
   ) => Promise<void>;
 };
 
-type Stage = "start" | "searching" | "results" | "shelly" | "zherodius" | "paired" | "soon" | "more" | "mqtt" | "matter" | "calculated";
+type Stage = "start" | "searching" | "results" | "shelly" | "zherodius" | "paired" | "soon" | "more" | "mqtt" | "matter" | "calculated" | "nexternel";
 
 /** Kinds that have a tile but can't be added yet. */
 type SoonKind = "zigbee";
@@ -377,6 +378,13 @@ export function AddDeviceDialog(props: AddDeviceDialogProps) {
           go: () => setStage("calculated"),
         })}
         {tile({
+          key: "nexternel",
+          title: "Nexternel switch",
+          icon: <ToggleOnOutlinedIcon />,
+          ready: true,
+          go: () => setStage("nexternel"),
+        })}
+        {tile({
           key: "zigbee",
           title: SOON.zigbee.title,
           icon: <HubOutlinedIcon />,
@@ -405,7 +413,7 @@ export function AddDeviceDialog(props: AddDeviceDialogProps) {
       maxWidth="sm"
     >
       <DialogTitle>
-        {stage === "shelly" ? "Add a Shelly" : stage === "zherodius" ? "Add a Zherodius device" : stage === "mqtt" ? "Add an MQTT device" : stage === "matter" ? "Add a Matter device" : stage === "calculated" ? "Add a calculated reading" : "Add a device"}
+        {stage === "shelly" ? "Add a Shelly" : stage === "zherodius" ? "Add a Zherodius device" : stage === "mqtt" ? "Add an MQTT device" : stage === "matter" ? "Add a Matter device" : stage === "calculated" ? "Add a calculated reading" : stage === "nexternel" ? "Add a Nexternel switch" : "Add a device"}
       </DialogTitle>
       <DialogContent>
         <Stack gap={2.5} sx={{ mt: 0.5 }}>
@@ -446,6 +454,18 @@ export function AddDeviceDialog(props: AddDeviceDialogProps) {
 
           {stage === "calculated" ? (
             <CalculatedReadingForm
+              areas={props.areas}
+              device={null}
+              onLeave={reset}
+              onSaved={(id) => {
+                finish();
+                props.onDeviceAdded(id);
+              }}
+            />
+          ) : null}
+
+          {stage === "nexternel" ? (
+            <NexternelSwitchForm
               areas={props.areas}
               device={null}
               onLeave={reset}
@@ -699,7 +719,7 @@ export function AddDeviceDialog(props: AddDeviceDialogProps) {
           </>
         ) : stage === "start" ? (
           <Button onClick={finish}>Cancel</Button>
-        ) : stage === "zherodius" || stage === "paired" || stage === "mqtt" || stage === "matter" || stage === "calculated" ? null : (
+        ) : stage === "zherodius" || stage === "paired" || stage === "mqtt" || stage === "matter" || stage === "calculated" || stage === "nexternel" ? null : (
           <Button onClick={close}>Close</Button>
         )}
       </DialogActions>

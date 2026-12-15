@@ -144,6 +144,7 @@ function DashboardPageContent() {
   );
   const [capabilities, setCapabilities] = useState<Capability[]>([]);
   /** Camera list for camera panel titles; a failed load only means generic titles. */
+  const [automationIds, setAutomationIds] = useState<string[]>([]);
   const [cameras, setCameras] = useState<CameraRecord[]>([]);
   const [editMode, setEditMode] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -414,6 +415,7 @@ function DashboardPageContent() {
         setDashboardId(targetId);
         loadDocument(dash.dashboard.document, dash.dashboard.name);
         setCapabilities(caps.capabilities);
+        setAutomationIds(caps.automationIds);
         setCameras(cams.cameras);
         setError(null);
       } catch (err) {
@@ -478,6 +480,7 @@ function DashboardPageContent() {
           if (topic !== "dashboards") dataRuntime.resolvers.clear();
           loadDocument(dash.dashboard.document, dash.dashboard.name);
           setCapabilities(caps.capabilities);
+          setAutomationIds(caps.automationIds);
           setCameras(cams.cameras);
         })
         .catch(() => {
@@ -1287,6 +1290,7 @@ function DashboardPageContent() {
                 panels={sectionPanels(section)}
                 capabilities={capabilities}
                 cameras={cameras}
+                automationIds={automationIds}
                 editMode={editMode}
                 onAddPanel={() => openAddPanel(section.id)}
                 onStartAdding={

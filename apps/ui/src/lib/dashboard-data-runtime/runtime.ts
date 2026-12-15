@@ -1,5 +1,6 @@
 import { CapabilityStateStore } from "./capability-store";
 import { StatusLightStore } from "./status-store";
+import { TimerStore } from "./timer-store";
 import {
   PanelResolverBatcher,
   type PanelResolveBatchFetch,
@@ -33,6 +34,7 @@ export type DashboardDataRuntimeDiagnostics = {
 export class DashboardDataRuntime {
   readonly capabilities = new CapabilityStateStore();
   readonly statuses = new StatusLightStore();
+  readonly timers = new TimerStore();
   readonly resolvers = new ResolverCache();
   readonly panelResolvers: PanelResolverBatcher | null;
 
@@ -104,6 +106,9 @@ export class DashboardDataRuntime {
     }
     if (event.type === "capability.updated" && event.state) {
       this.capabilities.apply(event.state);
+    }
+    if (event.type === "timers" && event.timers) {
+      this.timers.setAll(event.timers, event.now);
     }
   }
 }

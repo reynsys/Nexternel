@@ -21,6 +21,7 @@ export function deviceStatus(d: DeviceRecord, board?: BoardStatus | null, values
     const item = values?.get(d.sensors[0]?.capabilityId ?? "");
     return item && (item.state?.value ?? null) === null ? { word: "No value", tone: "warn" } : { word: "Working", tone: "ok" };
   }
+  if (d.connection === "nexternel") return { word: "Working", tone: "ok" };
   const c = deviceConnectivityState(d);
   if (c === "offline") return { word: "Offline", tone: "bad" };
   if (c === "no_recent_data") return { word: "No recent data", tone: "warn" };
@@ -54,6 +55,10 @@ export function deviceSummary(d: DeviceRecord, values: Map<string, Capability>):
   if (d.calculated) {
     const s = d.sensors[0];
     return `${CALC_OP_WORDS[d.calculated.op]} · ${readingValue((s?.capabilityId && values.get(s.capabilityId)) || undefined)}`;
+  }
+  if (d.connection === "nexternel") {
+    const on = values.get(d.relays[0]?.capabilityId ?? "")?.state?.value;
+    return `Switch · ${typeof on === "boolean" ? (on ? "on" : "off") : switchWord(d.relays[0]?.lastState).toLowerCase()}`;
   }
   const parts: string[] = [];
   const sensors = d.sensors.filter((x) => x.isEnabled);

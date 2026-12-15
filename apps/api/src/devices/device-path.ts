@@ -26,7 +26,7 @@ import {
 import { LIVE_CAPABILITY_PRESENCE_MS } from "./presence.js";
 
 /** The ways Nexternel reaches a device (stored per device: devices.connection). */
-export type Connection = "mqtt" | "extension" | "zherodius" | "matter" | "octopus" | "calculated";
+export type Connection = "mqtt" | "extension" | "zherodius" | "matter" | "octopus" | "calculated" | "nexternel";
 
 /**
  * How one connection sends to its device. The device reports its new position or state itself

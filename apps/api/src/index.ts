@@ -38,6 +38,10 @@ import { ensureMatterSchema } from "./matter/store.js";
 import { calculatedRoutes } from "./routes/calculated.js";
 import { ensureCalculatedSchema } from "./calculated/store.js";
 import { calculatedReadings } from "./calculated/service.js";
+import { ensureTimerSchema } from "./timers/store.js";
+import { switchTimers } from "./timers/service.js";
+import { nexternelSwitchRoutes } from "./routes/nexternel-switches.js";
+import { startNexternelSwitches } from "./nexternel-switch/service.js";
 import { ensureZherodiusSchema } from "./zherodius/store.js";
 import { ensureLiveStateSchema, restoreKeptStates, startKeepingStates } from "./telemetry/state-keep.js";
 import { ensureBrokerLogTopic } from "./telemetry/broker-log.js";
@@ -217,6 +221,7 @@ await app.register(async (api) => {
   await api.register(zherodiusRoutes);
   await api.register(matterRoutes);
   await api.register(calculatedRoutes);
+  await api.register(nexternelSwitchRoutes);
   await api.register(panelApiRoutes, { apiVersion: "v5" });
   await api.register(v4Routes);
   await api.register(wsRoutes);
@@ -249,6 +254,7 @@ try {
   await repairAutoSensorNames();
   await ensureEsphomeBuilderSchema();
   await ensureCapabilitySchema();
+  await ensureTimerSchema();
   // MQTT devices added by hand: value maps, online message, their own logins.
   await ensureMqttDevicesSchema();
   await clearNonMqttAddresses();
@@ -454,6 +460,9 @@ try {
   } catch (err) {
     app.log.warn({ err }, "calculated readings skipped");
   }
+  await startNexternelSwitches();
+  // Before the automations: an item with a timer is not turned off by Reset.
+  await switchTimers.start(app.log);
   await automations.start(app.log);
   startUpdateChecks();
   void ensurePluginServicesAtStart().catch((err) => app.log.error(err, "plugin services did not start"));

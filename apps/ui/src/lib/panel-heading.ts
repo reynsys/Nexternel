@@ -274,9 +274,10 @@ export function panelHeading(
   panel: PanelHeadingSource,
   capabilities: Capability[],
   sectionRoomId?: string | null,
-  cameras: readonly CameraRecord[] = []
+  cameras: readonly CameraRecord[] = [],
+  automationIds: readonly string[] = []
 ): PanelHeading {
-  const heading = automaticPanelHeading(panel, capabilities, sectionRoomId, cameras);
+  const heading = automaticPanelHeading(panel, capabilities, sectionRoomId, cameras, automationIds);
   const choice = readPanelAreaLine(panelDataConfig(panel));
   if (choice.mode === "none") return { ...heading, area: null };
   if (choice.mode === "area") {
@@ -291,7 +292,8 @@ export function automaticPanelHeading(
   panel: PanelHeadingSource,
   capabilities: Capability[],
   sectionRoomId?: string | null,
-  cameras: readonly CameraRecord[] = []
+  cameras: readonly CameraRecord[] = [],
+  automationIds: readonly string[] = []
 ): PanelHeading {
   const custom = dashboardTileTitle({
     ...panel,
@@ -304,9 +306,12 @@ export function automaticPanelHeading(
   }
 
   const items = headingItems(panel, capabilities, sectionRoomId);
-  if (items.length > 1) {
-    const device = sharedValue(items.map((c) => c.deviceName));
-    const room = sharedValue(items.map((c) => c.roomName));
+  // One item beside a Press to Start automation is not alone: both keep their names, and they share nothing.
+  const besideAutomation =
+    items.length === 1 && panelHeadingCapabilityIds(panel).some((id) => automationIds.includes(id));
+  if (items.length > 1 || besideAutomation) {
+    const device = besideAutomation ? null : sharedValue(items.map((c) => c.deviceName));
+    const room = besideAutomation ? null : sharedValue(items.map((c) => c.roomName));
     const deviceTitle = device ? tidyDeviceName(device, room) : null;
     const title =
       custom || deviceTitle || room || MULTI_ITEM_KIND_TITLE[kind] || null;

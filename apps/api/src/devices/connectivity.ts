@@ -64,8 +64,8 @@ function hasFreshLiveCapability(
   return false;
 }
 
-/** Devices whose own connection says online and offline (MQTT birth and last will; Zherodius's open line; the Matter Server). A calculated reading is worked out by Nexternel itself. */
-const ANNOUNCES_OWN_STATUS = new Set(["esphome", "shelly", "zherodius", "matter", "calculated"]);
+/** Devices whose own connection says online and offline (MQTT birth and last will; Zherodius's open line; the Matter Server). Calculated readings and Nexternel switches are Nexternel itself. */
+const ANNOUNCES_OWN_STATUS = new Set(["esphome", "shelly", "zherodius", "matter", "calculated", "nexternel"]);
 
 export function deriveDeviceConnectivityState(
   input: ConnectivityInput

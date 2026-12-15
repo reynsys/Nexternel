@@ -17,6 +17,7 @@ import {
 import { devicePath } from "../devices/device-path-store.js";
 import { canCommand, ControlRefusedError, NotConfirmedError } from "../devices/device-path.js";
 import { automations } from "../automations/service.js";
+import { switchTimers, TimerRefusedError } from "../timers/service.js";
 
 export const capabilitiesRoutes: FastifyPluginAsync = async (app) => {
   app.get("/api/v1/capabilities", async (request, reply) => {
@@ -56,6 +57,8 @@ export const capabilitiesRoutes: FastifyPluginAsync = async (app) => {
             : null,
         };
       }),
+      // Press to Start automations can be picked in a panel too: its title counts them as items.
+      automationIds: automations.buttons().map((b) => b.id),
     };
   });
 
@@ -173,6 +176,27 @@ export const capabilitiesRoutes: FastifyPluginAsync = async (app) => {
         },
       });
     }
+  });
+
+  /** On for a set time, then off by itself: answers once the item is on. A new time replaces the one before. */
+  app.put<{ Params: { id: string }; Body: { minutes?: unknown } }>("/api/v1/capabilities/:id/timer", async (request, reply) => {
+    if (!requirePermission(request, reply, "controlRelays")) return;
+    try {
+      await switchTimers.set(request.params.id, request.body?.minutes, request.user!.username);
+      return { ok: true };
+    } catch (err) {
+      const refused = err instanceof TimerRefusedError;
+      return reply.code(refused ? 400 : 504).send({
+        error: { code: refused ? "bad_request" : "no_answer", message: err instanceof Error ? err.message : "Command failed" },
+      });
+    }
+  });
+
+  /** Stay on: the timer is removed, nothing is switched. */
+  app.delete<{ Params: { id: string } }>("/api/v1/capabilities/:id/timer", async (request, reply) => {
+    if (!requirePermission(request, reply, "controlRelays")) return;
+    switchTimers.cancel(request.params.id, request.user!.username);
+    return { ok: true };
   });
 
   /** Change a device control (temperature, mode, brightness…): answers once the device confirms it. */

@@ -64,7 +64,7 @@ export async function replaceCandidates(newDeviceId: string): Promise<ReplaceCan
   const r = await getPool().query<{ id: string; name: string; firmware_type: string; connection: Connection; availability: string }>(
     `SELECT o.id, o.name, COALESCE(o.firmware_type, 'esphome') AS firmware_type, o.connection, o.availability
      FROM devices o JOIN devices n ON n.id = $1
-     WHERE o.id <> n.id AND o.connection <> 'calculated' AND LOWER(TRIM(o.name)) = LOWER(TRIM(n.name))
+     WHERE o.id <> n.id AND o.connection NOT IN ('calculated', 'nexternel') AND LOWER(TRIM(o.name)) = LOWER(TRIM(n.name))
      ORDER BY o.created_at`,
     [newDeviceId]
   );

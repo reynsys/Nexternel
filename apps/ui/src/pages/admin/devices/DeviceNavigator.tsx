@@ -4,7 +4,7 @@ import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
 import type { BoardStatus, CameraRecord, Capability, DeviceRecord } from "../../../api";
 import { deviceConnectivityState } from "../../../lib/device-utils";
 import { useContentSurfaceSx } from "../../../skins/useSurfaceStyles";
-import { deviceMatchesSearch, isPhysicalDevice, OCTOPUS_SERVICE_ID, OCTOPUS_STATUS, type DeviceSelection, type OctopusState, type StatusFilter } from "./device-nav-utils";
+import { deviceMatchesSearch, isMadeInNexternel, isPhysicalDevice, OCTOPUS_SERVICE_ID, OCTOPUS_STATUS, type DeviceSelection, type OctopusState, type StatusFilter } from "./device-nav-utils";
 import { deviceStatus, deviceSummary, type DeviceStatus } from "./device-summary";
 import { DeviceRow, deviceKind, type DeviceKind } from "./DeviceBits";
 import { devicesPanelChromeSx } from "./devices-panel-styles";
@@ -28,8 +28,8 @@ type Props = {
   boards: BoardStatus[] | null;
 };
 
-/** The group of calculated readings (their area is on their page). */
-const CALCULATED = "calculated";
+/** The group of calculated readings and Nexternel switches (their area is on their page). */
+const MADE_HERE = "made-here";
 
 type Entry = { key: string; kind: DeviceKind; name: string; summary: string; status: DeviceStatus; selection: DeviceSelection; attention: boolean; offline: boolean; search: string };
 
@@ -41,7 +41,7 @@ function sameSelection(a: DeviceSelection, b: DeviceSelection): boolean {
 }
 
 /**
- * The Devices list: everything grouped by area (calculated readings and online services last), each the same kind of row —
+ * The Devices list: everything grouped by area (what is made in Nexternel and online services last), each the same kind of row —
  * its picture, name, a short live summary and one status word. A device with a problem stays in its
  * area (amber or red word) and is never listed twice; the quick filters above show only those.
  */
@@ -70,7 +70,7 @@ export function DeviceNavigator({
     const q = search.trim().toLowerCase();
     for (const d of devices.filter(isPhysicalDevice)) {
       const status = deviceStatus(d, boards?.find((b) => b.deviceId === d.id), values);
-      add(d.calculated ? CALCULATED : (d.roomId ?? ""), {
+      add(isMadeInNexternel(d) ? MADE_HERE : (d.roomId ?? ""), {
         key: `d-${d.id}`,
         kind: deviceKind(d),
         name: d.name,
@@ -123,10 +123,10 @@ export function DeviceNavigator({
     const groups: { key: string; label: string; rows: Entry[] }[] = [];
     for (const a of areas) groups.push({ key: a.id, label: a.name, rows: sortRows(byArea.get(a.id) ?? []) });
     for (const [key, list] of byArea) {
-      if (key && key !== CALCULATED && !areas.some((a) => a.id === key)) groups.push({ key, label: "Other area", rows: sortRows(list) });
+      if (key && key !== MADE_HERE && !areas.some((a) => a.id === key)) groups.push({ key, label: "Other area", rows: sortRows(list) });
     }
     groups.push({ key: "none", label: "No area", rows: sortRows(byArea.get("") ?? []) });
-    groups.push({ key: CALCULATED, label: "Calculated readings", rows: sortRows(byArea.get(CALCULATED) ?? []) });
+    groups.push({ key: MADE_HERE, label: "Made in Nexternel", rows: sortRows(byArea.get(MADE_HERE) ?? []) });
     groups.push({ key: "services", label: "Online services", rows: sortRows(services) });
     return { groups: groups.filter((g) => g.rows.length), counts };
   }, [devices, cameras, areas, values, boards, search, statusFilter, showOctopus, showConnectedServices, octopus]);

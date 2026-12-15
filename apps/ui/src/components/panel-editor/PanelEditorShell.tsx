@@ -113,6 +113,7 @@ export function PanelPreview({
   size,
   capabilities,
   cameras,
+  automationIds,
   sectionRoomId,
 }: {
   panel: RuntimePanelInstance;
@@ -120,6 +121,7 @@ export function PanelPreview({
   size: { width: number; height: number };
   capabilities: Capability[];
   cameras?: CameraRecord[];
+  automationIds?: readonly string[];
   sectionRoomId?: string | null;
 }) {
   const boxRef = useRef<HTMLDivElement>(null);
@@ -145,7 +147,7 @@ export function PanelPreview({
         sx={{ width: width * scale, height: height * scale, mx: "auto", overflow: "hidden", pointerEvents: "none" }}
       >
         <Box sx={{ width, height, transform: `scale(${scale})`, transformOrigin: "top left", display: "flex" }}>
-          <PanelCard panel={panel} capabilities={capabilities} cameras={cameras} sectionRoomId={sectionRoomId} />
+          <PanelCard panel={panel} capabilities={capabilities} cameras={cameras} automationIds={automationIds} sectionRoomId={sectionRoomId} />
         </Box>
       </Box>
     </Box>

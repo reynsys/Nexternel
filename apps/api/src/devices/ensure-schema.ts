@@ -46,7 +46,7 @@ export async function ensureDevicesSchema(): Promise<void> {
     ALTER TABLE devices ALTER COLUMN connection SET NOT NULL;
     ALTER TABLE devices DROP CONSTRAINT IF EXISTS devices_connection_check;
     ALTER TABLE devices ADD CONSTRAINT devices_connection_check
-      CHECK (connection IN ('mqtt', 'extension', 'zherodius', 'matter', 'octopus', 'calculated'));
+      CHECK (connection IN ('mqtt', 'extension', 'zherodius', 'matter', 'octopus', 'calculated', 'nexternel'));
     ALTER TABLE devices ALTER COLUMN mqtt_topic_prefix DROP NOT NULL;
     ALTER TABLE sensors ALTER COLUMN mqtt_state_topic DROP NOT NULL;
     ALTER TABLE relays ALTER COLUMN mqtt_state_topic DROP NOT NULL;

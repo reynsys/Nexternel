@@ -24,6 +24,8 @@ async function sender(connection: Connection): Promise<ItemSender> {
       return (await import("../matter/service.js")).matterSender;
     case "extension":
       return (await import("../plugins/devices.js")).extensionSender;
+    case "nexternel":
+      return (await import("../nexternel-switch/service.js")).nexternelSender;
     default:
       return noSender;
   }
@@ -52,14 +54,14 @@ let exemptCacheAt = 0;
 /**
  * Readings not aged out here: the Octopus meter is read on its own poll schedule, and a Matter device reports only
  * what changes (the Matter Server itself says when the device stops answering); a calculated reading judges the
- * readings it is made from itself.
+ * readings it is made from itself, and a Nexternel switch has no device that could go quiet.
  */
 async function itemsExemptFromFreshness(): Promise<Set<string>> {
   const now = Date.now();
   if (exemptCache && now - exemptCacheAt < 60_000) return exemptCache;
   try {
     const r = await getPool().query<{ id: string }>(
-      `SELECT c.id FROM capabilities c JOIN devices d ON d.id = c.device_id WHERE d.connection IN ('octopus', 'matter', 'calculated')`
+      `SELECT c.id FROM capabilities c JOIN devices d ON d.id = c.device_id WHERE d.connection IN ('octopus', 'matter', 'calculated', 'nexternel')`
     );
     exemptCache = new Set(r.rows.map((row) => row.id));
     exemptCacheAt = now;
