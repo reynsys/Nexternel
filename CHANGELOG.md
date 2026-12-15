@@ -2,6 +2,11 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.15.2 — 15/12/2026
+
+- **Device settings can be saved for devices added with "MQTT device".** Changing the name or area, or switching the device off, gave an error.
+- **The selected device's name is readable in dark colours** in the Devices list.
+
 ## V5.15.1 — 15/12/2026
 
 - **Calculated readings.** Devices → Add device → **Calculated reading**. Make one reading from several others: their average, highest, lowest, total or difference. For example, the average temperature of five rooms, or the total power of three plugs. You see the result before you add it.

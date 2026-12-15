@@ -118,6 +118,8 @@ apps/api/src/devices/display-name.ts
 apps/api/src/devices/ensure-esphome-builder-schema.ts
 apps/api/src/devices/ensure-schema.ts
 apps/api/src/devices/item-plan.ts
+apps/api/src/devices/message-address.test.ts
+apps/api/src/devices/message-address.ts
 apps/api/src/devices/presence.ts
 apps/api/src/devices/replace.test.ts
 apps/api/src/devices/replace.ts

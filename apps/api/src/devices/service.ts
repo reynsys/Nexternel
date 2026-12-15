@@ -25,6 +25,7 @@ import {
 import { getLiveState } from "../telemetry/state-cache.js";
 import { needsPairing } from "../zherodius/pairing-state.js";
 import { deviceSlugFromTopicPrefix, slugify } from "./slug.js";
+import { messageAddressAfter } from "./message-address.js";
 
 export type RelayInsert = EsphomeImportSuggestion["relays"][number] & {
   /** Absolute topics (Shelly); when set, ESPHome path templates are not used. */
@@ -734,16 +735,10 @@ export async function updateDevice(
   if (!name) throw new Error("Name cannot be empty");
 
   const roomId = patch.roomId !== undefined ? patch.roomId || null : cur.room_id;
-  // Only a device reached over MQTT has a message address (and must keep one).
-  const overMqtt = cur.connection === "mqtt";
-  if (!overMqtt && patch.mqttTopicPrefix !== undefined) {
-    throw new Error("This device is not reached over MQTT, so it has no message address");
-  }
-  const mqttTopicPrefix =
-    patch.mqttTopicPrefix !== undefined
-      ? patch.mqttTopicPrefix.trim().replace(/\/+$/, "")
-      : cur.mqtt_topic_prefix;
-  if (overMqtt && !mqttTopicPrefix) throw new Error("MQTT topic prefix is required");
+  const mqttTopicPrefix = messageAddressAfter(
+    { connection: cur.connection, firmwareType: cur.firmware_type, address: cur.mqtt_topic_prefix },
+    patch.mqttTopicPrefix
+  );
 
   if (mqttTopicPrefix && cur.firmware_type === "shelly" && !isShellyGen1MqttPrefix(mqttTopicPrefix)) {
     assertValidShellyMqttPrefix(mqttTopicPrefix, installationMqttRoot());

@@ -43,6 +43,8 @@ export function devicesNavItemSx(theme: Theme, selected: boolean): SxProps<Theme
   const n = theme.nx;
   const chosen = {
     backgroundColor: n.choiceSelectedFill,
+    // The soft fill carries ordinary text (a selected menu entry's ink is for the strong fill).
+    color: theme.palette.text.primary,
     boxShadow: n.choiceSelectedShadow,
   };
   // A row of the area's list box (DeviceNavigator): edge to edge, the list draws the lines between rows;
