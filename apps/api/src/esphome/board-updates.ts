@@ -1,3 +1,4 @@
+import { dateWords, timeText } from "@nexternel/domain";
 import { getPool } from "../db.js";
 import { recentDrops, registerBoardKind, UNSTEADY_DROPS, type BoardStatus, type BoardUpdater } from "../devices/board-updates.js";
 import { compileEsphomeDevice, deviceYamlFile, uploadEsphomeDevice } from "./builder/firmware.js";
@@ -85,7 +86,7 @@ async function listEsphomeBoards(): Promise<BoardStatus[]> {
   return out;
 }
 
-const when = (d: Date) => d.toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const when = (d: Date) => `${dateWords({ day: String(d.getDate()), month: d.toLocaleString("en-GB", { month: "short" }) })}, ${timeText(d)}`;
 
 /**
  * Why a board whose software differs from the newest build needs an update: what changed since its

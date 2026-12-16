@@ -2,6 +2,14 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.19.1 — 16/12/2026
+
+- **Live power shows where your energy comes from.** The ring has a colour for each source: electricity, gas, solar. In the middle: the electricity now, and everything used today.
+- Fixed: the top of the picture was cut off in homes without solar or a battery.
+- **Devices are under the picture,** each with its own bar. Without devices the picture fills the panel.
+- **A second electricity meter:** Settings → Energy → Meters → Edit → **Second meter**. It is used when the first one gives no reading for 30 minutes. Nothing is counted twice.
+- **Settings → General** now has your time zone, first dashboard, 12 or 24-hour clock, date order, first day of the week and wind speed, next to location and currency. They count everywhere in Nexternel.
+
 ## V5.18.2 — 16/12/2026
 
 - **Settings → Energy is tidier.** Two tabs, **Meters** and **Live power**. Press **Edit** to change a meter; **Save** keeps the change, **Cancel** drops it.

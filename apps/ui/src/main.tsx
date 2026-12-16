@@ -8,6 +8,7 @@ import { ConfirmProvider } from "./components/confirm";
 import { SkinProvider } from "./skins/SkinProvider";
 import { installErrorRing } from "./diagnostics/errorRing";
 import { bootstrapV5PanelRegistry } from "./panels/registry";
+import { homeFormatFromLastTime } from "./lib/home-format";
 import { loadCoreContributions } from "./plugins/loadContributions";
 
 // Inside Nexternel for Android the page does not pinch-zoom (like other phone apps), so the dock stays
@@ -17,6 +18,7 @@ if ((window as unknown as { NexternelPhone?: unknown }).NexternelPhone) {
 }
 
 installErrorRing();
+homeFormatFromLastTime();
 bootstrapV5PanelRegistry();
 loadCoreContributions();
 

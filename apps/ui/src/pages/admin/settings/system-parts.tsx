@@ -1,5 +1,6 @@
 import { Fragment, type ReactNode } from "react";
 import { Box, Divider, Paper, Typography, useTheme } from "@mui/material";
+import { clockTime, shortDate } from "../../../lib/full-date";
 import { ButtonRow } from "../../../components/ButtonRow";
 
 /**
@@ -197,7 +198,7 @@ export function Rows({ rows, nameWidth = 220 }: { rows: Row[]; nameWidth?: numbe
 
 /** Day, month and time, e.g. "13 Dec, 03:00". */
 export const when = (iso: string) =>
-  new Date(iso).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  `${shortDate(iso, false)}, ${clockTime(iso)}`;
 
 /** "3 min", "4 h 12 min", "50 days 3 h". */
 export function duration(sec: number): string {

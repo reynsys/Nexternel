@@ -1,3 +1,4 @@
+import { homeFormat, timeText } from "@nexternel/domain";
 import { useCallback, useEffect, useState } from "react";
 import { Box, Button, Chip, Stack, Typography } from "@mui/material";
 import type { SvgIconComponent } from "@mui/icons-material";
@@ -112,8 +113,8 @@ export function ActivityList({ deviceId, automationId, showFilters = true, pageS
                 </Typography>
               ) : null}
               <Box sx={{ display: "flex", alignItems: "flex-start", gap: 1.5, py: 0.75, borderBottom: 1, borderColor: "divider" }}>
-                <Typography variant="body2" color="text.secondary" sx={{ width: 64, flexShrink: 0, fontVariantNumeric: "tabular-nums" }}>
-                  {new Date(e.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
+                <Typography variant="body2" color="text.secondary" sx={{ width: homeFormat().clock === "12" ? 88 : 64, flexShrink: 0, fontVariantNumeric: "tabular-nums" }}>
+                  {timeText(e.at, true)}
                 </Typography>
                 <Icon sx={{ fontSize: ICON_SIZE.title, color: bad ? "warning.main" : automationId && result ? result.color : "primary.main", flexShrink: 0, mt: "1px" }} />
                 <Typography variant="body2" sx={{ flex: 1, minWidth: 0 }} color={bad ? "warning.main" : "text.primary"}>

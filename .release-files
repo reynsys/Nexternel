@@ -136,6 +136,8 @@ apps/api/src/energy/meter.test.ts
 apps/api/src/energy/meter.ts
 apps/api/src/energy/period.test.ts
 apps/api/src/energy/period.ts
+apps/api/src/energy/second.test.ts
+apps/api/src/energy/second.ts
 apps/api/src/energy/service.ts
 apps/api/src/energy/store.ts
 apps/api/src/energy/sums.test.ts
@@ -280,6 +282,7 @@ apps/api/src/routes/devices.ts
 apps/api/src/routes/devices-wifi.ts
 apps/api/src/routes/diagnostics.ts
 apps/api/src/routes/energy.ts
+apps/api/src/routes/general.ts
 apps/api/src/routes/health.ts
 apps/api/src/routes/history.test.ts
 apps/api/src/routes/history.ts
@@ -309,6 +312,8 @@ apps/api/src/shelly/validate.ts
 apps/api/src/system/anywhere-routes.ts
 apps/api/src/system/anywhere.test.ts
 apps/api/src/system/anywhere.ts
+apps/api/src/system/general.test.ts
+apps/api/src/system/general.ts
 apps/api/src/system/home.test.ts
 apps/api/src/system/home.ts
 apps/api/src/system/host-ip.ts
@@ -563,6 +568,7 @@ apps/ui/src/lib/full-date.test.ts
 apps/ui/src/lib/full-date.ts
 apps/ui/src/lib/group-by-area.ts
 apps/ui/src/lib/home-dashboard.ts
+apps/ui/src/lib/home-format.ts
 apps/ui/src/lib/home-title.ts
 apps/ui/src/lib/icons/catalog.ts
 apps/ui/src/lib/icons/ItemIcon.tsx
@@ -1005,6 +1011,8 @@ packages/domain/src/esphome-builder.ts
 packages/domain/src/esphome-builder-types.ts
 packages/domain/src/group.ts
 packages/domain/src/history.ts
+packages/domain/src/home-format.test.ts
+packages/domain/src/home-format.ts
 packages/domain/src/home-network.ts
 packages/domain/src/index.ts
 packages/domain/src/panel-area-line.test.ts

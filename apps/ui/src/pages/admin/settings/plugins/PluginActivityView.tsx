@@ -1,3 +1,4 @@
+import { timeText } from "@nexternel/domain";
 import { CODE_TEXT } from "../../../../lib/appearance/type";
 import { useEffect, useState } from "react";
 import { Alert, Box, Stack, Typography } from "@mui/material";
@@ -70,7 +71,7 @@ export function PluginActivityView({ pluginId }: { pluginId: string }) {
           >
             {data.logs
               .slice(-100)
-              .map((l) => `${new Date(l.t).toLocaleTimeString()}  ${l.stream === "stderr" ? "! " : ""}${l.line}`)
+              .map((l) => `${timeText(l.t, true)}  ${l.stream === "stderr" ? "! " : ""}${l.line}`)
               .join("\n")}
           </Box>
         )}

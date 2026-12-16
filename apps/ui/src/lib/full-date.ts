@@ -1,30 +1,37 @@
+import { dateWords, timeText } from "@nexternel/domain";
+
 /**
  * The one way Nexternel writes a moment in full: "Wednesday 18 November 2026, 10:37".
  * Never "Today" or "Yesterday": a screen left open, a screenshot or a wall display must still be right
- * tomorrow. Day and month names follow the screen's language; the order stays the same everywhere.
+ * tomorrow. Day and month names follow the screen's language; the order and the clock are the home's (Settings → General).
  */
 export function fullDateTime(when: string | number | Date, locale?: string): string {
-  return `${fullDate(when, locale)}, ${clockTime(when, locale)}`;
+  return `${fullDate(when, locale)}, ${clockTime(when)}`;
 }
 
 /** "Wednesday 18 November 2026". */
-export function fullDate(when: string | number | Date, locale?: string): string {
+export function fullDate(when: string | number | Date, locale?: string, year = true): string {
   const d = new Date(when);
   const parts = new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long", year: "numeric" }).formatToParts(d);
   const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? "";
-  return `${part("weekday")} ${part("day")} ${part("month")} ${part("year")}`;
+  return dateWords({ weekday: part("weekday"), day: part("day"), month: part("month"), year: year ? part("year") : undefined });
 }
 
-/** "10:37". */
-export function clockTime(when: string | number | Date, locale?: string): string {
-  return new Date(when).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
+/** "10:37", or "10:37 am" where the home has a 12-hour clock. */
+export function clockTime(when: string | number | Date): string {
+  return timeText(when);
+}
+
+/** "18 Nov 2026"; `year` false: "18 Nov". */
+export function shortDate(when: string | number | Date, year = true, locale?: string): string {
+  const parts = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric" }).formatToParts(new Date(when));
+  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? "";
+  return dateWords({ day: part("day"), month: part("month"), year: year ? part("year") : undefined });
 }
 
 /** "18 Nov 2026, 10:37": the short form, where a line has little room. */
 export function shortDateTime(when: string | number | Date, locale?: string): string {
-  const parts = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric" }).formatToParts(new Date(when));
-  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? "";
-  return `${part("day")} ${part("month")} ${part("year")}, ${clockTime(when, locale)}`;
+  return `${shortDate(when, true, locale)}, ${clockTime(when)}`;
 }
 
 /**

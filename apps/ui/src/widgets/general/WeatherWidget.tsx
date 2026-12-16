@@ -1,3 +1,4 @@
+import { windText } from "@nexternel/domain";
 import { PANEL_TEXT } from "../../lib/appearance/type";
 import { Box, Stack, Typography } from "@mui/material";
 import type { WeatherResponse, WidgetInstance } from "../../api";
@@ -142,7 +143,7 @@ export function WeatherWidget({ widget }: { widget: WidgetInstance }) {
             <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
               <WindMark size={WX_LABEL} />
               <Typography color="text.secondary" sx={{ fontSize: WX_LABEL, lineHeight: 1.2, whiteSpace: "nowrap" }}>
-                {data?.windSpeed != null ? `${Math.round(data.windSpeed)} mph` : "—"}
+                {data?.windSpeed != null ? windText(data.windSpeed) : "—"}
               </Typography>
             </Box>
           </Stack>

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { currencyOf } from "@nexternel/domain";
-import { axisMoney, barLabels, energyPanelTitle, ordinal, periodTitle, previousTitle, readEnergyPanel, restLook, usedText, wattsText } from "./energy.ts";
+import { axisMoney, barLabels, energyPanelTitle, energyToday, ordinal, periodTitle, previousTitle, readEnergyPanel, restLook, usedText, wattsText } from "./energy.ts";
 
 const now = new Date(2026, 11, 16, 17, 0);
 
@@ -24,9 +24,9 @@ test("the name of a period", () => {
 });
 
 test("what it is compared with", () => {
-  const at = (d: Date) => ({ until: d.getTime() });
-  assert.equal(previousTitle({ period: "day", start: "2026-12-16", before: "2026-12-15", previous: at(new Date(2026, 11, 15, 17)) }, now), "Yesterday by 17:00");
-  assert.equal(previousTitle({ period: "month", start: "2026-12-01", before: "2026-11-01", previous: at(new Date(2026, 10, 16, 17)) }, now), "November by the 16th");
+  const at = (until: string) => ({ until });
+  assert.equal(previousTitle({ period: "day", start: "2026-12-16", before: "2026-12-15", previous: at("2026-12-15T17:00") }, now), "Yesterday by 17:00");
+  assert.equal(previousTitle({ period: "month", start: "2026-12-01", before: "2026-11-01", previous: at("2026-11-16T17:00") }, now), "November by the 16th");
   assert.equal(previousTitle({ period: "month", start: "2026-11-01", before: "2026-10-01", previous: { until: null } }, now), "October");
   assert.deepEqual([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 31].map(ordinal), ["1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "22nd", "23rd", "31st"]);
 });
@@ -49,8 +49,16 @@ test("bars", () => {
   assert.equal(barLabels({ period: "day", start: "2026-12-16", bars: Array(24).fill(0) }).long[23], "23:00 – 00:00");
 });
 
-test("everything else is the home, until devices are chosen", () => {
-  assert.deepEqual(restLook(null, false, "#123456"), { name: "Home", icon: "home", colour: "#123456" });
-  assert.equal(restLook(null, true, "#123456").name, "Everything else");
-  assert.deepEqual(restLook({ name: "House", colour: "#00a888" }, true, "#123456"), { name: "House", icon: null, colour: "#00a888" });
+test("everything else, as its owner made it look", () => {
+  assert.equal(restLook(null).name, "Everything else");
+  assert.deepEqual(restLook({ name: "House", colour: "#00a888" }), { name: "House", icon: "power", colour: "#00a888" });
+});
+
+test("the ring: today's kWh by source", () => {
+  const t = (kind: string, used: number, unit = "kWh") => ({ id: kind, kind, name: kind, unit, used, recent: false, why: null }) as never;
+  const home = energyToday({ today: [t("electricity", 17.3), t("gas", 33.5), t("water", 142, "L")], sentToday: 0 });
+  assert.deepEqual(home.parts.map((p) => p.kind), ["electricity", "gas"]);
+  assert.equal(Math.round(home.total * 10) / 10, 50.8);
+  assert.deepEqual(energyToday({ today: [t("solar", 9), t("electricity", 1)], sentToday: 4 }).parts.map((p) => p.used), [5, 1]);
+  assert.equal(energyToday({ today: [t("solar", 1)], sentToday: 4 }).total, 0);
 });

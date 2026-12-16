@@ -10,6 +10,7 @@ import { closeFailures, updateBoards, useBoardUpdates } from "../../../lib/board
 import { useContentSurfaceSx } from "../../../skins/useSurfaceStyles";
 import { ICON_SIZE } from "../../../lib/appearance/type";
 import { BoardUpdateDetailsButton } from "./BoardUpdateDetails";
+import { clockTime } from "../../../lib/full-date";
 import { ButtonRow } from "../../../components/ButtonRow";
 
 /** "Kids Room", "Kids Room and Garden", "Kids Room, Garden and Hallway". */
@@ -109,7 +110,7 @@ export function BoardUpdatesCard({ canEdit }: { canEdit: boolean }) {
             {run?.running ? (
               <Typography variant="body2" color="text.secondary">
                 {run.startedBy && run.startedAt
-                  ? `Started by ${run.startedBy} at ${new Date(run.startedAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}.`
+                  ? `Started by ${run.startedBy} at ${clockTime(run.startedAt)}.`
                   : "Updating…"}
               </Typography>
             ) : (

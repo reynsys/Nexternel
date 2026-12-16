@@ -15,6 +15,8 @@ export type EnergySource = {
   itemId: string;
   /** Solar: the reading of what is sent to the grid. */
   sentItemId: string | null;
+  /** Electricity: another meter of the same, for when the first gives no reading. */
+  secondItemId: string | null;
   /** Battery: the reading of how full it is (%). */
   chargeItemId: string | null;
   /** Battery: its power above zero is filling it (else emptying it). */
@@ -41,6 +43,7 @@ export async function ensureEnergySchema(): Promise<void> {
       created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
     ALTER TABLE energy_sources ADD COLUMN IF NOT EXISTS charge_item_id UUID;
+    ALTER TABLE energy_sources ADD COLUMN IF NOT EXISTS second_item_id UUID;
     ALTER TABLE energy_sources ADD COLUMN IF NOT EXISTS fills_above_zero BOOLEAN NOT NULL DEFAULT TRUE;
     CREATE TABLE IF NOT EXISTS energy_devices (item_id UUID PRIMARY KEY);
     CREATE TABLE IF NOT EXISTS energy_use (
@@ -62,15 +65,15 @@ const ORDER = `CASE kind WHEN 'electricity' THEN 0 WHEN 'solar' THEN 1 WHEN 'bat
 
 export async function listSources(): Promise<EnergySource[]> {
   const r = await getPool().query<EnergySource>(
-    `SELECT id, kind, name, item_id AS "itemId", sent_item_id AS "sentItemId", charge_item_id AS "chargeItemId", fills_above_zero AS "fillsAboveZero", unit, kwh_per_m3 AS "kwhPerM3", prices FROM energy_sources ORDER BY ${ORDER}`
+    `SELECT id, kind, name, item_id AS "itemId", sent_item_id AS "sentItemId", second_item_id AS "secondItemId", charge_item_id AS "chargeItemId", fills_above_zero AS "fillsAboveZero", unit, kwh_per_m3 AS "kwhPerM3", prices FROM energy_sources ORDER BY ${ORDER}`
   );
   return r.rows;
 }
 
 export async function insertSource(s: Omit<EnergySource, "id">): Promise<string> {
   const r = await getPool().query<{ id: string }>(
-    `INSERT INTO energy_sources (kind, name, item_id, sent_item_id, unit, kwh_per_m3, prices, charge_item_id, fills_above_zero) VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb,$8,$9) RETURNING id`,
-    [s.kind, s.name, s.itemId, s.sentItemId, s.unit, s.kwhPerM3, JSON.stringify(s.prices), s.chargeItemId, s.fillsAboveZero]
+    `INSERT INTO energy_sources (kind, name, item_id, sent_item_id, unit, kwh_per_m3, prices, charge_item_id, fills_above_zero, second_item_id) VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb,$8,$9,$10) RETURNING id`,
+    [s.kind, s.name, s.itemId, s.sentItemId, s.unit, s.kwhPerM3, JSON.stringify(s.prices), s.chargeItemId, s.fillsAboveZero, s.secondItemId]
   );
   return r.rows[0]!.id;
 }
@@ -78,8 +81,8 @@ export async function insertSource(s: Omit<EnergySource, "id">): Promise<string>
 /** `useTimes`: the new meter counts in another unit; the use kept so far is put in it. */
 export async function updateSource(s: EnergySource, useTimes: number): Promise<void> {
   await inTransaction(async (c) => {
-    await c.query(`UPDATE energy_sources SET name = $2, item_id = $3, sent_item_id = $4, unit = $5, kwh_per_m3 = $6, prices = $7::jsonb, charge_item_id = $8, fills_above_zero = $9 WHERE id = $1`, [
-      s.id, s.name, s.itemId, s.sentItemId, s.unit, s.kwhPerM3, JSON.stringify(s.prices), s.chargeItemId, s.fillsAboveZero,
+    await c.query(`UPDATE energy_sources SET name = $2, item_id = $3, sent_item_id = $4, unit = $5, kwh_per_m3 = $6, prices = $7::jsonb, charge_item_id = $8, fills_above_zero = $9, second_item_id = $10 WHERE id = $1`, [
+      s.id, s.name, s.itemId, s.sentItemId, s.unit, s.kwhPerM3, JSON.stringify(s.prices), s.chargeItemId, s.fillsAboveZero, s.secondItemId,
     ]);
     if (useTimes !== 1) await c.query(`UPDATE energy_use SET used = used * $2 WHERE key = $1`, [s.id, useTimes]);
   });
@@ -121,8 +124,9 @@ export async function keepMeters(keys: string[]): Promise<void> {
 }
 
 /** Use and the meters' last numbers go in together: nothing is counted twice after a power cut. */
-export async function addUse(rows: UseRow[], meters: MeterRow[]): Promise<void> {
+export async function addUse(rows: UseRow[], meters: MeterRow[], forget: string[] = []): Promise<void> {
   await inTransaction(async (c) => {
+    if (forget.length) await c.query(`DELETE FROM energy_meters WHERE key = ANY($1)`, [forget]);
     await c.query(
       `INSERT INTO energy_use (key, slot, used)
        SELECT k, to_timestamp(t / 1000.0), u FROM unnest($1::text[], $2::double precision[], $3::double precision[]) AS x(k, t, u)

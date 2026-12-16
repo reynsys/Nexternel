@@ -1,3 +1,4 @@
+import { timeText } from "@nexternel/domain";
 import { CODE_TEXT } from "../../../lib/appearance/type";
 import OpenInNewRoundedIcon from "@mui/icons-material/OpenInNewRounded";
 import { useCallback, useEffect, useState } from "react";
@@ -15,7 +16,7 @@ import { Rows, type Row } from "./system-parts";
 /** The user guide on the website (release/public/docs/guide.html). */
 const GUIDE_PAGE = "https://www.nexternel.com/guide";
 const LISTEN_MS = 30_000;
-const time = (d: Date) => d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+const time = (d: Date) => timeText(d, true);
 
 /** The support report: this Nexternel and this browser, as one text. */
 async function buildReport(): Promise<string> {

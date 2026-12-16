@@ -28,7 +28,7 @@ import { ensureSecondCheckSchema } from "./auth/second-check.js";
 import { secondCheckRoutes } from "./routes/second-check.js";
 import { ensureRolesSchema } from "./auth/ensure-roles-schema.js";
 import { ensureAdminFromEnv } from "./auth/ensure-admin.js";
-import { bootstrapInstallationState, getUserCount } from "./installation-meta.js";
+import { bootstrapInstallationState, ensureInstallationSchema, getUserCount } from "./installation-meta.js";
 import { syncCapabilitiesFromLegacy } from "./capabilities/sync.js";
 import { startTelemetry } from "./telemetry/mqtt.js";
 import { devicePath } from "./devices/device-path-store.js";
@@ -36,6 +36,8 @@ import { zherodiusRoutes } from "./routes/zherodius.js";
 import { matterRoutes } from "./routes/matter.js";
 import { ensureMatterSchema } from "./matter/store.js";
 import { calculatedRoutes } from "./routes/calculated.js";
+import { generalRoutes } from "./routes/general.js";
+import { loadGeneral } from "./system/general.js";
 import { energyRoutes } from "./routes/energy.js";
 import { ensureEnergySchema } from "./energy/store.js";
 import { energy } from "./energy/service.js";
@@ -225,6 +227,7 @@ await app.register(async (api) => {
   await api.register(matterRoutes);
   await api.register(calculatedRoutes);
   await api.register(energyRoutes);
+  await api.register(generalRoutes);
   await api.register(nexternelSwitchRoutes);
   await api.register(panelApiRoutes, { apiVersion: "v5" });
   await api.register(v4Routes);
@@ -236,6 +239,9 @@ app.get("/", async (_request, reply) => {
 });
 
 try {
+  // The home's time zone first: everything after it looks at the clock.
+  await ensureInstallationSchema();
+  await loadGeneral();
   await ensureUsersRoleSchema();
   await ensureUsersThemeSchema();
   await ensureUsersAvatarSchema();

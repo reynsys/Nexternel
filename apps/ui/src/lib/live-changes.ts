@@ -26,6 +26,7 @@ export type ChangeTopic =
   | "calendar"
   | "lists"
   | "energy"
+  | "general"
   | "radio"
   /** The home's radio: Play, Stop, volume, where it plays, the open screens. */
   | "radio-state"

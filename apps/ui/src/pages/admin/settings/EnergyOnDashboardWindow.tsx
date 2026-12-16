@@ -1,5 +1,5 @@
 /**
- * Settings → Energy → Show on a dashboard: puts Consumption, Live power and Devices on a dashboard in one go,
+ * Settings → Energy → Show on a dashboard: puts Consumption and Live power (and Devices, once some are chosen) on a dashboard in one go,
  * in their own section at the top, and opens it (Rey 16/12: after adding the meters, nothing showed them).
  */
 import { useEffect, useState } from "react";
@@ -11,7 +11,7 @@ import { migratePersistedDashboardDocument } from "../../../lib/panel-compatibil
 
 const NEW = "new";
 
-export function EnergyOnDashboardWindow({ onClose }: { onClose: () => void }) {
+export function EnergyOnDashboardWindow({ withDevices, onClose }: { withDevices: boolean; onClose: () => void }) {
   const navigate = useNavigate();
   const [list, setList] = useState<DashboardSummary[] | null>(null);
   const [id, setId] = useState(NEW);
@@ -42,9 +42,9 @@ export function EnergyOnDashboardWindow({ onClose }: { onClose: () => void }) {
       icon: "bolt",
       colSpan: 12,
       panels: [
-        panel("use", 0, 0, 34, 5, { energyShow: "use", energyPeriod: "day" }),
-        panel("live", 34, 0, 26, 3, { energyShow: "live" }),
-        panel("devices", 34, 3, 26, 2, { energyShow: "devices", energyPeriod: "day" }),
+        panel("use", 0, 0, 32, withDevices ? 5 : 3, { energyShow: "use", energyPeriod: "day" }),
+        panel("live", 32, 0, 28, 3, { energyShow: "live" }),
+        ...(withDevices ? [panel("devices", 32, 3, 28, 2, { energyShow: "devices", energyPeriod: "day" })] : []),
       ],
     } as unknown as (typeof doc.sections)[number];
     // A new dashboard starts with an empty section: the Energy one takes its place.

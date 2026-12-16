@@ -1,5 +1,5 @@
-/** Days, weeks (from Monday), months and years at the home, in its own time (the server's TZ). */
-import type { EnergyPeriod } from "@nexternel/domain";
+/** Days, weeks (from the home's first day), months and years at the home, in its own time (the server's TZ). */
+import { daysIntoWeek, type EnergyPeriod } from "@nexternel/domain";
 
 export type Span = { start: number; end: number };
 
@@ -27,8 +27,8 @@ export function periodOf(period: EnergyPeriod, at: number, step = 0): Span {
   const t = (a: number, b: number, c: number) => new Date(a, b, c).getTime();
   if (period === "day") return { start: t(y, m, day + step), end: t(y, m, day + step + 1) };
   if (period === "week") {
-    const monday = day - ((d.getDay() + 6) % 7) + step * 7;
-    return { start: t(y, m, monday), end: t(y, m, monday + 7) };
+    const first = day - daysIntoWeek(d.getDay()) + step * 7;
+    return { start: t(y, m, first), end: t(y, m, first + 7) };
   }
   if (period === "month") return { start: t(y, m + step, 1), end: t(y, m + step + 1, 1) };
   return { start: t(y + step, 0, 1), end: t(y + step + 1, 0, 1) };

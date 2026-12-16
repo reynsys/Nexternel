@@ -10,7 +10,7 @@
  *
  * Everything outside (clock, database, devices, bell) comes in through TimerDeps, so tests drive time.
  */
-import { minutesText } from "@nexternel/domain";
+import { minutesText, timeText } from "@nexternel/domain";
 import type { Known } from "../automations/engine.js";
 import { OFF_AGAIN_FOR_MS, OFF_AGAIN_MS, tryTimes, TRIES } from "../automations/tries.js";
 
@@ -181,7 +181,4 @@ export class TimerEngine {
   }
 }
 
-const hhmm = (t: number) => {
-  const d = new Date(t);
-  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-};
+const hhmm = (t: number) => timeText(t);

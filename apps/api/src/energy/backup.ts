@@ -59,8 +59,8 @@ export async function restoreEnergy(client: pg.PoolClient, e: ExportedEnergy | u
   for (const s of e.sources) {
     if (!ENERGY_KINDS.includes(s?.kind)) continue;
     await client.query(
-      `INSERT INTO energy_sources (id, kind, name, item_id, sent_item_id, unit, kwh_per_m3, prices, charge_item_id, fills_above_zero) VALUES ($1::uuid,$2,$3,$4::uuid,$5::uuid,$6,$7,$8::jsonb,$9::uuid,$10)`,
-      [s.id, s.kind, s.name, s.itemId, s.sentItemId, s.unit, s.kwhPerM3, JSON.stringify(readPrices(s.prices)), s.chargeItemId ?? null, s.fillsAboveZero ?? true]
+      `INSERT INTO energy_sources (id, kind, name, item_id, sent_item_id, unit, kwh_per_m3, prices, charge_item_id, fills_above_zero, second_item_id) VALUES ($1::uuid,$2,$3,$4::uuid,$5::uuid,$6,$7,$8::jsonb,$9::uuid,$10,$11::uuid)`,
+      [s.id, s.kind, s.name, s.itemId, s.sentItemId, s.unit, s.kwhPerM3, JSON.stringify(readPrices(s.prices)), s.chargeItemId ?? null, s.fillsAboveZero ?? true, s.secondItemId ?? null]
     );
   }
   await client.query(`INSERT INTO energy_devices (item_id) SELECT unnest($1::uuid[]) ON CONFLICT DO NOTHING`, [Array.isArray(e.devices) ? e.devices : []]);

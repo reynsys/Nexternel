@@ -15,6 +15,7 @@ import { buildConfigPayload } from "../migrate/export-config.js";
 import type { ExportedDashboard } from "../migrate/types.js";
 import { DOMAIN_EXPORT_VERSION } from "./types.js";
 import { sanitizeDomainExport } from "./domain-sanitize.js";
+import { generalChoices, type GeneralChoices } from "../system/general.js";
 import { readAnywhereSettings } from "../system/anywhere.js";
 
 export type ExportedCapability = {
@@ -114,6 +115,8 @@ export type DomainExport = {
   /** Automations, and the place for sunrise and sunset (V5.7.1+). */
   automations?: { id: string; name: string; enabled: boolean; definition: unknown }[];
   place?: HomePlace | null;
+  /** Settings → General (V5.19.1+). */
+  general?: GeneralChoices;
   /** Lists for List panels, with everything on them (versions after V5.10.1). */
   lists?: ExportedList[];
   /** My stations and saved equaliser settings for Radio panels (versions after V5.11.1). */
@@ -360,6 +363,7 @@ export async function exportDomain(): Promise<DomainExport> {
     home: { name: (await getHome()).name, terms: await getTermsRecord() },
     automations: (await listAutomations()).list.map(({ id, name, enabled, definition }) => ({ id, name, enabled, definition })),
     place: await getPlace(),
+    general: generalChoices(),
     lists: await exportLists(),
     radio: await exportRadio(),
     calculated: (await listCalculated()).map(({ deviceId, op, whenMissing, sources }) => ({ deviceId, op, whenMissing, sources })),

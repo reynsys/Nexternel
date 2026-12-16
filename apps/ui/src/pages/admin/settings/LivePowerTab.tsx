@@ -4,19 +4,18 @@
  * its own said nothing). The pencil changes a device's name, icon and colour, also of Everything else. The list scrolls inside its box; the page stays the same size with any number.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Alert, Box, Button, Checkbox, IconButton, InputAdornment, List, ListItemButton, ListItemText, TextField, Typography, useTheme } from "@mui/material";
+import { Alert, Box, Button, Checkbox, IconButton, InputAdornment, List, ListItemButton, ListItemText, TextField, Typography } from "@mui/material";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
-import MoreHorizRoundedIcon from "@mui/icons-material/MoreHorizRounded";
 import SearchIcon from "@mui/icons-material/Search";
 import { api, type EnergyLook, type EnergyNow, type EnergySettings } from "../../../api";
 import { ButtonRow } from "../../../components/ButtonRow";
 import { useConfirm } from "../../../components/confirm";
-import { LivePowerPicture, ringParts } from "../../../components/energy/LivePower";
+import { deviceParts, LivePowerPicture } from "../../../components/energy/LivePower";
 import { NoMeters } from "../../../components/energy/NoMeters";
 import { EditWindow, errorText } from "../../../components/EditWindow";
 import { IconPicker } from "../../../components/IconPicker";
 import { Swatch } from "../../../components/Swatch";
-import { DEVICE_COLOURS, deviceIconId, ELSE_COLOUR, restLook, wattsText } from "../../../lib/energy";
+import { DEVICE_COLOURS, deviceIconId, ELSE_COLOUR, ELSE_ICON, restLook, wattsText } from "../../../lib/energy";
 import { ItemIcon } from "../../../lib/icons/ItemIcon";
 import { setLeaveGuard } from "../../../lib/leave-guard";
 import { usePanelPoll } from "../../../lib/usePanelPoll";
@@ -28,7 +27,6 @@ const SEARCH_FROM = 10;
 
 export function LivePowerTab({ devices, canEdit, onSaved }: { devices: Device[]; canEdit: boolean; onSaved: () => Promise<void> }) {
   const { confirm } = useConfirm();
-  const { palette } = useTheme();
   const [again, setAgain] = useState(0);
   const [editing, setEditing] = useState<Looked | null>(null);
   const { data: now } = usePanelPoll(() => api.energyNow(), 5_000, [again]);
@@ -38,6 +36,7 @@ export function LivePowerTab({ devices, canEdit, onSaved }: { devices: Device[];
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const isOn = (d: Device) => (draft ? draft.has(d.id) : d.on);
+  const onCount = devices.filter(isOn).length;
   const changed = draft !== null && devices.some((d) => d.on !== draft.has(d.id));
 
   useEffect(() => {
@@ -75,22 +74,22 @@ export function LivePowerTab({ devices, canEdit, onSaved }: { devices: Device[];
     const words = query.toLowerCase().split(/\s+/).filter(Boolean);
     return devices.filter((d) => words.every((w) => `${d.name} ${d.room ?? ""}`.toLowerCase().includes(w)));
   }, [devices, query]);
-  const rest = restLook(now?.rest, devices.some(isOn), palette.primary.main);
-  const colours = new Map(picture ? ringParts(picture, palette.primary.main).parts.map((p) => [p.id, p.colour]) : []);
+  const rest = restLook(now?.rest);
+  const colours = new Map(picture ? deviceParts(picture).map((p) => [p.id, p.colour]) : []);
   const pencil = (name: string, look: () => Looked) => (
     <IconButton size="small" aria-label={`Edit ${name}`} onClick={() => setEditing(look())}>
       <EditOutlinedIcon fontSize="small" />
     </IconButton>
   );
-  const height = { xs: "auto", md: 460 } as const;
+  const height = { xs: "auto", md: 500 } as const;
 
   const restRow = (
     <Box sx={[insetSx(), { p: 0, pl: 2, pr: 0.5, py: 0.5, display: "flex", alignItems: "center", gap: 1.5, flexShrink: 0 }]}>
-      {rest.icon ? <ItemIcon iconId={rest.icon} kind="power" sx={{ color: rest.colour }} /> : <MoreHorizRoundedIcon sx={{ color: rest.colour }} />}
+      <ItemIcon iconId={rest.icon} kind="power" sx={{ color: rest.colour }} />
       <Typography variant="body2" sx={{ flex: 1, minWidth: 0 }} noWrap>
         {rest.name}
       </Typography>
-      {pencil(rest.name, () => ({ id: "else", name: rest.name, autoName: devices.some(isOn) ? "Everything else" : "Home", icon: now?.rest?.icon ?? null, autoIcon: devices.some(isOn) ? "power" : "home", colour: now?.rest?.colour ?? null, shownColour: rest.colour }))}
+      {pencil(rest.name, () => ({ id: "else", name: rest.name, autoName: restLook(null).name, icon: now?.rest?.icon ?? null, autoIcon: ELSE_ICON, colour: now?.rest?.colour ?? null, shownColour: rest.colour }))}
     </Box>
   );
 
@@ -108,7 +107,7 @@ export function LivePowerTab({ devices, canEdit, onSaved }: { devices: Device[];
         />
       ) : null}
       <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "minmax(0, 3fr) minmax(300px, 2fr)" } }}>
-        <Box sx={[insetSx(), { height: { xs: 320 + (Math.min(devices.filter(isOn).length, DEVICE_COLOURS.length) + 1) * 44, md: 460 }, minWidth: 0, overflow: "hidden", display: "flex", flexDirection: "column" }]}>
+        <Box sx={[insetSx(), { height: { xs: 270 + (onCount ? Math.ceil((Math.min(onCount, DEVICE_COLOURS.length) + 1) / 2) * 68 : 0), md: 500 }, minWidth: 0, overflow: "hidden", display: "flex", flexDirection: "column" }]}>
           {picture ? picture.meter ? <LivePowerPicture data={picture} /> : <NoMeters text="No electricity meter yet" button="Add meter" /> : null}
         </Box>
         <Box sx={{ height, minWidth: 0, display: "flex", flexDirection: "column", gap: 1 }}>
@@ -158,7 +157,7 @@ export function LivePowerTab({ devices, canEdit, onSaved }: { devices: Device[];
                     {canEdit ? (
                       // Its name, icon and colour are for what is in the picture.
                       <Box sx={{ width: 36, flexShrink: 0 }}>
-                        {d.on && isOn(d) ? pencil(d.name, () => ({ id: d.id, name: d.name, autoName: d.autoName, icon: d.ownIcon, autoIcon: d.autoIcon ?? deviceIconId(d.autoName), colour: d.colour, shownColour: colours.get(d.id) ?? palette.primary.main })) : null}
+                        {d.on && isOn(d) ? pencil(d.name, () => ({ id: d.id, name: d.name, autoName: d.autoName, icon: d.ownIcon, autoIcon: d.autoIcon ?? deviceIconId(d.autoName), colour: d.colour, shownColour: colours.get(d.id) ?? DEVICE_COLOURS[0] })) : null}
                       </Box>
                     ) : null}
                   </Box>
@@ -169,7 +168,7 @@ export function LivePowerTab({ devices, canEdit, onSaved }: { devices: Device[];
                   </Typography>
                 )}
               </List>
-              {now && now.home !== null && canEdit ? restRow : null}
+              {now && canEdit && devices.some(isOn) ? restRow : null}
               {canEdit ? (
                 <ButtonRow direction="row" justifyContent="flex-end" sx={{ mt: "auto", pt: 1 }}>
                   <Button variant="outlined" disabled={busy || !changed} onClick={() => setDraft(null)}>
@@ -182,12 +181,9 @@ export function LivePowerTab({ devices, canEdit, onSaved }: { devices: Device[];
               ) : null}
             </>
           ) : (
-            <>
-              <Typography variant="body2" color="text.secondary">
-                No device measures its own power yet.
-              </Typography>
-              {now && now.home !== null && canEdit ? restRow : null}
-            </>
+            <Typography variant="body2" color="text.secondary">
+              No device measures its own power yet.
+            </Typography>
           )}
         </Box>
       </Box>

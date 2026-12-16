@@ -15,7 +15,7 @@
  *
  * Everything outside (clock, database, devices, bell) comes in through EngineDeps, so tests drive time.
  */
-import { undoOf, type AutomationAction, type AutomationCheck, type AutomationDefinition, type AutomationNotify } from "@nexternel/domain";
+import { undoOf, type AutomationAction, type AutomationCheck, type AutomationDefinition, type AutomationNotify, timeText } from "@nexternel/domain";
 import { reportConfirms, type ControlState } from "../devices/controls.js";
 import { OFF_AGAIN_FOR_MS, OFF_AGAIN_MS, tryTimes, TRIES } from "./tries.js";
 
@@ -97,10 +97,7 @@ const clockOn = (day: Date, at: string) => {
   const [h, m] = at.split(":").map(Number);
   return new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, m).getTime();
 };
-const hhmm = (t: number) => {
-  const d = new Date(t);
-  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-};
+const hhmm = (t: number) => timeText(t);
 const dayFrom = (t: number, add: number) => {
   const d = new Date(t);
   return new Date(d.getFullYear(), d.getMonth(), d.getDate() + add);

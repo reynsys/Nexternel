@@ -2,7 +2,7 @@ import type { AutomationDefinition, AutomationWords } from "@nexternel/domain";
 import { pushDiagnosticError } from "./diagnostics/errorRing";
 import type { CameraPlay } from "./lib/camera-player";
 import { dashboardHistoryScheduler } from "./lib/dashboard-data-runtime/history-scheduler";
-import type { CalcOp, CalcWhenMissing, DashboardGridCols, EnergyKind, EnergyPeriod, EnergyPrice, FoundDevice } from "@nexternel/domain";
+import type { CalcOp, CalcWhenMissing, DashboardGridCols, EnergyKind, EnergyPeriod, EnergyPrice, FoundDevice, HomeFormat } from "@nexternel/domain";
 
 const ACCESS_KEY = "nexternel_access_token";
 const REFRESH_KEY = "nexternel_refresh_token";
@@ -952,6 +952,9 @@ export const api = {
   calculatedChange: (deviceId: string, body: CalcBody) =>
     apiFetch<{ ok: true }>(`/api/v1/calculated/${encodeURIComponent(deviceId)}`, { method: "PUT", body: JSON.stringify(body) }),
 
+  /** Settings → General: time zone, clock, dates, first day of the week, wind. */
+  general: () => apiFetch<{ general: General }>("/api/v1/general"),
+  generalChange: (change: Partial<General>) => apiFetch<{ general: General }>("/api/v1/general", { method: "PUT", body: JSON.stringify(change) }),
   /** Energy panels: use and cost in a period; the power now. */
   energyUse: (period: EnergyPeriod, date: string | null) => apiFetch<EnergyUse>(`/api/v1/energy/use?period=${period}${date ? `&date=${date}` : ""}`),
   energyNow: () => apiFetch<EnergyNow>("/api/v1/energy/now"),
@@ -2572,6 +2575,8 @@ export type MatterConnectState = (
 ) & { bluetooth: boolean | null };
 
 /** What was used in a period and what it cost. Costs: null without a price. */
+export type General = HomeFormat & { timeZone: string };
+
 export type EnergyUse = {
   period: EnergyPeriod;
   /** First and last day (YYYY-MM-DD). */
@@ -2602,11 +2607,12 @@ export type EnergyUse = {
   devices: EnergyDeviceUse[];
   everythingElse: { id: string; used: number; cost: number | null } | null;
   /** The owner's name for it. */
+  restColour: string | null;
   restName: string | null;
-  /** The same part of the period before; null when it was not measured. */
-  previous: { until: number | null; sources: { id: string; used: number; cost: number | null }[] } | null;
+  /** The same part of the period before; null when it was not measured. `until` is the home's own time (2026-12-15T17:00). */
+  previous: { until: string | null; sources: { id: string; used: number; cost: number | null }[] } | null;
 };
-export type EnergyDeviceUse = { id: string; name: string; used: number; cost: number | null };
+export type EnergyDeviceUse = { id: string; name: string; colour?: string | null; used: number; cost: number | null };
 
 /** The owner's name, icon and colour; what is not there is automatic. */
 export type EnergyLook = { name?: string; icon?: string; colour?: string };
@@ -2624,8 +2630,10 @@ export type EnergyNow = {
   home: number | null;
   /** `watts` above zero: from the battery into the home. `charge`: how full, in %. */
   battery: { watts: number | null; charge: number | null; why: string | null } | null;
-  /** Gas, water …: used today (their meters do not say how fast). */
+  /** What each meter counted today. Gas, water …: that is all their meters say. */
   today: { id: string; kind: EnergyKind; name: string; unit: string; used: number; recent: boolean; why: string | null }[];
+  /** Sent to the grid today, in kWh. */
+  sentToday: number;
   /** How Everything else looks. */
   rest: EnergyLook | null;
   devices: { id: string; name: string; icon: string | null; colour: string | null; watts: number | null }[];
@@ -2636,6 +2644,8 @@ export type EnergySourceBody = {
   name?: string;
   itemId: string;
   sentItemId?: string | null;
+  /** Electricity: another meter of the same, for when the first gives no reading. */
+  secondItemId?: string | null;
   /** Battery: how full it is (%), and whether its power above zero is filling it. */
   chargeItemId?: string | null;
   fillsAboveZero?: boolean;

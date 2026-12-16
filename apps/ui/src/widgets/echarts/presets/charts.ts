@@ -1,3 +1,4 @@
+import { homeFormat, timeText } from "@nexternel/domain";
 import type { EchartsBuildCtx, EchartsPreset } from "../types";
 import type { HistoryRange } from "../../../api";
 import { chartFont } from "../types";
@@ -24,6 +25,10 @@ function yFmt(ctx: EchartsBuildCtx) {
 
 const historyGrid = { left: 48, right: 16, top: 28, bottom: 32 };
 
+/** The home's clock and date order (Settings → General), as ECharts writes them. */
+const tickTime = () => (homeFormat().clock === "12" ? "{h}:{mm} {a}" : "{HH}:{mm}");
+const tickDay = () => (homeFormat().date === "mdy" ? "{MMM} {d}" : "{d} {MMM}");
+
 /**
  * Range-aware time axis — short windows must not show year / calendar-day noise.
  * (ECharts default tick levels pick `{yyyy}` / `{d} {MMM}` on 24h charts.)
@@ -41,7 +46,7 @@ function timeXAxisFor(ctx: EchartsBuildCtx): Record<string, unknown> {
         hideOverlap: true,
         color: ctx.palette?.textMuted,
         // Force clock time only — never year / month / day templates
-        formatter: "{HH}:{mm}",
+        formatter: tickTime(),
       },
     };
   }
@@ -56,11 +61,11 @@ function timeXAxisFor(ctx: EchartsBuildCtx): Record<string, unknown> {
       color: ctx.palette?.textMuted,
       formatter: {
         year: "{MMM} {yyyy}",
-        month: "{d} {MMM}",
-        day: "{d} {MMM}",
-        hour: "{d} {MMM}\n{HH}:{mm}",
-        minute: "{HH}:{mm}",
-        second: "{HH}:{mm}",
+        month: tickDay(),
+        day: tickDay(),
+        hour: `${tickDay()}\n${tickTime()}`,
+        minute: tickTime(),
+        second: tickTime(),
       },
     },
   };
@@ -505,7 +510,7 @@ export const CHART_PRESETS: EchartsPreset[] = [
         yAxis: {
           type: "category",
           data: sample.map((p) =>
-            new Date(p.t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+            timeText(p.t)
           ),
           axisLabel: { fontSize: chartFont(ctx, 9) },
         },
@@ -540,7 +545,7 @@ export const CHART_PRESETS: EchartsPreset[] = [
           type: "category",
           data: sample.map((p) =>
             short
-              ? new Date(p.t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+              ? timeText(p.t)
               : new Date(p.t).toLocaleDateString(undefined, {
                   month: "short",
                   day: "numeric",

@@ -18,8 +18,8 @@ export function EnergyDevices({ period }: { period: EnergyPeriod }) {
   useLiveChanges(["energy"], useCallback(() => setAgain((n) => n + 1), []));
   const rows = data
     ? [
-        ...[...data.devices].sort((a, b) => b.used - a.used).map((d) => ({ ...d, colour: DEVICE_COLOURS[0] as string })),
-        ...(data.everythingElse ? [{ ...data.everythingElse, name: data.restName ?? "Everything else", colour: ELSE_COLOUR }] : []),
+        ...[...data.devices].sort((a, b) => b.used - a.used).map((d) => ({ ...d, colour: d.colour ?? (DEVICE_COLOURS[0] as string) })),
+        ...(data.everythingElse ? [{ ...data.everythingElse, name: data.restName ?? "Everything else", colour: data.restColour ?? ELSE_COLOUR }] : []),
       ]
     : [];
   useReportPanelItems({ ...ITEM_NEEDS.energyRow, count: Math.max(3, rows.length), across: 1 }, true);

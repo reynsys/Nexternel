@@ -1,6 +1,6 @@
 /** Energy panels: what they show, their words and colours. The rules are in packages/domain/src/energy.ts. */
-import { ENERGY_PERIODS, type Currency, type EnergyKind, type EnergyPeriod } from "@nexternel/domain";
-import type { EnergyLook, EnergyUse } from "../api";
+import { dateWords, ENERGY_PERIODS, hourMinute, timeText, type Currency, type EnergyKind, type EnergyPeriod } from "@nexternel/domain";
+import type { EnergyLook, EnergyNow, EnergyUse } from "../api";
 
 export const ENERGY_SHOW_WORDS = { use: "Consumption", live: "Live power", devices: "Devices" } as const;
 export type EnergyShow = keyof typeof ENERGY_SHOW_WORDS;
@@ -42,9 +42,24 @@ export const stackOrder = (a: { kind: EnergyKind }, b: { kind: EnergyKind }) => 
 export const DEVICE_COLOURS = ["#257de0", "#00a888", "#8a6cf0", "#b08a00", "#d9559b", "#3f8f2f"] as const;
 export const ELSE_COLOUR = "#8a929a";
 
-/** Everything else, as its owner made it look; by itself it is the whole home, in the main colour. */
-export function restLook(look: EnergyLook | null | undefined, withDevices: boolean, main: string): { name: string; icon: string | null; colour: string } {
-  return { name: look?.name ?? (withDevices ? "Everything else" : "Home"), icon: look?.icon ?? (withDevices ? null : "home"), colour: look?.colour ?? (withDevices ? ELSE_COLOUR : main) };
+export const ELSE_ICON = "power";
+
+/** Everything else, as its owner made it look. */
+export function restLook(look: EnergyLook | null | undefined): { name: string; icon: string; colour: string } {
+  return { name: look?.name ?? "Everything else", icon: look?.icon ?? ELSE_ICON, colour: look?.colour ?? ELSE_COLOUR };
+}
+
+/**
+ * Today's energy of the home by where it came from, in kWh: what the ring is cut into. What the sun made and
+ * was sent away was not used here; water and what is counted in m³ are no kWh.
+ */
+export function energyToday(now: Pick<EnergyNow, "today" | "sentToday">): { parts: { kind: EnergyKind; id: string; used: number }[]; total: number } {
+  const parts = now.today
+    .filter((t) => t.unit === "kWh")
+    .map((t) => ({ kind: t.kind, id: t.id, used: Math.max(0, t.used - (t.kind === "solar" ? now.sentToday : 0)) }))
+    .filter((t) => t.used > 0)
+    .sort(stackOrder);
+  return { parts, total: parts.reduce((a, t) => a + t.used, 0) };
 }
 
 // --- numbers ---
@@ -77,7 +92,13 @@ export function dayDate(day: string, plusDays = 0): Date {
   return new Date(y, m - 1, d + plusDays, 12);
 }
 
-const said = (d: Date, o: Intl.DateTimeFormatOptions) => d.toLocaleDateString("en-GB", o);
+/** The words of a date in the home's order (Settings → General). */
+function said(d: Date, o: Intl.DateTimeFormatOptions): string {
+  const parts = new Intl.DateTimeFormat("en-GB", o).formatToParts(d);
+  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value;
+  const [day, month] = [part("day"), part("month")];
+  return day && month ? dateWords({ weekday: part("weekday"), day, month, year: part("year") }) : d.toLocaleDateString("en-GB", o);
+}
 
 export function ordinal(n: number): string {
   const end = n % 100 >= 11 && n % 100 <= 13 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th");
@@ -98,8 +119,7 @@ export function periodTitle(period: EnergyPeriod, start: string, now = new Date(
   }
   if (period === "week") {
     const end = dayDate(start, 6);
-    if (d <= now && now < dayDate(start, 7) && now.getDay() !== 1) return "This week";
-    if (sameDay(d, now)) return "This week";
+    if ((d <= now && now < dayDate(start, 6)) || sameDay(d, now) || sameDay(end, now)) return "This week";
     const month = d.getMonth() === end.getMonth() ? {} : ({ month: "long" } as const);
     return `${said(d, { day: "numeric", ...month })} – ${said(end, { day: "numeric", month: "long", ...yearIfOther(end, now) })}`;
   }
@@ -108,12 +128,12 @@ export function periodTitle(period: EnergyPeriod, start: string, now = new Date(
 }
 
 /** What the total is compared with: "Yesterday by 17:00", "November by the 16th", or the whole one before. */
-export function previousTitle(use: Pick<EnergyUse, "period" | "start" | "before"> & { previous: { until: number | null } }, now = new Date()): string {
+export function previousTitle(use: Pick<EnergyUse, "period" | "start" | "before"> & { previous: { until: string | null } }, now = new Date()): string {
   const start = use.before ?? use.start;
   const name = periodTitle(use.period, start, now);
   if (use.previous.until === null) return name;
   const at = new Date(use.previous.until);
-  if (use.period === "day") return `${name} by ${at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`;
+  if (use.period === "day") return `${name} by ${timeText(at)}`;
   if (use.period === "week") return `Last week by ${said(at, { weekday: "long" })}`;
   if (use.period === "month") return `${name} by the ${ordinal(at.getDate())}`;
   return `${name} by ${said(at, { day: "numeric", month: "long" })}`;
@@ -122,11 +142,10 @@ export function previousTitle(use: Pick<EnergyUse, "period" | "start" | "before"
 /** Under a bar, and in its pop-up. */
 export function barLabels(use: Pick<EnergyUse, "period" | "start" | "bars">): { short: string[]; long: string[] } {
   const n = use.bars.length;
-  const two = (h: number) => String(h).padStart(2, "0");
   // The days the clock changes have 23 or 25 hours: those show the real times.
   const hour = (i: number) => (n === 24 ? i : new Date(use.bars[i]!).getHours());
   const out = use.bars.map((_, i): [string, string] => {
-    if (use.period === "day") return [`${two(hour(i))}:00`, `${two(hour(i))}:00 – ${two((hour(i) + 1) % 24)}:00`];
+    if (use.period === "day") return [hourMinute(hour(i), 0), `${hourMinute(hour(i), 0)} – ${hourMinute((hour(i) + 1) % 24, 0)}`];
     if (use.period === "year") {
       const d = new Date(dayDate(use.start).getFullYear(), i, 1, 12);
       return [said(d, { month: "short" }), said(d, { month: "long", year: "numeric" })];

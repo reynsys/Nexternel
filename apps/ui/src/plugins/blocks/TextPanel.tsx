@@ -1,4 +1,5 @@
 import { Box, Stack, Typography } from "@mui/material";
+import { clockTime } from "../../lib/full-date";
 import { usePanelContent } from "./use-panel-content";
 
 
@@ -44,7 +45,7 @@ export function TextPanel({ pluginId, panelId, label, extensionName }: { pluginI
         ))}
       </Box>
       <Typography variant="caption" color="text.secondary">
-        Written {new Date(content.updatedAt).toLocaleString(undefined, { weekday: "short", hour: "2-digit", minute: "2-digit" })}
+        Written {new Date(content.updatedAt).toLocaleDateString(undefined, { weekday: "short" })}, {clockTime(content.updatedAt)}
       </Typography>
     </Stack>
   );

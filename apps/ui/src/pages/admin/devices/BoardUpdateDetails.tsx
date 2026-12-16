@@ -5,6 +5,7 @@ import ContentCopyRoundedIcon from "@mui/icons-material/ContentCopyRounded";
 import { api, type BoardUpdateLog } from "../../../api";
 import { CODE_TEXT } from "../../../lib/appearance/type";
 import { StepIcon } from "./BoardUpdatesCard";
+import { clockTime, shortDateTime } from "../../../lib/full-date";
 import { copyTextToClipboard } from "../../../lib/copyText";
 
 /**
@@ -61,7 +62,7 @@ function BoardUpdateDetailsDialog({ logId, name, onClose }: { logId: string; nam
                   {entry.message}
                 </Typography>
                 <Typography variant="caption" color="text.secondary">
-                  {new Date(entry.startedAt).toLocaleString()} – {new Date(entry.finishedAt).toLocaleTimeString()}
+                  {shortDateTime(entry.startedAt)} – {clockTime(entry.finishedAt)}
                 </Typography>
               </Box>
             </Stack>

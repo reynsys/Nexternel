@@ -1,3 +1,4 @@
+import { hourMinute } from "@nexternel/domain";
 import { useCallback, useEffect, useState } from "react";
 import {
   Alert,
@@ -164,7 +165,7 @@ export function AutomaticBackupsSection() {
             >
               {HOURS.map((h) => (
                 <MenuItem key={h} value={h}>
-                  {String(h).padStart(2, "0")}:00
+                  {hourMinute(h, 0)}
                 </MenuItem>
               ))}
             </Select>

@@ -1,3 +1,4 @@
+import { timeText } from "@nexternel/domain";
 import { metricValueColorFromTheme } from "../../skins/metricColors";
 import { useEffect, useState } from "react";
 import { Box, Typography, useTheme } from "@mui/material";
@@ -7,6 +8,7 @@ import { parseClockConfig, type ClockConfig } from "./clock-config";
 import { panelContentRootSx } from "../../components/DashboardTileBody";
 import { ITEM_NEEDS } from "../../lib/panel-item-grid";
 import { useReportPanelItems } from "../../lib/panel-items-context";
+import { fullDate } from "../../lib/full-date";
 import { useDashboardTileChrome } from "../../lib/dashboard-tile-context";
 
 function useNow(intervalMs = 1000) {
@@ -123,16 +125,8 @@ function DigitalFace({
   fontFamily: string;
 }) {
   const theme = useTheme();
-  const time = now.toLocaleTimeString(undefined, {
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  });
-  const date = now.toLocaleDateString(undefined, {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-  });
+  const time = timeText(now, true);
+  const date = fullDate(now, undefined, false);
   const fill = clock.color === "accent" ? metricValueColorFromTheme(theme) : theme.palette.text.primary;
   const weight = clock.bold ? 700 : 400;
 

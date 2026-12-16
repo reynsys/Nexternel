@@ -1,3 +1,4 @@
+import { timeText } from "@nexternel/domain";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { PageHeader } from "../../components/PageHeader";
 import AddIcon from "@mui/icons-material/Add";
@@ -55,7 +56,7 @@ type AlertSettings = { speedLimit: number; quietOn: boolean; quietFrom: string; 
 type PageProps = { pluginId: string; pageId: string; title: string; mapPanelId: string | null };
 type Call = <T>(action: string, params?: Record<string, unknown>) => Promise<T>;
 
-const clock = (at: string) => new Date(at).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+const clock = (at: string) => timeText(at);
 const REPLAY_STEP_MS = 120;
 const SETTINGS_TAB = 4;
 const RESTART_CHECKS_MS = [2000, 5000, 9000];

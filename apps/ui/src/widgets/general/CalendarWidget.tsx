@@ -1,3 +1,4 @@
+import { homeFormat } from "@nexternel/domain";
 import { useEffect, useMemo, useState } from "react";
 import { Box, Button, Typography } from "@mui/material";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
@@ -19,7 +20,9 @@ import { usePanelData } from "../../lib/sample-data";
 import { usePanelPoll } from "../../lib/usePanelPoll";
 import { useSkin } from "../../skins/SkinProvider";
 
-const WEEK_DAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
+const WEEK_DAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
+/** From the home's first day of the week. */
+const weekDays = () => WEEK_DAYS.map((_, i) => WEEK_DAYS[(i + homeFormat().weekStart) % 7]!);
 /** A wall screen left on another month goes back to this one. */
 const BACK_TO_NOW_MS = 2 * 60_000;
 const MAX_DOTS = 4;
@@ -193,7 +196,7 @@ export function CalendarWidget({ widget: _widget }: { widget: WidgetInstance }) 
             textAlign: "center",
           })}
         >
-          {WEEK_DAYS.map((d) => (
+          {weekDays().map((d) => (
             <Typography
               key={d}
               variant="caption"

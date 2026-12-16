@@ -1,3 +1,4 @@
+import { timeText } from "@nexternel/domain";
 import fs from "fs";
 import { getPool } from "../db.js";
 import { addNotification, type NotificationLevel } from "../notifications/service.js";
@@ -73,7 +74,7 @@ let mqttDownSince: number | null = null;
 let mqttReported = false;
 let disk: "ok" | "low" | "very-low" | null = null;
 
-const clock = (d: Date) => d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+const clock = (d: Date) => timeText(d);
 const minutesText = (m: number) => (m < 1 ? "less than a minute" : `${m} minute${m === 1 ? "" : "s"}`);
 
 /** Whether the bell already has this message (from `since` on): what was reported survives restarts. */

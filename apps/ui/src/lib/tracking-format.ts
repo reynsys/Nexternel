@@ -1,3 +1,5 @@
+import { daysIntoWeek } from "@nexternel/domain";
+
 /** Local midnight to local midnight for a yyyy-mm-dd date. */
 export function dayRange(date: string): { from: string; to: string } {
   const [y, m, d] = date.split("-").map(Number);
@@ -18,10 +20,10 @@ export function duration(minutes: number): string {
   return hours % 24 ? `${days} ${days === 1 ? "day" : "days"} ${hours % 24} h` : `${days} ${days === 1 ? "day" : "days"}`;
 }
 
-/** Start of the week (Monday) a date falls in. */
+/** Start of the week (the home's first day) a date falls in. */
 export function weekStart(date: Date): Date {
   const start = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-  start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+  start.setDate(start.getDate() - daysIntoWeek(start.getDay()));
   return start;
 }
 

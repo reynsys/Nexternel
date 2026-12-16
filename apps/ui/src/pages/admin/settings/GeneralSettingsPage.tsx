@@ -1,12 +1,12 @@
 /**
  * Settings → General: what is the same for the whole home (Rey 16/12: one place for it, not spread over
- * pages). Small tiles, each with its own window. The clock (12 or 24 hours) and the first day of the week
- * belong here too; until then the browser decides the clock and weeks start on Monday.
+ * pages), in three groups side by side. Each choice has its own window. The home's name is not here: that is
+ * its Nexternel Anywhere name. Nor is °F: readings, limits and automations all work in the sensors' own unit.
  */
-import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { Alert, Box, Button, Card, CardContent, FormControl, InputLabel, MenuItem, Paper, Select, Typography } from "@mui/material";
-import { CURRENCIES, currencyOf } from "@nexternel/domain";
-import { api } from "../../../api";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Alert, Autocomplete, Box, Button, Card, CardContent, FormControl, InputLabel, MenuItem, Paper, Select, TextField, Typography } from "@mui/material";
+import { CLOCKS, CURRENCIES, currencyOf, DATE_ORDERS, WEEK_STARTS, WIND_UNITS, type HomeFormat } from "@nexternel/domain";
+import { api, type DashboardSummary, type General } from "../../../api";
 import { EditWindow } from "../../../components/EditWindow";
 import { PlaceSearch, type ChosenPlace } from "../../../components/PlaceSearch";
 import { useLiveChanges } from "../../../lib/live-changes";
@@ -14,60 +14,140 @@ import { hasPermission } from "../../../lib/permissions";
 import { useShellAuth } from "../../../skins/useShellAuth";
 import { useContentSurfaceSx } from "../../../skins/useSurfaceStyles";
 
-type General = { place: ChosenPlace | null; currency: string };
+type Data = { place: ChosenPlace | null; currency: string; general: General; dashboards: DashboardSummary[] };
+
+const CLOCK_WORDS: Record<HomeFormat["clock"], string> = { "24": "24-hour (17:30)", "12": "12-hour (5:30 pm)" };
+const DATE_WORDS: Record<HomeFormat["date"], string> = { dmy: "Day first (31/12/2026)", mdy: "Month first (12/31/2026)", ymd: "Year first (2026-12-31)" };
+const DAY_WORDS: Record<HomeFormat["weekStart"], string> = { 1: "Monday", 0: "Sunday", 6: "Saturday" };
+const zoneWords = (zone: string) => zone.replace(/_/g, " ");
+
+type Open = "place" | "zone" | "dashboard" | "currency" | "clock" | "date" | "weekStart" | "wind";
 
 export function GeneralSettingsPage() {
   const surfaceSx = useContentSurfaceSx();
   const { isAdmin, permissions } = useShellAuth();
   const canEdit = hasPermission(permissions, "editDevices", Boolean(isAdmin));
-  const [data, setData] = useState<General | null>(null);
+  const canDashboards = hasPermission(permissions, "editDashboards", Boolean(isAdmin));
+  const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [open, setOpen] = useState<"place" | "currency" | null>(null);
+  const [open, setOpen] = useState<Open | null>(null);
 
   const load = useCallback(async () => {
     try {
-      const [{ place }, { currency }] = await Promise.all([api.automations(), api.energySettings()]);
-      setData({ place, currency });
+      const [{ place }, { currency }, { general }, { dashboards }] = await Promise.all([api.automations(), api.energySettings(), api.general(), api.dashboards()]);
+      setData({ place, currency, general, dashboards });
       setError(null);
     } catch (err) {
       setError(err instanceof Error && err.message ? err.message : "Could not load");
     }
   }, []);
   useEffect(() => void load(), [load]);
-  useLiveChanges(["energy", "automations"], load);
+  useLiveChanges(["energy", "automations", "general", "dashboards"], load);
 
   if (!data) return error ? <Alert severity="error">{error}</Alert> : null;
+  const { general, dashboards } = data;
   const currency = currencyOf(data.currency);
+  const first = dashboards.find((d) => d.isDefault) ?? null;
   const close = () => setOpen(null);
   const saved = async () => {
     await load();
     setOpen(null);
   };
+  const row = (what: Open, label: string, value: ReactNode, may = canEdit) => <Choice label={label} value={value} onEdit={may ? () => setOpen(what) : undefined} />;
+  /** One of a few: the same window for each. */
+  const pick = <K extends keyof HomeFormat>(key: K, label: string, options: readonly HomeFormat[K][], words: (v: HomeFormat[K]) => string) => (
+    <PickWindow
+      label={label}
+      value={String(general[key])}
+      options={options.map((v) => ({ value: String(v), text: words(v) }))}
+      onClose={close}
+      save={async (v) => {
+        await api.generalChange({ [key]: options.find((o) => String(o) === v) });
+        await saved();
+      }}
+    />
+  );
+
   return (
     <>
       <Card sx={surfaceSx}>
         <CardContent>
-          {error ? <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert> : null}
-          <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 240px), 1fr))", gap: 1.5 }}>
-            <Choice label="Location" value={data.place?.name ?? "Not set"} onEdit={canEdit ? () => setOpen("place") : undefined} />
-            <Choice label="Currency" value={`${currency.name} (${currency.symbol})`} onEdit={canEdit ? () => setOpen("currency") : undefined} />
+          {error ? (
+            <Alert severity="error" sx={{ mb: 2 }}>
+              {error}
+            </Alert>
+          ) : null}
+          <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))", gap: 2, alignItems: "start" }}>
+            <Group title="Home">
+              {row("place", "Location", data.place?.name ?? "Not set")}
+              {row("zone", "Time zone", zoneWords(general.timeZone))}
+              {row("dashboard", "First dashboard", first?.name ?? "Not set", canDashboards)}
+            </Group>
+            <Group title="Date and time">
+              {row("clock", "Clock", CLOCK_WORDS[general.clock])}
+              {row("date", "Date", DATE_WORDS[general.date])}
+              {row("weekStart", "Week starts on", DAY_WORDS[general.weekStart])}
+            </Group>
+            <Group title="Units">
+              {row("currency", "Currency", `${currency.name} (${currency.symbol})`)}
+              {row("wind", "Wind speed", general.wind)}
+            </Group>
           </Box>
         </CardContent>
       </Card>
       {open === "place" ? <PlaceWindow place={data.place} onClose={close} onSaved={saved} /> : null}
-      {open === "currency" ? <CurrencyWindow code={currency.code} onClose={close} onSaved={saved} /> : null}
+      {open === "zone" ? <ZoneWindow zone={general.timeZone} onClose={close} onSaved={saved} /> : null}
+      {open === "currency" ? (
+        <PickWindow
+          label="Currency"
+          value={currency.code}
+          options={CURRENCIES.map((c) => ({ value: c.code, text: `${c.name} (${c.symbol})` }))}
+          onClose={close}
+          save={async (code) => {
+            await api.energyCurrency(code);
+            await saved();
+          }}
+        />
+      ) : null}
+      {open === "dashboard" ? (
+        <PickWindow
+          label="First dashboard"
+          value={first?.id ?? ""}
+          options={dashboards.map((d) => ({ value: d.id, text: d.name }))}
+          onClose={close}
+          save={async (id) => {
+            await api.saveDashboard(id, { isDefault: true });
+            await saved();
+          }}
+        />
+      ) : null}
+      {open === "clock" ? pick("clock", "Clock", CLOCKS, (v) => CLOCK_WORDS[v]) : null}
+      {open === "date" ? pick("date", "Date", DATE_ORDERS, (v) => DATE_WORDS[v]) : null}
+      {open === "weekStart" ? pick("weekStart", "Week starts on", WEEK_STARTS, (v) => DAY_WORDS[v]) : null}
+      {open === "wind" ? pick("wind", "Wind speed", WIND_UNITS, (v) => v) : null}
     </>
+  );
+}
+
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <Paper variant="inset" component="section" sx={{ px: 2, pt: 1.5, pb: 0.5, minWidth: 0 }}>
+      <Typography variant="subtitle1" component="h2" fontWeight="fontWeightBold" sx={{ mb: 0.5 }}>
+        {title}
+      </Typography>
+      {children}
+    </Paper>
   );
 }
 
 function Choice({ label, value, onEdit }: { label: string; value: ReactNode; onEdit?: () => void }) {
   return (
-    <Paper variant="inset" sx={{ p: 1.5, minWidth: 0, display: "flex", alignItems: "center", gap: 1.5 }}>
+    <Box sx={{ py: 1.25, minWidth: 0, display: "flex", alignItems: "center", gap: 1.5, borderTop: 1, borderColor: "divider" }}>
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Typography variant="body2" color="text.secondary">
           {label}
         </Typography>
-        <Typography variant="subtitle1" component="div" fontWeight="fontWeightBold" sx={{ overflowWrap: "anywhere" }}>
+        <Typography component="div" fontWeight="fontWeightBold" sx={{ overflowWrap: "anywhere" }}>
           {value}
         </Typography>
       </Box>
@@ -76,7 +156,25 @@ function Choice({ label, value, onEdit }: { label: string; value: ReactNode; onE
           Edit
         </Button>
       ) : null}
-    </Paper>
+    </Box>
+  );
+}
+
+function PickWindow({ label, value: was, options, onClose, save }: { label: string; value: string; options: { value: string; text: string }[]; onClose: () => void; save: (value: string) => Promise<void> }) {
+  const [value, setValue] = useState(was);
+  return (
+    <EditWindow title={label} ready={Boolean(value)} onClose={onClose} save={() => save(value)}>
+      <FormControl size="small" fullWidth>
+        <InputLabel id="general-pick">{label}</InputLabel>
+        <Select labelId="general-pick" label={label} value={value} onChange={(e) => setValue(e.target.value)}>
+          {options.map((o) => (
+            <MenuItem key={o.value} value={o.value}>
+              {o.text}
+            </MenuItem>
+          ))}
+        </Select>
+      </FormControl>
+    </EditWindow>
   );
 }
 
@@ -97,27 +195,20 @@ function PlaceWindow({ place: was, onClose, onSaved }: { place: ChosenPlace | nu
   );
 }
 
-function CurrencyWindow({ code: was, onClose, onSaved }: { code: string; onClose: () => void; onSaved: () => Promise<void> }) {
-  const [code, setCode] = useState(was);
+function ZoneWindow({ zone: was, onClose, onSaved }: { zone: string; onClose: () => void; onSaved: () => Promise<void> }) {
+  const [zone, setZone] = useState<string | null>(was);
+  const zones = useMemo(() => [...new Set([was, ...Intl.supportedValuesOf("timeZone")])].sort(), [was]);
   return (
     <EditWindow
-      title="Currency"
+      title="Time zone"
+      ready={zone !== null}
       onClose={onClose}
       save={async () => {
-        await api.energyCurrency(code);
+        await api.generalChange({ timeZone: zone! });
         await onSaved();
       }}
     >
-      <FormControl size="small" fullWidth>
-        <InputLabel id="energy-currency">Currency</InputLabel>
-        <Select labelId="energy-currency" label="Currency" value={code} onChange={(e) => setCode(e.target.value)}>
-          {CURRENCIES.map((c) => (
-            <MenuItem key={c.code} value={c.code}>
-              {c.name} ({c.symbol})
-            </MenuItem>
-          ))}
-        </Select>
-      </FormControl>
+      <Autocomplete size="small" options={zones} value={zone} onChange={(_, v) => setZone(v)} getOptionLabel={zoneWords} renderInput={(params) => <TextField {...params} label="Time zone" />} />
     </EditWindow>
   );
 }

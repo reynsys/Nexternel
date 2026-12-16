@@ -191,7 +191,7 @@ export function EnergySettingsPage() {
       </Card>
 
       {open?.what === "meter" ? <MeterWindow source={open.source} data={data} currency={currency} onClose={close} onSaved={saved} /> : null}
-      {open?.what === "dashboard" ? <EnergyOnDashboardWindow onClose={close} /> : null}
+      {open?.what === "dashboard" ? <EnergyOnDashboardWindow withDevices={data.devices.some((d) => d.on)} onClose={close} /> : null}
     </>
   );
 }
@@ -209,6 +209,7 @@ function Empty({ text, children }: { text: string; children?: ReactNode }) {
 /** A meter in the list: its reading, then the price it has today. */
 function MeterText({ source, data, currency }: { source: EnergySource; data: EnergySettings; currency: Currency }) {
   const reading = data.readings.find((r) => r.id === source.itemId);
+  const second = source.secondItemId ? data.readings.find((r) => r.id === source.secondItemId) : null;
   const price = priceOn(source.prices, dayText(new Date()));
   const unit = source.unit === "m³" && source.kwhPerM3 !== null ? "kWh" : source.unit;
   const small = (n: number) => `${numberText(n * 100)}${currency.minor}`;
@@ -217,6 +218,11 @@ function MeterText({ source, data, currency }: { source: EnergySource; data: Ene
   return (
     <>
       <Typography variant="body2" sx={{ overflowWrap: "anywhere" }}>{reading ? readingName(reading) : "—"}</Typography>
+      {second ? (
+        <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: "anywhere" }}>
+          Second meter: {readingName(second)}
+        </Typography>
+      ) : null}
       {source.kind === "solar" || source.kind === "battery" || !data.costs ? null : (
         <Typography variant="body2" color="text.secondary">
           {[perUnit, standing].filter(Boolean).join(" · ") || "No price"}
@@ -248,6 +254,7 @@ function MeterWindow({ source, data, currency, onClose, onSaved }: { source: Ene
   const [name, setName] = useState(source?.name ?? "");
   const [itemId, setItemId] = useState(source?.itemId ?? "");
   const [sentItemId, setSentItemId] = useState(source?.sentItemId ?? "");
+  const [secondItemId, setSecondItemId] = useState(source?.secondItemId ?? "");
   const [chargeItemId, setChargeItemId] = useState(source?.chargeItemId ?? "");
   const [fills, setFills] = useState(source?.fillsAboveZero ?? true);
   const [inKwh, setInKwh] = useState(source ? source.kwhPerM3 !== null : true);
@@ -273,7 +280,7 @@ function MeterWindow({ source, data, currency, onClose, onSaved }: { source: Ene
   const firstDay = source?.since ?? dayText(new Date(Date.now() - 30 * 24 * 3_600_000));
   const [rows, setRows] = useState<PriceRow[]>(() => (source?.prices.length ? source.prices.map(rowOf) : [{ key: 0, price: "", standing: "", every: "day", from: firstDay }]));
 
-  const used = new Set(data.sources.filter((s) => s.id !== source?.id).map((s) => s.itemId));
+  const used = new Set(data.sources.filter((s) => s.id !== source?.id).flatMap((s) => [s.itemId, s.secondItemId ?? ""]));
   const choices = data.readings.filter((r) => measuresEnergy(kind, r.unit) && !used.has(r.id));
 
   const wrong = (text: string) => Boolean(text.trim()) && typedNumber(text) === null;
@@ -289,7 +296,7 @@ function MeterWindow({ source, data, currency, onClose, onSaved }: { source: Ene
       const money = (n: number | null, times: number) => Number(((n ?? 0) / times).toFixed(8));
       return [{ from: r.from, unitPrice: money(price, unitTimes), standing: money(standing, standingTimes(r.every)), every: r.every }];
     });
-    const body: EnergySourceBody = { kind, name: name.trim(), itemId, sentItemId: sentItemId || null, chargeItemId: chargeItemId || null, fillsAboveZero: fills, kwhPerM3: inKwh ? typedNumber(perM3) || GAS_KWH_PER_M3 : null, prices: kind === "solar" || kind === "battery" ? [] : prices };
+    const body: EnergySourceBody = { kind, name: name.trim(), itemId, sentItemId: sentItemId || null, secondItemId: kind === "electricity" && secondItemId !== itemId ? secondItemId || null : null, chargeItemId: chargeItemId || null, fillsAboveZero: fills, kwhPerM3: inKwh ? typedNumber(perM3) || GAS_KWH_PER_M3 : null, prices: kind === "solar" || kind === "battery" ? [] : prices };
     if (source) await api.energySourceChange(source.id, body);
     else await api.energySourceAdd(body);
     await onSaved();
@@ -321,6 +328,7 @@ function MeterWindow({ source, data, currency, onClose, onSaved }: { source: Ene
               setKind(e.target.value as EnergyKind);
               setItemId("");
               setSentItemId("");
+              setSecondItemId("");
               setChargeItemId("");
             }}
           >
@@ -352,6 +360,15 @@ function MeterWindow({ source, data, currency, onClose, onSaved }: { source: Ene
             </Typography>
           ) : null}
         </Box>
+        {kind === "electricity" ? (
+          <ReadingSelect
+            label="Second meter"
+            value={secondItemId === itemId ? "" : secondItemId}
+            readings={choices.filter((r) => r.id !== itemId && (!reading || r.device !== reading.device))}
+            none="None"
+            onChange={setSecondItemId}
+          />
+        ) : null}
         {kind === "solar" ? (
           <ReadingSelect
             label="Sent to the grid"

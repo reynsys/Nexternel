@@ -21,6 +21,7 @@ import type { DomainExport } from "./domain-export.js";
 import { sanitizeDomainForRestore } from "./domain-sanitize.js";
 import { readAnywhereSettings, validAnywhereName, writeAnywhereSettings } from "../system/anywhere.js";
 import { parseAutomation } from "@nexternel/domain";
+import { keepGeneral, readChoices } from "../system/general.js";
 import { getTermsRecord, parsePlace, setHome, setPlace, writeTermsRecord } from "../system/home.js";
 import { applyHttps } from "../system/https.js";
 
@@ -595,6 +596,7 @@ export async function restoreDomain(
 
   const place = parsePlace(domain.place);
   if (place) await setPlace(place).catch(() => undefined);
+  if (domain.general) await keepGeneral(readChoices(domain.general)).catch(() => undefined);
 
   // Nexternel Anywhere comes back with its name and key, switched OFF: one click turns it on.
   // (Restoring the same backup on a second server must not make two servers share one address.)

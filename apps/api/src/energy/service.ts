@@ -26,6 +26,7 @@ import { subscribeLive } from "../telemetry/state-cache.js";
 import { readLook, readPrices } from "./backup.js";
 import { measuredDevices, powerItemFor, type Measured } from "./choices.js";
 import { counterStep, powerStep, spread, type MeterState, type Used } from "./meter.js";
+import { SecondMeter } from "./second.js";
 import { barsOf, dayOf, midnightBefore, parseDay, periodOf, sameMomentBefore } from "./period.js";
 import {
   addUse,
@@ -67,6 +68,8 @@ type Track = {
   itemId: string;
   /** The unit its use is kept in. */
   unit: string;
+  /** The second meter of the source with this key; its own key is secondKey(). */
+  secondOf?: string;
   /** Where power below zero goes: sent to the grid. */
   belowZero: string | null;
   state: MeterState | null;
@@ -81,6 +84,10 @@ let looks: EnergyLooks = {};
 let tracks = new Map<string, Track>();
 let byItem = new Map<string, Track[]>();
 let pending = new Map<string, Map<number, number>>();
+/** By the main meter's key. */
+let seconds = new Map<string, SecondMeter>();
+const startedAt = Date.now();
+const secondKey = (id: string) => `${id}#2`;
 let log: Pick<FastifyBaseLogger, "warn"> | null = null;
 let started = false;
 let queue: Promise<unknown> = Promise.resolve();
@@ -106,11 +113,36 @@ function step(t: Track, raw: number, at: number, holdMs: number): void {
   const r = power
     ? powerStep(t.state, { value, at }, holdMs)
     : counterStep(t.state, { value, at }, { maxPerHour: MOST_PER_HOUR[t.unit] ?? 1000, midnight: midnightBefore });
-  t.changed ||= r.state !== t.state;
+  const was = t.state;
+  t.changed ||= r.state !== was;
   t.state = r.state;
-  if (r.used && r.used.amount < 0) {
-    if (t.belowZero) add(t.belowZero, { ...r.used, amount: -r.used.amount });
-  } else add(t.key, r.used);
+  if (t.secondOf) {
+    seconds.get(t.secondOf)?.saw(r.used);
+    takeOver(t.secondOf);
+    return;
+  }
+  // The second meter counts for the time this one was silent.
+  const counted = Boolean(was) && (!power || at - was!.at <= holdMs);
+  for (const u of (at > (was?.at ?? 0) && seconds.get(t.key)?.mainReported(at, counted)) || []) count(t, u);
+  count(t, r.used);
+}
+
+function count(t: Track, used: Used | null): void {
+  if (used && used.amount < 0) {
+    if (t.belowZero) add(t.belowZero, { ...used, amount: -used.amount });
+  } else add(t.key, used);
+}
+
+/** The main meter gives no reading any more: the second one counts from its last one on. */
+function takeOver(key: string): void {
+  const main = tracks.get(key);
+  const second = seconds.get(key);
+  if (!main || !second || main.filling || numberOf(knownItems.known(main.itemId).live?.value) !== null) return;
+  // Just after a start nothing has reported yet: that is not silence.
+  if (Date.now() - startedAt < CONNECTIVITY_SENSOR_ACTIVE_MS) return;
+  for (const u of second.takeOver(main.state?.at ?? 0)) count(main, u);
+  // Once back it starts afresh: a total so far would count this time again.
+  if (main.state) [main.state, main.changed] = [null, true];
 }
 
 /** Once a minute: power that stays the same goes on being used, also when its device reports only changes. */
@@ -127,15 +159,15 @@ function tick(): void {
 /** Save what was added up since the last time. One at a time, in order. */
 function flush(): Promise<void> {
   const run = queue.then(async () => {
-    const changed = [...tracks.values()].filter((t) => t.changed && t.state);
+    const changed = [...tracks.values()].filter((t) => t.changed);
     if (!pending.size && !changed.length) return;
     const taken = pending;
     pending = new Map();
     for (const t of changed) t.changed = false;
     const rows: UseRow[] = [...taken].flatMap(([key, slots]) => [...slots].map(([at, used]) => ({ key, at, used })));
-    const meters: MeterRow[] = changed.map((t) => ({ key: t.key, itemId: t.itemId, value: t.state!.value, at: t.state!.at }));
+    const meters: MeterRow[] = changed.filter((t) => t.state).map((t) => ({ key: t.key, itemId: t.itemId, value: t.state!.value, at: t.state!.at }));
     try {
-      await addUse(rows, meters);
+      await addUse(rows, meters, changed.filter((t) => !t.state).map((t) => t.key));
     } catch (err) {
       for (const t of changed) t.changed = true;
       for (const r of rows) {
@@ -177,6 +209,7 @@ function wanted(): Omit<Track, "state" | "changed" | "filling">[] {
   const out: Omit<Track, "state" | "changed" | "filling">[] = [];
   for (const s of counted()) {
     out.push({ key: s.id, itemId: s.itemId, unit: s.unit, belowZero: s.kind === "electricity" && !solar?.sentItemId ? SENT_KEY : null });
+    if (s.kind === "electricity" && s.secondItemId) out.push({ key: secondKey(s.id), itemId: s.secondItemId, unit: "kWh", belowZero: null, secondOf: s.id });
     if (s.kind === "solar" && s.sentItemId) out.push({ key: SENT_KEY, itemId: s.sentItemId, unit: "kWh", belowZero: null });
   }
   for (const id of deviceItems) out.push({ key: id, itemId: id, unit: "kWh", belowZero: null });
@@ -199,11 +232,13 @@ async function load(): Promise<void> {
     }
     const m = kept.get(w.key);
     const state = m && m.itemId === w.itemId && (!now || now.unit === w.unit) ? { value: m.value, at: m.at } : null;
-    const t: Track = { ...w, state, changed: false, filling: !state };
+    const t: Track = { ...w, state, changed: false, filling: !state && !w.secondOf };
     next.set(w.key, t);
-    if (!state) fresh.push(t);
+    // A second meter has no past to fill in: the main one has it.
+    if (t.filling) fresh.push(t);
   }
   tracks = next;
+  seconds = new Map([...next.values()].flatMap((t) => (t.secondOf ? [[t.secondOf, seconds.get(t.secondOf) ?? new SecondMeter()] as const] : [])));
   byItem = new Map();
   for (const t of next.values()) byItem.set(t.itemId, [...(byItem.get(t.itemId) ?? []), t]);
   for (const key of pending.keys()) if (!next.has(key) && key !== SENT_KEY) pending.delete(key);
@@ -264,12 +299,19 @@ function checkSource(raw: unknown, was: EnergySource | null): Omit<EnergySource,
   // A meter whose device is away or switched off keeps its place while other things are changed.
   if (!item && itemId !== was?.itemId) throw new EnergyRefusedError("Choose the reading.");
   if (item && !measuresEnergy(kind, item.unit)) throw new EnergyRefusedError(`${item.name} does not measure this.`);
-  if (others.some((s) => s.itemId === itemId)) throw new EnergyRefusedError("Another meter already uses this reading.");
+  if (others.some((s) => s.itemId === itemId || s.secondItemId === itemId)) throw new EnergyRefusedError("Another meter already uses this reading.");
   let sentItemId: string | null = null;
   if (kind === "solar" && typeof b.sentItemId === "string" && UUID.test(b.sentItemId)) {
     const sent = knownItems.item(b.sentItemId);
     if ((!sent && b.sentItemId !== was?.sentItemId) || (sent && !measuresEnergy("electricity", sent.unit))) throw new EnergyRefusedError("Choose the reading for what is sent to the grid.");
     sentItemId = b.sentItemId;
+  }
+  let secondItemId: string | null = null;
+  if (kind === "electricity" && typeof b.secondItemId === "string" && UUID.test(b.secondItemId)) {
+    const second = knownItems.item(b.secondItemId);
+    if ((!second && b.secondItemId !== was?.secondItemId) || (second && !measuresEnergy("electricity", second.unit))) throw new EnergyRefusedError("Choose the second meter.");
+    if (b.secondItemId === itemId || others.some((s) => s.itemId === b.secondItemId || s.sentItemId === b.secondItemId)) throw new EnergyRefusedError("Another meter already uses this reading.");
+    secondItemId = b.secondItemId;
   }
   let chargeItemId: string | null = null;
   if (kind === "battery" && typeof b.chargeItemId === "string" && UUID.test(b.chargeItemId)) {
@@ -280,7 +322,7 @@ function checkSource(raw: unknown, was: EnergySource | null): Omit<EnergySource,
   const unit = item ? energyUnitFor(item.unit) : was!.unit;
   const per = Number(b.kwhPerM3);
   const kwhPerM3 = kind === "gas" && unit === "m³" && b.kwhPerM3 !== null ? (per > 0 && per < 100 ? per : GAS_KWH_PER_M3) : null;
-  return { kind, name, itemId, sentItemId, chargeItemId, fillsAboveZero: b.fillsAboveZero !== false, unit, kwhPerM3, prices: kind === "solar" || kind === "battery" ? [] : readPrices(b.prices) };
+  return { kind, name, itemId, sentItemId, secondItemId, chargeItemId, fillsAboveZero: b.fillsAboveZero !== false, unit, kwhPerM3, prices: kind === "solar" || kind === "battery" ? [] : readPrices(b.prices) };
 }
 
 /** The use kept so far, put in the new meter's unit. */
@@ -302,7 +344,7 @@ const isCharge = (c: CapabilityRow) => c.unit?.trim() === "%" && /batter|charge|
 /** Devices that can be shown: everything that measures its own use, but not the home's meters. */
 function offered(): (Measured & { on: boolean; icon: string | null; colour: string | null; autoName: string; autoIcon: string | null; ownIcon: string | null })[] {
   const all = knownItems.all().filter((c) => c.connection !== "calculated");
-  const meters = new Set(sources.flatMap((s) => [s.itemId, s.sentItemId ?? ""]));
+  const meters = new Set(sources.flatMap((s) => [s.itemId, s.sentItemId ?? "", s.secondItemId ?? ""]));
   const on = new Set(deviceItems);
   return measuredDevices(all)
     .filter((m) => !m.itemIds.some((id) => meters.has(id)))
@@ -433,7 +475,11 @@ export const energy = {
     };
     const grid = sources.find((s) => s.kind === "electricity");
     const sun = sources.find((s) => s.kind === "solar");
-    const g = grid ? live(grid.itemId) : null;
+    let g = grid ? live(grid.itemId) : null;
+    if (grid?.secondItemId && g!.watts === null) {
+      const second = live(grid.secondItemId);
+      if (second.watts !== null) g = second;
+    }
     const s = sun ? live(sun.itemId) : null;
     const solar = s ? (s.watts === null ? null : Math.max(0, s.watts)) : null;
     const sentItem = sun?.sentItemId ? live(sun.sentItemId).watts : null;
@@ -444,13 +490,13 @@ export const energy = {
     /** Above zero: from the battery into the home. */
     const fromBattery = b?.watts == null ? null : store!.fillsAboveZero ? -b.watts : b.watts;
 
-    // Gas, water …: their meters say how much, not how fast.
-    const others = sources.filter((x) => !["electricity", "solar", "battery"].includes(x.kind));
+    // What came in today; for gas, water … that is all there is: their meters say how much, not how fast.
+    const each = counted();
     const time = Date.now();
     const start = periodOf("day", time).start;
-    const rows = others.length ? await readUse(others.map((x) => x.id), start, time + 1, "slot") : [];
-    for (const x of others) for (const [at, used] of pending.get(x.id) ?? []) if (at >= start) rows.push({ key: x.id, at, used });
-    const today = others.map((x) => {
+    const rows = each.length ? await readUse([...each.map((x) => x.id), SENT_KEY], start, time + 1, "slot") : [];
+    for (const key of [...each.map((x) => x.id), SENT_KEY]) for (const [at, used] of pending.get(key) ?? []) if (at >= start) rows.push({ key, at, used });
+    const today = each.map((x) => {
       const mine = rows.filter((r) => r.key === x.id);
       return {
         id: x.id,
@@ -476,6 +522,7 @@ export const energy = {
       home: fromGrid === null ? null : Math.max(0, fromGrid + (solar ?? 0) + (fromBattery ?? 0) - sent),
       battery: store ? { watts: fromBattery, charge, why: b?.why ?? null } : null,
       today,
+      sentToday: rows.reduce((a, r) => a + (r.key === SENT_KEY ? r.used : 0), 0),
       rest: looks.else ?? null,
       devices: offered()
         .filter((m) => m.on)
@@ -533,10 +580,11 @@ export const energy = {
         return { ...x, kind: s.kind, name: s.name, unit: shownUnit(s), why: current ? knownItems.known(s.itemId).short : null };
       }),
       sent: total.sent,
-      devices: total.devices.map((d) => ({ ...d, name: name.get(d.id)! })),
+      devices: total.devices.map((d) => ({ ...d, name: name.get(d.id)!, colour: shown.find((m) => m.id === d.id)?.colour ?? null })),
       everythingElse: total.everythingElse,
       restName: looks.else?.name ?? null,
-      previous: prev ? { until: current ? until : null, sources: prev.sources.map(({ id, used, cost }) => ({ id, used, cost })) } : null,
+      restColour: looks.else?.colour ?? null,
+      previous: prev ? { until: current ? `${dayOf(until)}T${new Date(until).toTimeString().slice(0, 5)}` : null, sources: prev.sources.map(({ id, used, cost }) => ({ id, used, cost })) } : null,
     };
   },
 };

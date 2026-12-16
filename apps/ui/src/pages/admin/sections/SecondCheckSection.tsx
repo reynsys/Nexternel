@@ -15,6 +15,7 @@ import { api, type TrustedScreen } from "../../../api";
 import { ButtonRow } from "../../../components/ButtonRow";
 import { copyTextToClipboard } from "../../../lib/copyText";
 import { useContentSurfaceSx } from "../../../skins/useSurfaceStyles";
+import { shortDate } from "../../../lib/full-date";
 import { MIN_PASSWORD_LENGTH } from "@nexternel/domain";
 
 type Setup = { key: string; accountName: string; link: string; qrSvg: string };
@@ -30,7 +31,7 @@ function onPhone(): boolean {
 
 function when(iso: string): string {
   try {
-    return new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+    return shortDate(iso);
   } catch {
     return iso;
   }

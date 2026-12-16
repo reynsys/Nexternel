@@ -3,6 +3,7 @@
  * the screen that makes them, and one way to put them in words, so the sentence an owner reads is
  * made from exactly what Nexternel will do.
  */
+import { clockText } from "./home-format.js";
 
 export type AutomationWhen =
   /** A number passing a limit, for at least `forMin` minutes. */
@@ -349,13 +350,13 @@ export function describeAutomation(d: AutomationDefinition, items: readonly Auto
             ? `${label(w.itemId)} has been ${w.is ? "on" : "off"}${held(w.forMin)}`
             : `${label(w.itemId)} is turned ${w.is ? "on" : "off"}`
           : w.type === "time"
-            ? `${w.at}${daysText(w.days)}`
+            ? `${clockText(w.at)}${daysText(w.days)}`
             : w.type === "sun"
               ? `${w.event === "sunrise" ? "Sunrise" : "Sunset"}${daysText(w.days)}`
               : PRESS_TO_START;
   const checks = d.onlyIf.map((c) =>
     c.type === "time"
-      ? `between ${c.from} and ${c.until}`
+      ? `between ${clockText(c.from)} and ${clockText(c.until)}`
       : c.type === "reading"
         ? `${label(c.itemId)} is ${c.is} ${c.value}${unit(c.itemId)}`
         : `${label(c.itemId)} ${stateText(kind(c.itemId), c.is)}`
@@ -370,7 +371,7 @@ export function describeAutomation(d: AutomationDefinition, items: readonly Auto
     f.type === "after"
       ? `after ${f.min} min`
       : f.type === "at"
-        ? `at ${f.at}`
+        ? `at ${clockText(f.at)}`
         : f.type === "back" && w.type === "reading"
           ? `when ${label(w.itemId)} is ${w.is === "above" ? "below" : "above"} ${f.value}${unit(w.itemId)}${held(f.forMin)}`
           : f.type === "back" && (w.type === "state" || w.type === "switch")

@@ -1,3 +1,4 @@
+import { dateWords, daysIntoWeek, numberDate } from "@nexternel/domain";
 import type { CalendarEntry, CalendarSource } from "../api";
 
 /** The Calendar panel's days. A day is text ("2026-12-16"), so no clock or time zone can move it. */
@@ -10,15 +11,15 @@ export function shortDay(day: string, locale?: string): string {
   const [y, m, d] = day.split("-").map(Number);
   const parts = new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "short" }).formatToParts(new Date(y!, m! - 1, d!, 12));
   const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? "";
-  return `${part("weekday")} ${part("day")} ${part("month")}`;
+  return dateWords({ weekday: part("weekday"), day: part("day"), month: part("month") });
 }
 
-/** "16/12/2026", the same way round on every screen. */
-export const numberDay = (day: string) => day.split("-").reverse().join("/");
+/** "16/12/2026", in the home's order (Settings → General). */
+export const numberDay = numberDate;
 
-/** The month's squares, Monday first; null = before the 1st. */
+/** The month's squares, from the home's first day of the week; null = before the 1st. */
 export function monthCells(year: number, month: number): (number | null)[] {
-  const before = (new Date(year, month, 1).getDay() + 6) % 7;
+  const before = daysIntoWeek(new Date(year, month, 1).getDay());
   return [...Array<null>(before).fill(null), ...Array.from({ length: new Date(year, month + 1, 0).getDate() }, (_, i) => i + 1)];
 }
 
