@@ -1,7 +1,7 @@
 /**
  * The Radio panel. Big: the station (logo, flag, country and place, language and kinds, sound
  * quality, how long it has played), the song now playing, sound bars, Previous / Play-Stop / Next,
- * volume, the Sound window, the sleep timer, Recent songs and My stations. Smaller panels keep the
+ * volume, the Sound window, the sleep timer and My stations. Smaller panels keep the
  * station and the buttons. Every Radio panel on every screen shows the home's one radio; "Play here"
  * makes the screen it is pressed on the one that makes the sound.
  */
@@ -32,7 +32,7 @@ import { announceLocalChange, useLiveChanges } from "../../lib/live-changes";
 import { ITEM_NEEDS } from "../../lib/panel-item-grid";
 import { useReportPanelItems } from "../../lib/panel-items-context";
 import { insetSx } from "../../skins/surfaceStyles";
-import { play, playHere, retry, setSleep, setVolume, stop, useRadio } from "../../lib/radio/player";
+import { play, playHere, retry, setSleep, setVolume, stationBeside, stop, useRadio } from "../../lib/radio/player";
 import { useSkin } from "../../skins/SkinProvider";
 import { readRadioShow } from "./radio-config";
 import { ICON_SIZE } from "../../lib/appearance/type";
@@ -87,8 +87,6 @@ function duration(ms: number): string {
   if (m < 60) return `${m} min`;
   return `${Math.floor(m / 60)} h ${m % 60} min`;
 }
-
-const time = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
 function Pill({ icon, label, onClick, active = false }: { icon: React.ReactNode; label: string; onClick: (e: React.MouseEvent<HTMLButtonElement>) => void; active?: boolean }) {
   return (
@@ -157,10 +155,8 @@ export function RadioWidget({ widget }: { widget: WidgetInstance }) {
   const since = radio?.since ? Date.parse(radio.since) : null;
 
   const step = (dir: 1 | -1) => {
-    if (!stations?.length) return;
-    const i = shown ? stations.findIndex((s) => s.uuid === shown.uuid) : -1;
-    const next = stations[(i + dir + stations.length) % stations.length]!;
-    play(next);
+    const next = stationBeside(stations ?? [], shown, dir);
+    if (next) play(next);
   };
 
   const toggle = () => {
@@ -198,10 +194,10 @@ export function RadioWidget({ widget }: { widget: WidgetInstance }) {
   }
 
   // Panel size decides how much fits. Under 200 high or 250 wide: only logo, name and buttons.
-  // Wide and not too low (a tablet lying down): the player on the left, the lists on the right.
-  // Otherwise the whole player above the lists; all details from 230 high, Sound and Sleep timer as
-  // words from 310 high (icons below that), the lists from 420 high. When the player would leave
-  // the lists less than three stations, it gets smaller (small logo, fewer lines, icons).
+  // Wide and not too low (a tablet lying down): the player on the left, the list on the right.
+  // Otherwise the whole player above the list; all details from 230 high, Sound and Sleep timer as
+  // words from 310 high (icons below that), the list from 420 high. When the player would leave
+  // the list less than three stations, it gets smaller (small logo, fewer lines, icons).
   const compact = box.w > 0 && (box.w < 250 || box.h < 200);
   const wide = !compact && box.w >= 600 && box.w >= box.h * 1.25 && box.h >= 260;
   const big = !compact && (wide || box.h >= 420);
@@ -210,18 +206,13 @@ export function RadioWidget({ widget }: { widget: WidgetInstance }) {
   /** A narrow panel (a phone): the list's buttons go under the list instead of in its heading. */
   const narrow = box.w > 0 && (wide ? box.w / 2 : box.w) < 400;
 
-  // The last 10 songs of this station (Nexternel keeps no more). The song playing now stays in the
-  // list, marked, so pressing Play or Stop never changes how many lines there are.
-  const recent = nowPlaying.recent.slice(0, 10);
-  const showRecent = big && show.recent && isShown(shown) && recent.length > 0;
   const showStations = big && show.stations;
-  const lists = showRecent || showStations;
 
   // The player's height at full size, measured (it depends on the text size and the panel's width).
   const [full, setFull] = useState<{ h: number; w: number } | null>(null);
   const fullKnown = full && Math.abs(full.w - box.w) < 40 ? full.h : null;
   const roomBelow = box.h - 24 - (narrow && showStations ? 48 : 0);
-  const smaller = !wide && big && lists && fullKnown !== null && roomBelow - fullKnown < LIST_MIN_PX;
+  const smaller = !wide && big && showStations && fullKnown !== null && roomBelow - fullKnown < LIST_MIN_PX;
   useLayoutEffect(() => {
     if (!smaller && top.h > 0 && (!full || Math.abs(full.h - top.h) >= 1 || Math.abs(full.w - box.w) >= 40)) setFull({ h: top.h, w: box.w });
   }, [smaller, top.h, box.w, full]);
@@ -230,16 +221,16 @@ export function RadioWidget({ widget }: { widget: WidgetInstance }) {
   const rowPx = (wide ? Math.min(420, Math.round(box.w * 0.5)) : box.w) - 24;
   const words = !smaller && rowPx >= 400;
 
-  // On a phone or upright tablet the panel grows to fit: the player's measured height plus the lists.
+  // On a phone or upright tablet the panel grows to fit: the player's measured height plus the list.
   const playerPx = Math.ceil((fullKnown ?? top.h ?? 330) / Math.max(1, textScale));
   useReportPanelItems(
     stations
       ? {
           ...ITEM_NEEDS.listRow,
           itemPx: 52,
-          count: (showStations ? Math.max(1, stations.length) : 0) + (showRecent ? recent.length : 0),
+          count: showStations ? Math.max(1, stations.length) : 0,
           across: 1,
-          extraPx: (playerPx || 330) + 24 + (showStations ? 40 : 0) + (showRecent ? 40 : 0) + (narrow && showStations ? 48 : 0),
+          extraPx: (playerPx || 330) + 24 + (showStations ? 40 : 0) + (narrow && showStations ? 48 : 0),
         }
       : null,
     true
@@ -424,7 +415,7 @@ export function RadioWidget({ widget }: { widget: WidgetInstance }) {
       sx={panelContentRootSx({ p: 1.5, gap: wide ? 2 : 1.25, overflow: "hidden", maskImage: "none", flexDirection: wide ? "row" : "column", justifyContent: big ? "flex-start" : "center" })}
       data-nx-radio
     >
-      {/* The player: beside the lists on a wide panel, above them otherwise. */}
+      {/* The player: beside the list on a wide panel, above them otherwise. */}
       <Box
         ref={top.ref}
         sx={{ display: "flex", flexDirection: "column", gap: 1.25, flexShrink: 0, minWidth: 0, ...(wide ? { width: Math.min(420, Math.round(box.w * 0.5)), justifyContent: "center" } : {}) }}
@@ -571,12 +562,12 @@ export function RadioWidget({ widget }: { widget: WidgetInstance }) {
       {error ? <PanelNotice>{error}</PanelNotice> : null}
       </Box>
 
-      {lists ? (
+      {showStations ? (
         <Box sx={{ flex: "1 1 0", minWidth: 0, minHeight: 0, display: "flex", flexDirection: "column", gap: 1.25 }}>
-        {/* The framed lists: only this part scrolls when they are longer than the panel. */}
+        {/* The framed list: only this part scrolls when it is longer than the panel. */}
         <Box sx={[insetSx(), { flex: "1 1 0", minHeight: 96, overflow: "hidden", display: "flex", flexDirection: "column" }]}>
           <Box sx={{ ...panelScrollSx, minHeight: 0, display: "flex", flexDirection: "column" }}>
-            {showStations && stations ? (
+            {stations ? (
               <Box component="section" sx={{ flexShrink: 0 }}>
                 <ListHeading label="My stations" count={stations.length} action={narrow ? undefined : stationButtons} />
                 <Box component="ul" sx={listRowsSx}>
@@ -606,47 +597,9 @@ export function RadioWidget({ widget }: { widget: WidgetInstance }) {
                 </Box>
               </Box>
             ) : null}
-            {showRecent ? (
-              <Box component="section" sx={{ flexShrink: 0 }}>
-                <ListHeading label="Recent songs" />
-                <Box component="ul" sx={listRowsSx}>
-                  {recent.map((r, i) => {
-                    const now = on && i === 0 && r.title === nowPlaying.title;
-                    return (
-                      <Box
-                        component="li"
-                        key={`${r.at}-${r.title}`}
-                        sx={(t) => ({
-                          display: "flex",
-                          gap: 1.5,
-                          alignItems: "center",
-                          px: 1.5,
-                          minHeight: 40,
-                          flexShrink: 0,
-                          bgcolor: now ? `color-mix(in srgb, ${t.palette.primary.main} 14%, transparent)` : "transparent",
-                          "&:not(:last-of-type)": { borderBottom: `1px solid ${t.palette.divider}` },
-                        })}
-                      >
-                        <Typography variant="caption" color="text.secondary" sx={{ width: 40, flexShrink: 0 }}>
-                          {time(r.at)}
-                        </Typography>
-                        <Typography variant="body2" noWrap sx={{ flex: 1, minWidth: 0 }}>
-                          {r.title}
-                        </Typography>
-                        {now ? (
-                          <Typography variant="caption" color="primary" sx={{ flexShrink: 0 }}>
-                            Playing
-                          </Typography>
-                        ) : null}
-                      </Box>
-                    );
-                  })}
-                </Box>
-              </Box>
-            ) : null}
           </Box>
         </Box>
-        {showStations && narrow ? <Box sx={{ display: "flex", justifyContent: "flex-end", flexShrink: 0 }}>{stationButtons}</Box> : null}
+        {narrow ? <Box sx={{ display: "flex", justifyContent: "flex-end", flexShrink: 0 }}>{stationButtons}</Box> : null}
         </Box>
       ) : null}
       {dialogs}

@@ -2885,7 +2885,7 @@ export type RadioStation = {
   bitrate: number;
 };
 export type RadioChoice = { value: string; label: string; count: number };
-export type RadioNow = { title: string; recent: { title: string; at: string }[] };
+export type RadioNow = { title: string };
 export type RadioPreset = { id: string; name: string; gains: number[] };
 export type RadioSound = { preset: string; gains: number[]; balance: number; night: boolean; fade: boolean; sameVolume: boolean };
 /** The home's radio: what plays, where the sound comes out, volume, sound settings, sleep timer. */

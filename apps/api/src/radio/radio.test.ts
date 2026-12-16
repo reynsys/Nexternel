@@ -106,12 +106,11 @@ test("equaliser settings: five bands within ±12 dB", () => {
   assert.equal(readGains([1, 2, 3, 4, "5"]), null);
 });
 
-test("now playing and recent songs", () => {
+test("now playing: the latest song, nothing when the station sends none", () => {
   const id = "00000000-0000-4000-8000-000000000001";
   noteTitle(id, "One");
   noteTitle(id, "Two");
-  noteTitle(id, "Two");
+  assert.equal(nowPlaying(id).title, "Two");
   noteTitle(id, "");
   assert.equal(nowPlaying(id).title, "");
-  assert.deepEqual(nowPlaying(id).recent.map((r) => r.title), ["Two", "One"]);
 });

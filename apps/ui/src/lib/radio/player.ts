@@ -8,12 +8,14 @@
  * Every open screen tells Nexternel it is here, so Nexternel knows when the playing screen closes.
  *
  * On the speaker screen the sound comes through Nexternel and goes through the equaliser, balance,
- * night mode, same-volume and volume before the speaker; the sound bars read it just before it.
+ * night mode, same-volume, a limiter (loud parts never distort) and volume before the speaker; the
+ * sound bars read it just before it.
  */
 import { useSyncExternalStore } from "react";
 import { api, getStoredAccessToken, radioListenUrl, type RadioNow, type RadioScreen, type RadioSound, type RadioStation, type SharedRadio } from "../../api";
 import { onLiveChanges } from "../live-changes";
 import { EQ_BANDS } from "./eq";
+import { mediaLines, onMediaButton, showMedia, type MediaButton } from "./media-controls";
 
 export type { RadioSound };
 
@@ -58,15 +60,20 @@ const me: string = (() => {
 
 // ---- The shared view ---------------------------------------------------------------------------
 
-let view: RadioView = { radio: null, screens: [], now: { title: "", recent: [] }, me, here: false };
+let view: RadioView = { radio: null, screens: [], now: { title: "" }, me, here: false };
 const listeners = new Set<() => void>();
 
 function publish(patch: Partial<RadioView>) {
   const next = { ...view, ...patch };
   const r = next.radio;
+  // Another station: its own song, never the one of the station before.
+  const changed = r?.station?.uuid !== view.radio?.station?.uuid;
+  if (changed) next.now = { title: "" };
   next.here = Boolean(r && r.speaker === me);
   view = next;
   for (const l of listeners) l();
+  mediaControls();
+  if (changed) void pollNow();
 }
 
 export function useRadio(): RadioView {
@@ -90,6 +97,10 @@ async function loadState() {
   try {
     const r = await api.radioState();
     if (seq !== loadSeq) return;
+    if (stopUnsent) {
+      void control({ action: "stop" });
+      return;
+    }
     const now = Date.now();
     const old = view.radio;
     const radio: SharedRadio = {
@@ -97,9 +108,7 @@ async function loadState() {
       volume: old && now - pending.volume < HOLD_MS ? old.volume : r.radio.volume,
       sound: old && now - pending.sound < HOLD_MS ? old.sound : r.radio.sound,
     };
-    const stationChanged = old?.station?.uuid !== radio.station?.uuid;
-    publish({ radio, screens: r.screens, now: stationChanged ? { title: "", recent: [] } : view.now });
-    if (stationChanged) void pollNow();
+    publish({ radio, screens: r.screens });
     follow();
   } catch {
     /* next change or the next minute */
@@ -127,6 +136,7 @@ async function sayHere() {
 export function startRadioScreen(): void {
   if (started || typeof window === "undefined") return;
   started = true;
+  onMediaButton(pressed);
   void sayHere().then(loadState);
   window.setInterval(() => void sayHere(), 20_000);
   // A missed notice is caught up within a minute.
@@ -147,14 +157,18 @@ export function startRadioScreen(): void {
 
 /** Presses from this screen still on their way: older answers must not stop the sound they started. */
 let pressing = 0;
+/** Stop was pressed here and Nexternel has not heard it yet: the radio must not start again by itself. */
+let stopUnsent = false;
 
 async function control(body: Parameters<typeof api.radioControl>[0]) {
+  if (body.action === "play" || body.action === "speaker") stopUnsent = false;
   pressing++;
   // Answers to requests sent before this press are out of date when they arrive.
   ++loadSeq;
   try {
     const r = await api.radioControl(body);
     ++loadSeq;
+    if (body.action === "stop") stopUnsent = false;
     const old = view.radio;
     const now = Date.now();
     publish({
@@ -169,7 +183,8 @@ async function control(body: Parameters<typeof api.radioControl>[0]) {
     reconcile();
   } catch {
     pressing--;
-    void loadState();
+    // An unheard Stop is sent again with the next look at the radio (within a minute).
+    if (!stopUnsent) void loadState();
   }
 }
 
@@ -184,7 +199,19 @@ export function play(station: RadioStation): void {
 }
 
 export function stop(): void {
+  stopUnsent = true;
+  // Where the sound is, it stops at once, also when Nexternel can't be reached right now (a car).
+  if (view.here) stopLocal();
+  if (view.radio) publish({ radio: { ...view.radio, status: "stopped", since: null } });
   void control({ action: "stop" });
+}
+
+/** The next (1) or previous (-1) of My stations after this one, round and round. */
+export function stationBeside(stations: readonly RadioStation[], from: RadioStation | null, dir: 1 | -1): RadioStation | null {
+  if (!stations.length) return null;
+  const i = from ? stations.findIndex((s) => s.uuid === from.uuid) : -1;
+  if (i < 0) return dir > 0 ? stations[0]! : stations[stations.length - 1]!;
+  return stations[(i + dir + stations.length) % stations.length]!;
 }
 
 /** Try again after a problem, or after the speaker asked for a touch. */
@@ -263,6 +290,9 @@ type Chain = {
   pan: StereoPannerNode;
   night: DynamicsCompressorNode;
   level: GainNode;
+  /** Hears the sound after "Same volume", before the limiter: how loud the station is. */
+  meter: AnalyserNode;
+  limiter: DynamicsCompressorNode;
   volume: GainNode;
   analyser: AnalyserNode;
 };
@@ -271,6 +301,10 @@ type LocalStatus = "idle" | "starting" | "playing" | "problem" | "needsTouch";
 let localStatus: LocalStatus = "idle";
 /** The station this screen plays (or tries to). */
 let localStation: RadioStation | null = null;
+/** The device paused the sound by itself (a phone call, another app playing). */
+let held = false;
+/** This screen has played since the page opened: its media controls stay after Stop, so Play works there. */
+let played = false;
 let audio: HTMLAudioElement | null = null;
 let chain: Chain | null = null;
 let stallTimer: number | null = null;
@@ -291,7 +325,7 @@ function reconcile() {
     if (localStation?.uuid !== want.uuid || localStatus === "idle") void startLocal(want);
     else applySound();
   } else if (localStation && !pressing) stopLocal();
-  mediaSession();
+  mediaControls();
 }
 
 function element(): HTMLAudioElement {
@@ -301,8 +335,16 @@ function element(): HTMLAudioElement {
   audio.addEventListener("playing", () => {
     if (localStatus === "idle") return;
     localStatus = "playing";
+    held = false;
+    played = true;
     retries = 0;
     report("playing");
+    mediaControls();
+  });
+  audio.addEventListener("pause", () => {
+    if (localStatus !== "playing") return;
+    held = true;
+    mediaControls();
   });
   audio.addEventListener("error", () => onDrop());
   audio.addEventListener("ended", () => onDrop());
@@ -340,6 +382,14 @@ function soundPath(): Chain | null {
   night.attack.value = 0.01;
   night.release.value = 0.4;
   const level = ctx.createGain();
+  const meter = ctx.createAnalyser();
+  meter.fftSize = METER_SIZE;
+  const limiter = ctx.createDynamicsCompressor();
+  limiter.threshold.value = -6;
+  limiter.knee.value = 0;
+  limiter.ratio.value = 20;
+  limiter.attack.value = 0.002;
+  limiter.release.value = 0.15;
   const volume = ctx.createGain();
   volume.gain.value = 0;
   const analyser = ctx.createAnalyser();
@@ -348,7 +398,7 @@ function soundPath(): Chain | null {
   // Loud music near the top, quiet parts low: the bars move instead of standing full.
   analyser.minDecibels = -85;
   analyser.maxDecibels = -12;
-  chain = { ctx, source, eq, pan, night, level, volume, analyser };
+  chain = { ctx, source, eq, pan, night, level, meter, limiter, volume, analyser };
   wire();
   applySound();
   return chain;
@@ -359,12 +409,13 @@ function wire() {
   if (!chain) return;
   const c = chain;
   const night = view.radio?.sound.night ?? false;
-  const parts: AudioNode[] = [c.source, ...c.eq, c.pan, ...(night ? [c.night] : []), c.level, c.volume, c.analyser, c.ctx.destination];
-  for (const p of [c.source, ...c.eq, c.pan, c.night, c.level, c.volume, c.analyser]) p.disconnect();
+  const parts: AudioNode[] = [c.source, ...c.eq, c.pan, ...(night ? [c.night] : []), c.level, c.meter, c.limiter, c.volume, c.analyser, c.ctx.destination];
+  for (const p of [c.source, ...c.eq, c.pan, c.night, c.level, c.meter, c.limiter, c.volume, c.analyser]) p.disconnect();
   for (let i = 0; i < parts.length - 1; i++) parts[i]!.connect(parts[i + 1]!);
 }
 
-const volumeGain = (v: number) => Math.pow(v / 100, 2);
+/** Quiet steps stay fine, and the middle of the slider is not much quieter than other players. */
+const volumeGain = (v: number) => Math.pow(v / 100, 1.5);
 let wiredNight = false;
 
 function applySound() {
@@ -389,6 +440,8 @@ async function startLocal(station: RadioStation): Promise<void> {
   clearTimers();
   localStation = station;
   localStatus = "starting";
+  held = false;
+  mediaControls();
   const c = soundPath();
   const el = element();
   if (c && c.ctx.state === "suspended") await c.ctx.resume().catch(() => undefined);
@@ -437,6 +490,7 @@ function onDrop() {
   // Stays on this station (so it is not started again by itself) until Play or Try again.
   localStatus = "problem";
   report("problem");
+  mediaControls();
 }
 
 function clearTimers() {
@@ -445,8 +499,8 @@ function clearTimers() {
   levelTimer = stallTimer = retryTimer = null;
 }
 
-/** This screen stops making sound (fading out when Fade in and out is on). */
-function stopLocal(): void {
+/** This screen stops making sound (fading out when Fade in and out is on, unless `atOnce`). */
+function stopLocal(atOnce = false): void {
   clearTimers();
   retries = 0;
   localStation = null;
@@ -458,7 +512,7 @@ function stopLocal(): void {
     audio?.removeAttribute("src");
     audio?.load();
   };
-  if (chain && was === "playing" && (view.radio?.sound.fade ?? true)) {
+  if (!atOnce && chain && was === "playing" && (view.radio?.sound.fade ?? true)) {
     const t = chain.ctx.currentTime;
     chain.volume.gain.cancelScheduledValues(t);
     chain.volume.gain.setValueAtTime(chain.volume.gain.value, t);
@@ -467,36 +521,58 @@ function stopLocal(): void {
   } else finish();
 }
 
-function mediaSession() {
-  const ms = navigator.mediaSession;
-  if (!ms || typeof MediaMetadata === "undefined") return;
-  const st = localStation;
-  ms.metadata = st ? new MediaMetadata({ title: view.now.title || st.name, artist: st.name }) : null;
-  try {
-    ms.setActionHandler("play", () => view.radio?.station && play(view.radio.station));
-    ms.setActionHandler("pause", () => stop());
-    ms.setActionHandler("stop", () => stop());
-  } catch {
-    /* not every screen has every button */
+// ---- The car, the lock screen, headphones --------------------------------------------------------
+
+/** Only the screen that makes the sound shows the radio on its device's media controls. */
+function mediaControls() {
+  const station = localStation ?? view.radio?.station ?? null;
+  if (!station || !view.here || !played) {
+    showMedia(null);
+    return;
+  }
+  const playing = (localStatus === "playing" || localStatus === "starting") && !held;
+  const song = playing && view.radio?.station?.uuid === station.uuid ? view.now.title : "";
+  showMedia({ station, ...mediaLines(station.name, song, localStatus === "problem"), playing });
+}
+
+function pressed(button: MediaButton) {
+  const station = view.radio?.station ?? null;
+  if (button === "play") {
+    if (station) play(station);
+  } else if (button === "unplugged") {
+    // Never a moment of sound from the device's own speaker.
+    stopLocal(true);
+    stop();
+  } else if (button === "pause" || button === "stop") stop();
+  else if (button === "next" || button === "previous") {
+    void api
+      .radioStations()
+      .then((r) => {
+        const next = stationBeside(r.stations, view.radio?.station ?? null, button === "next" ? 1 : -1);
+        if (next) play(next);
+      })
+      .catch(() => undefined);
   }
 }
 
 // ---- Same volume on every station --------------------------------------------------------------
 
-const levelBuf = new Float32Array(2048);
+/** About a sixth of a second of sound: long enough to measure loudness, not single beats. */
+const METER_SIZE = 8192;
+const levelBuf = new Float32Array(METER_SIZE);
+/** How loud every station is made (measured 16/12/2026 to match music players at the same setting). */
+const LEVEL_TARGET = 0.16;
 
 /** Every quarter second: louder or quieter towards the same level, slowly, so it never pumps. */
 function levelTick() {
   if (!chain || !view.radio?.sound.sameVolume || localStatus !== "playing") return;
-  const a = chain.analyser;
-  const buf = levelBuf.length > a.fftSize ? levelBuf.subarray(0, a.fftSize) : levelBuf;
-  a.getFloatTimeDomainData(buf);
+  chain.meter.getFloatTimeDomainData(levelBuf);
   let sum = 0;
-  for (const v of buf) sum += v * v;
-  const rms = Math.sqrt(sum / buf.length) / Math.max(0.0001, chain.volume.gain.value);
+  for (const v of levelBuf) sum += v * v;
+  const rms = Math.sqrt(sum / levelBuf.length);
   if (rms < 0.005) return; // a quiet moment: leave it
   const current = chain.level.gain.value;
-  const want = Math.max(0.3, Math.min(3, current * (0.12 / rms)));
+  const want = Math.max(0.3, Math.min(4, current * (LEVEL_TARGET / rms)));
   chain.level.gain.setTargetAtTime(want, chain.ctx.currentTime, 2.5);
 }
 

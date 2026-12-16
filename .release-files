@@ -606,6 +606,8 @@ apps/ui/src/lib/panel-title-icon.ts
 apps/ui/src/lib/permissions.ts
 apps/ui/src/lib/phone-screen.ts
 apps/ui/src/lib/radio/eq.ts
+apps/ui/src/lib/radio/media-controls.test.ts
+apps/ui/src/lib/radio/media-controls.ts
 apps/ui/src/lib/radio/player.ts
 apps/ui/src/lib/room-nav.test.ts
 apps/ui/src/lib/room-nav.ts

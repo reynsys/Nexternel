@@ -13,22 +13,18 @@ import { IcyStrip, firstPlaylistUrl, isHlsPlaylist, isPlaylistType, looksLikePla
 const MAX_STREAMS = 12;
 let open = 0;
 
-export type NowPlaying = { title: string; recent: { title: string; at: string }[] };
-const RECENT_MAX = 10;
-const now = new Map<string, NowPlaying>();
+/** `recent` is always empty: Recent songs was removed, but pages opened before that update still read it. */
+export type NowPlaying = { title: string; recent: never[] };
+const now = new Map<string, string>();
 
 export function nowPlaying(uuid: string): NowPlaying {
-  return now.get(uuid) ?? { title: "", recent: [] };
+  return { title: now.get(uuid) ?? "", recent: [] };
 }
 
-/** A new song from a station: it becomes "now", and the one before goes to Recent songs. */
+/** A new song from a station. */
 export function noteTitle(uuid: string, title: string): void {
-  const n = now.get(uuid) ?? { title: "", recent: [] };
-  if (title === n.title) return;
-  if (title) n.recent = [{ title, at: new Date().toISOString() }, ...n.recent.filter((r) => r.title !== title)].slice(0, RECENT_MAX);
-  n.title = title;
   if (now.size > 300 && !now.has(uuid)) now.clear();
-  now.set(uuid, n);
+  now.set(uuid, title);
 }
 
 export class StreamError extends Error {}

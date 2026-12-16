@@ -2,6 +2,14 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.17.1 — 16/12/2026
+
+- **The radio in the car and on the lock screen.** With Nexternel for Android 1.3.1, the car shows the song, the station and its logo (some cars show no pictures). Play, Pause, Next and Previous work, going through My stations. The lock screen and headphones work too.
+- **The radio pauses when the Bluetooth disconnects,** for example when you switch the car off.
+- **The radio is louder** at the same volume setting, stations sound about equally loud, and loud stations no longer distort. You may want to turn it down a little.
+- Fixed: after changing station, the song of the station before could stay on show.
+- Recent songs is removed from the Radio panel.
+
 ## V5.16.2 — 15/12/2026
 
 - **Open the guide from Nexternel.** Settings → System → Help & troubleshooting → **Open guide**. It opens in a new tab and needs the internet.
