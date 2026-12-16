@@ -14,6 +14,7 @@ import { AppSettingsPage } from "./pages/AppSettingsPage";
 import { PhoneMessagesStart } from "./components/AppFrame";
 import { startRadioScreen } from "./lib/radio/player";
 import { SystemStatusPage } from "./pages/admin/settings/SystemStatusPage";
+import { EnergySettingsPage } from "./pages/admin/settings/EnergySettingsPage";
 import { NotificationsSettingsPage } from "./pages/admin/settings/NotificationsSettingsPage";
 import { BackupSettingsPage } from "./pages/admin/settings/BackupSettingsPage";
 import { UsersPage } from "./pages/admin/UsersPage";
@@ -298,6 +299,14 @@ export function App() {
             element={
               <RequirePermission permission="viewSystem">
                 <NotificationsSettingsPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="energy"
+            element={
+              <RequirePermission permission="viewSystem">
+                <EnergySettingsPage />
               </RequirePermission>
             }
           />

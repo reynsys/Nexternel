@@ -75,7 +75,8 @@ export function DevicesPage() {
   const [deleteTarget, setDeleteTarget] = useState<DeviceRecord | null>(null);
   const [madeEditing, setMadeEditing] = useState<DeviceRecord | null>(null);
   const [deleteYamlToo, setDeleteYamlToo] = useState(false);
-  const [addDeviceChooserOpen, setAddDeviceChooserOpen] = useState(false);
+  // "Add device" elsewhere (Settings → Energy) opens this page with the window to choose one.
+  const [addDeviceChooserOpen, setAddDeviceChooserOpen] = useState(() => searchParams.get("add") === "1");
   const [wifiOpen, setWifiOpen] = useState(false);
   const [newCameraHost, setNewCameraHost] = useState<string | undefined>(undefined);
   const [esphomePanelMode, setEsphomePanelMode] = useState<"usb" | "file">("usb");

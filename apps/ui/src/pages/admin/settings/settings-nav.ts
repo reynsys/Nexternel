@@ -1,4 +1,5 @@
 import type { ComponentType } from "react";
+import BoltRoundedIcon from "@mui/icons-material/BoltRounded";
 import PaletteRoundedIcon from "@mui/icons-material/PaletteRounded";
 import MemoryRoundedIcon from "@mui/icons-material/MemoryRounded";
 import NotificationsRoundedIcon from "@mui/icons-material/NotificationsRounded";
@@ -19,6 +20,7 @@ export const SETTINGS_TABS: {
   { label: "System", segment: "system", icon: MemoryRoundedIcon, permission: "viewSystem" },
   { label: "Users", segment: "users", icon: PeopleRoundedIcon, permission: "manageUsers" },
   { label: "Notifications", segment: "notifications", icon: NotificationsRoundedIcon, permission: "viewSystem" },
+  { label: "Energy", segment: "energy", icon: BoltRoundedIcon, permission: "viewSystem" },
   { label: "Backup & Restore", segment: "backup", icon: SettingsBackupRestoreRoundedIcon, permission: "manageUsers" },
 ];
 

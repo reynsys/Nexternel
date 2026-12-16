@@ -52,6 +52,12 @@ const UNITS: Record<string, readonly [string, number, number]> = {
   Wh: ["energy", 1, 0],
   kWh: ["energy", 1000, 0],
   MWh: ["energy", 1_000_000, 0],
+  MJ: ["energy", 1_000_000 / 3600, 0],
+  GJ: ["energy", 1_000_000_000 / 3600, 0],
+  L: ["volume", 0.001, 0],
+  "m³": ["volume", 1, 0],
+  "ft³": ["volume", 0.028316846592, 0],
+  gal: ["volume", 0.003785411784, 0],
   mV: ["voltage", 0.001, 0],
   V: ["voltage", 1, 0],
   kV: ["voltage", 1000, 0],
@@ -74,7 +80,9 @@ function plainUnit(unit: string | null | undefined): string {
   const u = (unit ?? "").trim().replace(/μ/g, "µ");
   if (u === "C" || u === "ºC") return "°C";
   if (u === "F" || u === "ºF") return "°F";
-  return u.replace(/^ug\//, "µg/").replace(/m3$/, "m³");
+  if (u === "l" || /^lit(er|re)s?$/i.test(u)) return "L";
+  if (/^gal(lons?)?$/i.test(u)) return "gal";
+  return u.replace(/^ug\//, "µg/").replace(/m3$/, "m³").replace(/^ft3$/, "ft³");
 }
 
 /** Readings can be put together when their units are of one family (W and kW; % only with %). */

@@ -7,6 +7,7 @@ import { decryptSecret, isEncryptedSecret } from "../plugins/secrets.js";
 import { getBellTopics, getOfflineMinutes } from "../notifications/topics.js";
 import { listAutomations } from "../automations/store.js";
 import { exportLists, type ExportedList } from "../lists/store.js";
+import { exportEnergy, type ExportedEnergy } from "../energy/backup.js";
 import { exportRadio, type ExportedRadio } from "../radio/store.js";
 import { getHome, getPlace, getTermsRecord, type HomePlace } from "../system/home.js";
 import { getPool } from "../db.js";
@@ -119,6 +120,8 @@ export type DomainExport = {
   radio?: ExportedRadio;
   /** Calculated readings: what each is made from (versions after V5.14.1). Their devices are with the others. */
   calculated?: { deviceId: string; op: CalcOp; whenMissing: CalcWhenMissing; sources: string[] }[];
+  /** Meters, prices, and what was used (versions after V5.17.1). */
+  energy?: ExportedEnergy;
   integrations: {
     octopus: ExportedOctopus | null;
     /** Installed plugins (V5.2.86+). Secret settings are stored readable here — the backup itself is encrypted. */
@@ -360,6 +363,7 @@ export async function exportDomain(): Promise<DomainExport> {
     lists: await exportLists(),
     radio: await exportRadio(),
     calculated: (await listCalculated()).map(({ deviceId, op, whenMissing, sources }) => ({ deviceId, op, whenMissing, sources })),
+    energy: await exportEnergy(),
   });
 }
 

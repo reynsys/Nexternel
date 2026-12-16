@@ -36,6 +36,9 @@ import { zherodiusRoutes } from "./routes/zherodius.js";
 import { matterRoutes } from "./routes/matter.js";
 import { ensureMatterSchema } from "./matter/store.js";
 import { calculatedRoutes } from "./routes/calculated.js";
+import { energyRoutes } from "./routes/energy.js";
+import { ensureEnergySchema } from "./energy/store.js";
+import { energy } from "./energy/service.js";
 import { ensureCalculatedSchema } from "./calculated/store.js";
 import { calculatedReadings } from "./calculated/service.js";
 import { ensureTimerSchema } from "./timers/store.js";
@@ -221,6 +224,7 @@ await app.register(async (api) => {
   await api.register(zherodiusRoutes);
   await api.register(matterRoutes);
   await api.register(calculatedRoutes);
+  await api.register(energyRoutes);
   await api.register(nexternelSwitchRoutes);
   await api.register(panelApiRoutes, { apiVersion: "v5" });
   await api.register(v4Routes);
@@ -243,6 +247,7 @@ try {
   await ensureZherodiusSchema();
   await ensureMatterSchema();
   await ensureCalculatedSchema();
+  await ensureEnergySchema();
   await ensureActivitySchema();
   await ensureAutomationSchema();
   await ensureListSchema();
@@ -460,6 +465,8 @@ try {
   } catch (err) {
     app.log.warn({ err }, "calculated readings skipped");
   }
+  // Reading a new meter's past can take a while: the rest does not wait for it.
+  void energy.start(app.log).catch((err) => app.log.warn({ err }, "energy skipped"));
   await startNexternelSwitches();
   // Before the automations: an item with a timer is not turned off by Reset.
   await switchTimers.start(app.log);

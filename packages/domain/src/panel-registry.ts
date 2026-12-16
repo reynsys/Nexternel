@@ -150,6 +150,16 @@ export const CORE_PANEL_REGISTRY: readonly PanelDefinition[] = [
     defaultSize: { w: 2, h: 2, minW: 2, minH: 2 },
   },
   {
+    kind: "panel.energy-use",
+    label: "Energy",
+    description: "What your home uses and what it costs.",
+    scopeMode: "integration",
+    supportedKinds: [],
+    userSelectable: true,
+    sortOrder: 35,
+    defaultSize: { w: 4, h: 4, minW: 2, minH: 2 },
+  },
+  {
     kind: "panel.clock",
     label: "Clock",
     description: "The time and today’s date.",

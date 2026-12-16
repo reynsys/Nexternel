@@ -50,16 +50,35 @@ export async function querySensorHistory(
   const device = sanitizeInfluxTag(deviceSlug);
   const entity = sanitizeInfluxTag(entityId);
   const { fluxStart, aggregateEvery } = RANGE_CONFIG[range];
+  const points = await readSeries({ device, entity, start: fluxStart, every: aggregateEvery, fn: "mean", at: "_stop" });
+  if (!opts.exact) for (const p of points) p.v = Math.round(p.v * 10) / 10;
+  return { points, aggregateEvery };
+}
+
+/** An item's readings since a moment, one per 10 minutes: the last of each, or its average (at its start). */
+export async function querySince(deviceSlug: string, entityId: string, sinceMs: number, take: "last" | "mean"): Promise<{ at: number; value: number }[]> {
+  const points = await readSeries({
+    device: sanitizeInfluxTag(deviceSlug),
+    entity: sanitizeInfluxTag(entityId),
+    start: new Date(sinceMs).toISOString(),
+    every: "10m",
+    fn: take,
+    at: take === "mean" ? "_start" : "_stop",
+  });
+  return points.map((p) => ({ at: Date.parse(p.t), value: p.v }));
+}
+
+async function readSeries(o: { device: string; entity: string; start: string; every: string; fn: "mean" | "last"; at: "_start" | "_stop" }): Promise<HistoryPoint[]> {
   const { bucket } = config.influx();
 
   const flux = `
     from(bucket: "${bucket}")
-      |> range(start: ${fluxStart})
+      |> range(start: ${o.start})
       |> filter(fn: (r) => r._measurement == "sensor_reading")
-      |> filter(fn: (r) => r.device == "${device}")
-      |> filter(fn: (r) => r.entity_id == "${entity}")
+      |> filter(fn: (r) => r.device == "${o.device}")
+      |> filter(fn: (r) => r.entity_id == "${o.entity}")
       |> filter(fn: (r) => r._field == "value")
-      |> aggregateWindow(every: ${aggregateEvery}, fn: mean, createEmpty: false)
+      |> aggregateWindow(every: ${o.every}, fn: ${o.fn}, createEmpty: false, timeSrc: "${o.at}")
   `;
 
   const points: HistoryPoint[] = [];
@@ -72,10 +91,7 @@ export async function querySensorHistory(
         const raw = record._value;
         const v = typeof raw === "number" ? raw : Number(raw);
         if (!Number.isFinite(v)) return;
-        points.push({
-          t: String(record._time),
-          v: opts.exact ? v : Math.round(v * 10) / 10,
-        });
+        points.push({ t: String(record._time), v });
       },
       error(err) {
         reject(err);
@@ -86,7 +102,7 @@ export async function querySensorHistory(
     });
   });
 
-  return { points, aggregateEvery };
+  return points;
 }
 
 /** Write one reading — `sensor_reading` measurement. */

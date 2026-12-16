@@ -128,6 +128,17 @@ apps/api/src/devices/service.ts
 apps/api/src/devices/slug.ts
 apps/api/src/diagnostics/live-pipeline.test.ts
 apps/api/src/diagnostics/live-pipeline.ts
+apps/api/src/energy/backup.ts
+apps/api/src/energy/choices.test.ts
+apps/api/src/energy/choices.ts
+apps/api/src/energy/meter.test.ts
+apps/api/src/energy/meter.ts
+apps/api/src/energy/period.test.ts
+apps/api/src/energy/period.ts
+apps/api/src/energy/service.ts
+apps/api/src/energy/store.ts
+apps/api/src/energy/sums.test.ts
+apps/api/src/energy/sums.ts
 apps/api/src/esphome/board-update-state.test.ts
 apps/api/src/esphome/board-updates.ts
 apps/api/src/esphome/board-wifi.test.ts
@@ -267,6 +278,7 @@ apps/api/src/routes/capabilities.ts
 apps/api/src/routes/devices.ts
 apps/api/src/routes/devices-wifi.ts
 apps/api/src/routes/diagnostics.ts
+apps/api/src/routes/energy.ts
 apps/api/src/routes/health.ts
 apps/api/src/routes/history.test.ts
 apps/api/src/routes/history.ts
@@ -420,6 +432,11 @@ apps/ui/src/components/DashboardSectionFrame.tsx
 apps/ui/src/components/DashboardTabBar.tsx
 apps/ui/src/components/DashboardTileBody.tsx
 apps/ui/src/components/DevicesWifi.tsx
+apps/ui/src/components/energy/EnergyDevices.tsx
+apps/ui/src/components/energy/EnergyPanelFields.tsx
+apps/ui/src/components/energy/LivePower.tsx
+apps/ui/src/components/energy/NoMeters.tsx
+apps/ui/src/components/energy/UseAndCost.tsx
 apps/ui/src/components/FactGrid.tsx
 apps/ui/src/components/FullDateTime.tsx
 apps/ui/src/components/IconPicker.tsx
@@ -535,6 +552,8 @@ apps/ui/src/lib/dock-fit.test.ts
 apps/ui/src/lib/dock-fit.ts
 apps/ui/src/lib/edge-scroll.test.ts
 apps/ui/src/lib/edge-scroll.ts
+apps/ui/src/lib/energy.test.ts
+apps/ui/src/lib/energy.ts
 apps/ui/src/lib/esphome-install-guide.ts
 apps/ui/src/lib/esphome-open.ts
 apps/ui/src/lib/full-date.test.ts
@@ -694,6 +713,7 @@ apps/ui/src/pages/admin/settings/AddressesSection.tsx
 apps/ui/src/pages/admin/settings/AnywhereCard.tsx
 apps/ui/src/pages/admin/settings/AppearanceSettingsPage.tsx
 apps/ui/src/pages/admin/settings/BackupSettingsPage.tsx
+apps/ui/src/pages/admin/settings/EnergySettingsPage.tsx
 apps/ui/src/pages/admin/settings/ExtensionsSettingsPage.tsx
 apps/ui/src/pages/admin/settings/HelpSection.tsx
 apps/ui/src/pages/admin/settings/NotificationsSettingsPage.tsx
@@ -723,6 +743,7 @@ apps/ui/src/panels/ClockPanel.tsx
 apps/ui/src/panels/ControlsPanel.tsx
 apps/ui/src/panels/CorePanelHost.tsx
 apps/ui/src/panels/DevicesPanel.tsx
+apps/ui/src/panels/EnergyPanel.tsx
 apps/ui/src/panels/flow-layout.test.ts
 apps/ui/src/panels/flow-layout.ts
 apps/ui/src/panels/grid-geometry.test.ts
@@ -971,6 +992,8 @@ packages/domain/src/contribution-panels.ts
 packages/domain/src/dashboard-migration.test.ts
 packages/domain/src/dashboard-schema.test.ts
 packages/domain/src/dashboard.ts
+packages/domain/src/energy.test.ts
+packages/domain/src/energy.ts
 packages/domain/src/esphome-builder-catalog.ts
 packages/domain/src/esphome-builder.ts
 packages/domain/src/esphome-builder-types.ts

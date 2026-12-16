@@ -11,6 +11,7 @@ import { CalendarPanel } from "./CalendarPanel";
 import { ClockPanel } from "./ClockPanel";
 import { ListPanel } from "./ListPanel";
 import { RadioPanel } from "./RadioPanel";
+import { EnergyPanel } from "./EnergyPanel";
 import { ChartsPanel } from "./ChartsPanel";
 import { ControlsPanel } from "./ControlsPanel";
 import { DevicesPanel } from "./DevicesPanel";
@@ -102,6 +103,8 @@ export function PanelRenderer({
       return <ClockPanel title={title} config={clockConfig} />;
     case "panel.radio":
       return <RadioPanel title={title} config={clockConfig} />;
+    case "panel.energy-use":
+      return <EnergyPanel title={title} config={clockConfig} />;
     case "panel.list":
       return <ListPanel title={ownTitle?.trim() || undefined} config={clockConfig} />;
     case "panel.devices":

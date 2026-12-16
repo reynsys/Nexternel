@@ -1,3 +1,4 @@
+import { restoreEnergy } from "../energy/backup.js";
 import { CALC_OPS } from "@nexternel/domain";
 import { PRESETS_MAX, PRESET_NAME_MAX, STATIONS_MAX, readGains } from "../radio/store.js";
 import { normalizePluginBell } from "../notifications/service.js";
@@ -567,6 +568,7 @@ export async function restoreDomain(
     await restoreLists(client, clean);
     await restoreRadio(client, clean);
     await restoreCalculated(client, clean);
+    await restoreEnergy(client, clean.energy);
     await client.query("COMMIT");
   } catch (err) {
     await client.query("ROLLBACK");
@@ -623,6 +625,8 @@ export async function restoreDomain(
     await statusEngine.reload();
     const { calculatedReadings } = await import("../calculated/service.js");
     await calculatedReadings.reload();
+    const { energy } = await import("../energy/service.js");
+    await energy.reload();
     const { reloadNexternelSwitches } = await import("../nexternel-switch/service.js");
     await reloadNexternelSwitches();
     const { automations } = await import("../automations/service.js");

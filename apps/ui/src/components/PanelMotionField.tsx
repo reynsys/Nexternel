@@ -11,14 +11,17 @@ export function PanelMotionField({
   value,
   onChange,
   switches = false,
+  moves = false,
 }: {
   value: PanelMotion;
   onChange: (v: PanelMotion) => void;
   /** The panel shows switches. */
   switches?: boolean;
+  /** The panel itself moves (Live power). */
+  moves?: boolean;
 }) {
   const lookMoves = useHasDecor("panel");
-  if (!lookMoves && !switches) return null;
+  if (!lookMoves && !switches && !moves) return null;
   return (
     <FormControl fullWidth size="small">
       <InputLabel id="panel-motion">Animations</InputLabel>

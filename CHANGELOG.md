@@ -2,6 +2,16 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.18.1 — 16/12/2026
+
+- **Energy.** See what your home uses and what it costs, by day, week, month or year. Start in **Settings → Energy**: press **Add**, choose Electricity, Gas, Solar, Water, District heating or Other, then the meter, the price and the standing charge.
+- **A new kind of panel, Energy.** It shows **Use and cost**, **Live power** (the power used now, with solar and the grid) or **Devices** (the use and cost of each device). On a dashboard: Edit dashboard → Add panel → **Energy**.
+- **Prices have a From date,** so a new price does not change the cost of earlier days.
+- A new meter keeps the old totals.
+- When you choose a meter, up to the last 30 days are filled in from your history.
+- Your backups include the meters, prices and totals.
+- You need a device that measures, such as an electricity meter reader or a plug that measures power. Prices are typed in; they do not come from your supplier.
+
 ## V5.17.1 — 16/12/2026
 
 - **The radio in the car and on the lock screen.** With Nexternel for Android 1.3.1, the car shows the song, the station and its logo (some cars show no pictures). Play, Pause, Next and Previous work, going through My stations. The lock screen and headphones work too.

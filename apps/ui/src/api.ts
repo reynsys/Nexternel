@@ -2,7 +2,7 @@ import type { AutomationDefinition, AutomationWords } from "@nexternel/domain";
 import { pushDiagnosticError } from "./diagnostics/errorRing";
 import type { CameraPlay } from "./lib/camera-player";
 import { dashboardHistoryScheduler } from "./lib/dashboard-data-runtime/history-scheduler";
-import type { CalcOp, CalcWhenMissing, DashboardGridCols, FoundDevice } from "@nexternel/domain";
+import type { CalcOp, CalcWhenMissing, DashboardGridCols, EnergyKind, EnergyPeriod, EnergyPrice, FoundDevice } from "@nexternel/domain";
 
 const ACCESS_KEY = "nexternel_access_token";
 const REFRESH_KEY = "nexternel_refresh_token";
@@ -951,6 +951,17 @@ export const api = {
     apiFetch<{ ok: true }>(`/api/v1/nexternel-switches/${encodeURIComponent(deviceId)}`, { method: "PUT", body: JSON.stringify(body) }),
   calculatedChange: (deviceId: string, body: CalcBody) =>
     apiFetch<{ ok: true }>(`/api/v1/calculated/${encodeURIComponent(deviceId)}`, { method: "PUT", body: JSON.stringify(body) }),
+
+  /** Energy panels: use and cost in a period; the power now. */
+  energyUse: (period: EnergyPeriod, date: string | null) => apiFetch<EnergyUse>(`/api/v1/energy/use?period=${period}${date ? `&date=${date}` : ""}`),
+  energyNow: () => apiFetch<EnergyNow>("/api/v1/energy/now"),
+  /** Settings → Energy. */
+  energySettings: () => apiFetch<EnergySettings>("/api/v1/energy/settings"),
+  energySourceAdd: (body: EnergySourceBody) => apiFetch<{ id: string }>("/api/v1/energy/sources", { method: "POST", body: JSON.stringify(body) }),
+  energySourceChange: (id: string, body: EnergySourceBody) => apiFetch<{ ok: true }>(`/api/v1/energy/sources/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(body) }),
+  energySourceRemove: (id: string) => apiFetch<{ ok: true }>(`/api/v1/energy/sources/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  energyDevices: (ids: string[]) => apiFetch<{ ok: true }>("/api/v1/energy/devices", { method: "PUT", body: JSON.stringify({ ids }) }),
+  energyCurrency: (currency: string) => apiFetch<{ ok: true }>("/api/v1/energy/currency", { method: "PUT", body: JSON.stringify({ currency }) }),
 
   homeNetworkSearch: () =>
     apiFetch<{ devices: FoundDevice[] }>("/api/v1/home-network/search", { method: "POST", body: "{}" }),
@@ -2557,6 +2568,80 @@ export type MatterConnectState = (
   | { step: "failed"; message: string }
   | { step: "found"; about: { maker: string | null; model: string | null }; items: MatterFoundItem[] }
 ) & { bluetooth: boolean | null };
+
+/** What was used in a period and what it cost. Costs: null without a price. */
+export type EnergyUse = {
+  period: EnergyPeriod;
+  /** First and last day (YYYY-MM-DD). */
+  start: string;
+  end: string;
+  /** It is still going on. */
+  current: boolean;
+  /** The day to ask for to see the period before or after; null when there is none. */
+  before: string | null;
+  after: string | null;
+  currency: string;
+  bars: number[];
+  sources: {
+    id: string;
+    kind: EnergyKind;
+    name: string;
+    unit: string;
+    used: number;
+    /** With the standing charge. */
+    cost: number | null;
+    standing: number | null;
+    bars: number[];
+    costBars: (number | null)[];
+    /** Why its meter cannot be read now ("Offline"). */
+    why: string | null;
+  }[];
+  sent: number;
+  devices: EnergyDeviceUse[];
+  everythingElse: { id: string; used: number; cost: number | null } | null;
+  /** The same part of the period before; null when it was not measured. */
+  previous: { until: number | null; sources: { id: string; used: number; cost: number | null }[] } | null;
+};
+export type EnergyDeviceUse = { id: string; name: string; used: number; cost: number | null };
+
+/** The power now, in W. */
+export type EnergyNow = {
+  /** An electricity meter is chosen in Settings → Energy. */
+  meter: boolean;
+  grid: number | null;
+  gridWhy: string | null;
+  hasSolar: boolean;
+  solar: number | null;
+  solarWhy: string | null;
+  sent: number;
+  home: number | null;
+  devices: { id: string; name: string; icon: string | null; watts: number | null }[];
+};
+
+export type EnergySourceBody = {
+  kind: EnergyKind;
+  name?: string;
+  itemId: string;
+  sentItemId?: string | null;
+  /** null: gas shown in m³. */
+  kwhPerM3?: number | null;
+  prices: EnergyPrice[];
+};
+export type EnergySource = EnergySourceBody & {
+  id: string;
+  name: string;
+  unit: string;
+  why: string | null;
+  /** The first day there is anything for. */
+  since: string | null;
+};
+export type EnergyReading = { id: string; device: string; name: string; unit: string | null; value: number | null };
+export type EnergySettings = {
+  currency: string;
+  sources: EnergySource[];
+  devices: { id: string; name: string; room: string | null; watts: number | null; on: boolean }[];
+  readings: EnergyReading[];
+};
 
 /** A reading that can be calculated with, as it counts now. */
 export type CalcReading = {

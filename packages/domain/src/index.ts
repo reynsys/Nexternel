@@ -22,4 +22,5 @@ export * from "./theme-set.js";
 export * from "./home-network.js";
 export * from "./automation.js";
 export * from "./calculated.js";
+export * from "./energy.js";
 export * from "./timer.js";

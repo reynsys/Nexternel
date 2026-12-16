@@ -11,6 +11,7 @@ import { effectivePanelScope } from "./panel-scope";
 import { areaLineFromAreas, readPanelAreaLine } from "@nexternel/domain";
 import { readPanelWeatherConfig } from "./panel-integration";
 import { allCapabilityIds } from "./widget-bindings";
+import { energyPanelTitle, readEnergyPanel } from "./energy";
 
 /** Title tile height — every panel uses this when the title tile has text. */
 export const PANEL_TITLE_TILE_HEIGHT = "30px";
@@ -85,6 +86,7 @@ function singlePurposeTitle(panel: PanelHeadingSource): { title: string; area: s
   // The list's own name replaces this as soon as the panel has loaded it (ListWidget).
   if (kind === "panel.list") return { title: "To-do list", area: null };
   if (kind === "panel.radio") return { title: "Radio", area: null };
+  if (kind === "panel.energy-use") return { title: energyPanelTitle(readEnergyPanel(panelDataConfig(panel))), area: null };
   if (kind === "panel.weather") return { title: "Weather", area: null };
   if (kind === "panel.system") return { title: "System information", area: null };
   if (kind === "panel.rooms") return { title: "Dashboard Menu", area: null };

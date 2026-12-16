@@ -31,6 +31,8 @@ import { readPanelMotion, writePanelMotion, type PanelMotion } from "../lib/moti
 import { PlaceSearch, type ChosenPlace } from "../components/PlaceSearch";
 import { PanelListFields } from "../components/PanelListFields";
 import { readListId } from "./general/list-config";
+import { energyPanelTitle, readEnergyPanel, type EnergyPanelChoice } from "../lib/energy";
+import { EnergyPanelFields } from "../components/energy/EnergyPanelFields";
 import { RADIO_SHOW_LABELS, readRadioShow, type RadioShow } from "./general/radio-config";
 
 /** A weather panel that has never had a place chosen shows London (as before). */
@@ -51,6 +53,7 @@ const TYPE_LABELS: Record<GeneralWidgetType, string> = {
   calendar: "Calendar",
   list: "To-do list",
   radio: "Radio",
+  energy_use: "Energy",
   clock: "Clock",
   weather: "Weather",
   system_info: "System",
@@ -68,6 +71,7 @@ export function GeneralWidgetEditor({ open, widget, onClose, onSave, automatic, 
   const [listId, setListId] = useState("");
   const [listName, setListName] = useState<string | null>(null);
   const [radioShow, setRadioShow] = useState<RadioShow>(() => readRadioShow(undefined));
+  const [energy, setEnergy] = useState<EnergyPanelChoice>(() => readEnergyPanel(undefined));
   const [cameras, setCameras] = useState<CameraRecord[]>([]);
   const [clockFace, setClockFace] = useState<ClockFace>("digital");
   const [clockDial, setClockDial] = useState<ClockDial>("classic");
@@ -92,6 +96,7 @@ export function GeneralWidgetEditor({ open, widget, onClose, onSave, automatic, 
     setCameraId(parseCameraConfig(widget.config).cameraId);
     setListId(readListId(widget.config));
     setRadioShow(readRadioShow(widget.config));
+    setEnergy(readEnergyPanel(widget.config));
     if (type === "clock") {
       const clock = parseClockConfig(widget.config);
       setClockFace(clock.face);
@@ -114,7 +119,7 @@ export function GeneralWidgetEditor({ open, widget, onClose, onSave, automatic, 
 
   const type = widget.type;
   // A List panel is called by its list's name unless it has its own title.
-  const label = type === "list" && listName ? listName : TYPE_LABELS[type];
+  const label = type === "list" && listName ? listName : type === "energy_use" ? energyPanelTitle(energy) : TYPE_LABELS[type];
 
   function buildPatch(): Partial<WidgetInstance> {
     if (!widget) return {};
@@ -132,6 +137,10 @@ export function GeneralWidgetEditor({ open, widget, onClose, onSave, automatic, 
     }
     if (type === "radio") {
       config.radioShow = radioShow;
+    }
+    if (type === "energy_use") {
+      config.energyShow = energy.show;
+      config.energyPeriod = energy.period;
     }
     if (type === "list") {
       config.listId = listId;
@@ -172,7 +181,7 @@ export function GeneralWidgetEditor({ open, widget, onClose, onSave, automatic, 
           id: "content",
           label: "Content",
           content:
-            type === "weather" || type === "device_status" || type === "camera" || type === "list" || type === "radio" ? (
+            type === "weather" || type === "device_status" || type === "camera" || type === "list" || type === "radio" || type === "energy_use" ? (
               <>
         {type === "weather" && (
           <>
@@ -193,6 +202,8 @@ export function GeneralWidgetEditor({ open, widget, onClose, onSave, automatic, 
               label={RADIO_SHOW_LABELS[k]}
             />
           ))}
+
+        {type === "energy_use" && <EnergyPanelFields value={energy} onChange={setEnergy} />}
 
         {type === "device_status" && (
           <FormControlLabel
@@ -248,7 +259,7 @@ export function GeneralWidgetEditor({ open, widget, onClose, onSave, automatic, 
             }
           }
         />
-        <PanelMotionField value={motion} onChange={setMotion} />
+        <PanelMotionField value={motion} onChange={setMotion} moves={type === "energy_use" && energy.show === "live"} />
 
         {type === "clock" && (
           <>

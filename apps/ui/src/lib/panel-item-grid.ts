@@ -162,6 +162,10 @@ export const ITEM_NEEDS = {
   /** A month with dates on it, and the next days under it: names, or a table with its legend. */
   calendar: { minPx: 280, itemPx: 330 },
   calendarTable: { minPx: 280, itemPx: 400 },
+  /** Energy: choices, totals and bars; the picture of the power now; a device with its bar. */
+  energyUse: { minPx: 300, itemPx: 560 },
+  energyLive: { minPx: 300, itemPx: 290 },
+  energyRow: { minPx: 260, itemPx: 34, gapPx: 0, extraPx: 16 },
 } as const;
 
 /** More controls than this are a list on a narrow screen (each on its own would fill screens). */
