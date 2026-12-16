@@ -3,7 +3,7 @@
  *   GET    /api/v1/energy/use?period=day|week|month|year&date=YYYY-MM-DD   for Energy panels
  *   GET    /api/v1/energy/now        the power now
  *   GET    /api/v1/energy/settings   Settings → Energy
- *   PUT    /api/v1/energy/currency · /api/v1/energy/devices
+ *   PUT    /api/v1/energy/currency · /api/v1/energy/costs · /api/v1/energy/look · /api/v1/energy/devices
  *   POST   /api/v1/energy/sources · PUT, DELETE /api/v1/energy/sources/:id
  */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
@@ -41,6 +41,14 @@ export async function energyRoutes(app: FastifyInstance) {
   });
   app.put("/api/v1/energy/currency", write(async (request) => {
     await energy.setCurrency(bodyOf(request).currency);
+    return { ok: true };
+  }));
+  app.put("/api/v1/energy/costs", write(async (request) => {
+    await energy.setCosts(bodyOf(request).costs);
+    return { ok: true };
+  }));
+  app.put("/api/v1/energy/look", write(async (request) => {
+    await energy.setLook(request.body);
     return { ok: true };
   }));
   app.put("/api/v1/energy/devices", write(async (request) => {

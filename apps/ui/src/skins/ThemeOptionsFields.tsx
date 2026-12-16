@@ -3,7 +3,6 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   Alert,
   Box,
-  ButtonBase,
   Divider,
   FormControlLabel,
   Stack,
@@ -11,7 +10,6 @@ import {
   Tab,
   Tabs,
   TextField,
-  Tooltip,
   Typography,
   useMediaQuery,
 } from "@mui/material";
@@ -29,6 +27,7 @@ import { insetSx } from "./surfaceStyles";
 import { ButtonRow } from "../components/ButtonRow";
 import { PHONE_ROOM_NAVS, ROOM_NAVS } from "../lib/room-nav";
 import { Segmented } from "../components/Segmented";
+import { Swatch } from "../components/Swatch";
 import { AppearancePreview } from "../components/appearance/AppearancePreview";
 import { InTurn } from "../components/appearance/InTurn";
 import { LookSampleBox } from "../components/appearance/LookSampleBox";
@@ -130,28 +129,6 @@ function Row({ label, hint, children }: { label: string; hint?: string; children
       </Typography>
       {children}
     </Box>
-  );
-}
-
-/** A round colour swatch: a colour sample to pick, not a button of the Look. */
-function Swatch({ colour, label, selected, onClick }: { colour: string; label: string; selected: boolean; onClick: () => void }) {
-  return (
-    <Tooltip title={label}>
-      <ButtonBase
-        aria-label={label}
-        aria-pressed={selected}
-        onClick={onClick}
-        sx={(t) => ({
-          width: 32,
-          height: 32,
-          borderRadius: "50%",
-          bgcolor: colour,
-          outline: selected ? `2px solid ${t.nxScheme.text.main}` : "none",
-          outlineOffset: 2,
-          "&:hover": { opacity: 0.9 },
-        })}
-      />
-    </Tooltip>
   );
 }
 

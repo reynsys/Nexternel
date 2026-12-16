@@ -1,13 +1,15 @@
 /**
- * Live power: the home as a glowing core. Power flows in from the grid and the sun; the ring around it is
- * cut into what uses it now, each with its own colour, named beside it. It turns and glows more the more is used.
+ * Live power: the home as a glowing core. Everything that comes in has its own place around it (solar top left,
+ * grid bottom left, battery top right, gas bottom right, the others between them) and a line of one shape
+ * (Rey 16/12: the Corners layout). The ring is cut into what uses the power now, each with its own colour, named
+ * beside it. It turns and glows more the more is used.
  */
 import { useCallback, useId, useState } from "react";
 import { Box, Typography, useTheme } from "@mui/material";
 import MoreHorizRoundedIcon from "@mui/icons-material/MoreHorizRounded";
 import { api, type EnergyNow } from "../../api";
 import { ICON_SIZE } from "../../lib/appearance/type";
-import { DEVICE_COLOURS, deviceIconId, ELSE_COLOUR, SOURCE_COLOURS, wattsText } from "../../lib/energy";
+import { DEVICE_COLOURS, deviceIconId, restLook, SOURCE_COLOURS, usedText, wattsText } from "../../lib/energy";
 import { ItemIcon } from "../../lib/icons/ItemIcon";
 import { useLiveChanges } from "../../lib/live-changes";
 import { ITEM_NEEDS } from "../../lib/panel-item-grid";
@@ -24,23 +26,25 @@ const ORANGE = "#f47230";
 
 type Part = { id: string; name: string; icon: string | null; watts: number | null; colour: string };
 
-/** The devices using most, each with the colour it has on this panel; the others are in Everything else. */
-export function ringParts(now: EnergyNow): { parts: Part[]; total: number } {
+/**
+ * The devices using most, each with the colour it has on this panel; the others are in Everything else.
+ * Without devices that is the whole home, in the main colour.
+ */
+export function ringParts(now: EnergyNow, main: string): { parts: Part[]; total: number } {
   const most = DEVICE_COLOURS.length;
   const shown = new Set([...now.devices].sort((a, b) => (b.watts ?? -1) - (a.watts ?? -1)).slice(0, most).map((d) => d.id));
-  const taken = new Set<string>();
+  const taken = new Set(now.devices.flatMap((d) => (shown.has(d.id) && d.colour ? [d.colour] : [])));
   const parts: Part[] = now.devices
     .map((d, i) => ({ d, own: DEVICE_COLOURS[i % most] as string }))
     .filter((x) => shown.has(x.d.id))
     .map(({ d, own }) => {
-      const colour = taken.has(own) ? DEVICE_COLOURS.find((c) => !taken.has(c))! : own;
+      const colour = d.colour ?? (taken.has(own) ? (DEVICE_COLOURS.find((c) => !taken.has(c)) ?? own) : own);
       taken.add(colour);
-      return { id: d.id, name: d.name, icon: d.icon && d.icon !== "auto" ? d.icon : deviceIconId(d.name), watts: d.watts, colour };
+      return { id: d.id, name: d.name, icon: d.icon ?? deviceIconId(d.name), watts: d.watts, colour };
     });
   const named = parts.reduce((a, p) => a + (p.watts ?? 0), 0);
   // Readings come in at different moments: for a second devices can add up to more than the meter shows.
-  const rest = Math.max(0, (now.home ?? named) - named);
-  if (parts.length && now.home !== null) parts.push({ id: "else", name: "Everything else", icon: null, watts: rest, colour: ELSE_COLOUR });
+  if (now.home !== null) parts.push({ id: "else", ...restLook(now.rest, parts.length > 0, main), watts: Math.max(0, now.home - named) });
   return { parts, total: now.home ?? named };
 }
 
@@ -54,8 +58,15 @@ export function LivePower() {
   if (error) return <PanelNotice>{error}</PanelNotice>;
   if (!data) return null;
   if (!data.meter) return <NoMeters text="No electricity meter yet" button="Add meter" />;
-  const { parts, total } = ringParts(data);
-  const problem = data.gridWhy ? `Electricity: ${data.gridWhy}` : data.solarWhy ? `Solar: ${data.solarWhy}` : null;
+  return <LivePowerPicture data={data} />;
+}
+
+/** The picture itself (also in Settings → Energy, where its devices are chosen). */
+export function LivePowerPicture({ data }: { data: EnergyNow }) {
+  const { palette } = useTheme();
+  const { parts, total } = ringParts(data, palette.primary.main);
+  const said: [string, string | null][] = [["Electricity", data.gridWhy], ["Solar", data.solarWhy], ["Battery", data.battery?.why ?? null], ...data.today.map((t): [string, string | null] => [t.name, t.why])];
+  const problem = said.flatMap(([name, why]) => (why ? [`${name}: ${why}`] : []))[0] ?? null;
 
   return (
     <Box
@@ -63,7 +74,7 @@ export function LivePower() {
         containerType: "size",
         // Beside each other where the panel is wide; on a phone the names come under the picture.
         "& .en-live": { display: "flex", flexDirection: "column", gap: 1, flex: "1 0 auto", minHeight: "100%", p: 1 },
-        "& .en-core": { flex: "1 1 auto", aspectRatio: "382 / 322", minHeight: 0, display: "flex" },
+        "& .en-core": { flex: "1 1 auto", aspectRatio: "558 / 430", minHeight: 0, display: "flex" },
         "& .en-list": { flexShrink: 0 },
         "@container (min-width: 400px) and (min-aspect-ratio: 5/4)": {
           "& .en-live": { flexDirection: "row", alignItems: "stretch", flex: 1, minHeight: 0, height: "100%" },
@@ -102,8 +113,11 @@ export function LivePower() {
   );
 }
 
-const CX = 226;
-const CY = 161;
+const CX = 265;
+const CY = 222;
+/** The middle of what stands on the left and on the right. */
+const LEFT = 54;
+const RIGHT = 476;
 const TAU = 2 * Math.PI;
 const at = (r: number, a: number) => `${(CX + r * Math.sin(a)).toFixed(2)} ${(CY - r * Math.cos(a)).toFixed(2)}`;
 const arc = (r: number, a: number, b: number) =>
@@ -138,13 +152,11 @@ function Core({ now, parts, total }: { now: EnergyNow; parts: Part[]; total: num
     return { ...p, d };
   });
 
-  const sources = [
-    ...(now.hasSolar ? [{ id: "sun", name: "Solar", watts: now.solar, colour: SUN, up: true, out: false }] : []),
-    now.sent > 0
-      ? { id: "grid", name: "To the grid", watts: now.sent as number | null, colour: GRID, up: !now.hasSolar, out: true }
-      : { id: "grid", name: "Grid", watts: now.grid, colour: GRID, up: !now.hasSolar, out: false },
-  ];
-  const words = [...sources.map((s) => `${s.name} ${s.watts === null ? "no reading" : wattsText(s.watts)}`), `Home ${now.home === null ? "no reading" : wattsText(now.home)}`].join(", ");
+  const places = placesOf(now);
+  const words = [...places.map((p) => `${p.name} ${p.value}`), `Home ${now.home === null ? "no reading" : wattsText(now.home)}`].join(", ");
+  // Room only for what is there.
+  const top = places.some((p) => p.at.endsWith("top")) ? 0 : 84;
+  const width = places.some((p) => p.at.startsWith("right")) ? 558 : 422;
 
   return (
     <Box
@@ -152,7 +164,7 @@ function Core({ now, parts, total }: { now: EnergyNow; parts: Part[]; total: num
       className="nx-anim"
       role="img"
       aria-label={words}
-      viewBox="0 0 382 322"
+      viewBox={`-14 ${top} ${width} ${456 - top}`}
       sx={{
         width: "100%",
         height: "100%",
@@ -165,7 +177,7 @@ function Core({ now, parts, total }: { now: EnergyNow; parts: Part[]; total: num
         "& .en-breathe": { animation: "en-breathe 3s ease-in-out infinite alternate" },
         "@keyframes en-turn": { to: { transform: "rotate(360deg)" } },
         "@keyframes en-flow": { to: { strokeDashoffset: -60 } },
-        "@keyframes en-dots": { to: { strokeDashoffset: -22 } },
+        "@keyframes en-dots": { to: { strokeDashoffset: -26 } },
         "@keyframes en-breathe": { from: { opacity: 0.35 }, to: { opacity: 1 } },
       }}
     >
@@ -211,29 +223,30 @@ function Core({ now, parts, total }: { now: EnergyNow; parts: Part[]; total: num
         {now.home === null ? "—" : wattsText(now.home)}
       </text>
 
-      {sources.map((s) => {
-        const y = s.up ? 4 : 214;
-        const flow = s.up ? `M66 ${y + 46}Q108 ${y + 58} ${CX - 96} ${CY - 60}` : `M66 ${y + 22}Q108 ${y + 12} ${CX - 96} ${CY + 60}`;
+      {places.map((p) => {
+        const x = p.at.startsWith("left") ? LEFT : RIGHT;
+        const line = LINES[p.at];
+        const base = p.at.endsWith("top") ? 100 : p.at.endsWith("middle") ? 270 : 424;
         return (
-          <g key={s.id}>
-            {s.id === "sun" ? <Sun x={36} y={y + 34} /> : <Pylon x={36} y={y} colour={soft} />}
-            <text x="36" y={y + 86} textAnchor="middle" fontSize="15" fontWeight="700" fill={ink}>
-              {s.watts === null ? "—" : wattsText(s.watts)}
+          <g key={p.id}>
+            {p.id === "sun" ? <Sun x={x} y={46} /> : p.id === "grid" ? <Pylon x={x} y={402} colour={soft} /> : <Mark paths={MARKS[p.mark]} x={x} y={p.at.endsWith("top") ? 44 : p.at.endsWith("middle") ? 218 : 370} colour={p.colour} />}
+            <text x={x} y={base} textAnchor="middle" fontSize="23" fontWeight="700" fill={ink}>
+              {p.value}
             </text>
-            <text x="36" y={y + 102} textAnchor="middle" fontSize="12" fill={soft}>
-              {s.name}
+            <text x={x} y={base + 22} textAnchor="middle" fontSize="18.5" fill={soft}>
+              {p.name.length > 15 ? `${p.name.slice(0, 14)}…` : p.name}
             </text>
-            <path d={flow} fill="none" stroke={s.colour} strokeOpacity=".22" strokeWidth="8" strokeLinecap="round" />
-            {(s.watts ?? 0) > 0 ? (
+            <path d={line} fill="none" stroke={p.colour} strokeOpacity=".25" strokeWidth="10" strokeLinecap="round" />
+            {p.speed ? (
               <path
                 className="en-dots"
-                d={flow}
+                d={line}
                 fill="none"
-                stroke={s.colour}
-                strokeWidth="7"
+                stroke={p.colour}
+                strokeWidth="8"
                 strokeLinecap="round"
-                strokeDasharray="0.1 21.9"
-                style={{ animationDuration: seconds(22, s.watts ?? 0), animationDirection: s.out ? "reverse" : undefined }}
+                strokeDasharray="0.1 25.9"
+                style={{ animationDuration: p.speed, animationDirection: p.out ? "reverse" : undefined }}
               />
             ) : null}
           </g>
@@ -243,10 +256,66 @@ function Core({ now, parts, total }: { now: EnergyNow; parts: Part[]; total: num
   );
 }
 
-/** A tall electricity pylon; where the wires hang it is orange. */
+type At = "left top" | "left middle" | "left bottom" | "right top" | "right middle" | "right bottom";
+/** From each place into the ring, so the dots run to the home. */
+const LINES: Record<At, string> = {
+  "left top": "M98 46H215Q235 46 235 66V94",
+  "right top": "M432 46H315Q295 46 295 66V94",
+  "left bottom": "M86 398H215Q235 398 235 378V350",
+  "right bottom": "M440 398H315Q295 398 295 378V350",
+  "left middle": "M86 222H132",
+  "right middle": "M444 222H398",
+};
+
+type Place = { id: string; at: At; mark: keyof typeof MARKS; name: string; value: string; colour: string; /** Seconds per dot; null: nothing flows. */ speed: string | null; out: boolean };
+
+function placesOf(now: EnergyNow): Place[] {
+  const said = (w: number | null) => (w === null ? "—" : wattsText(Math.abs(w)));
+  const speed = (w: number | null) => (w ? seconds(26, Math.abs(w)) : null);
+  const out: Place[] = [];
+  if (now.hasSolar) out.push({ id: "sun", at: "left top", mark: "other", name: "Solar", value: said(now.solar), colour: SUN, speed: speed(now.solar), out: false });
+  const sends = now.sent > 0;
+  out.push({ id: "grid", at: "left bottom", mark: "other", name: sends ? "To the grid" : "Grid", value: said(sends ? now.sent : now.grid), colour: GRID, speed: speed(sends ? now.sent : now.grid), out: sends });
+  if (now.battery) {
+    const { watts, charge } = now.battery;
+    const what = !watts ? "Battery" : watts > 0 ? "Emptying" : "Filling";
+    out.push({ id: "battery", at: "right top", mark: "battery", name: charge === null ? what : `${what} · ${Math.round(charge)}%`, value: said(watts), colour: SOURCE_COLOURS.battery, speed: speed(watts), out: (watts ?? 0) < 0 });
+  }
+  // Gas and water have their own places; the others take what is free.
+  const own: Partial<Record<string, At>> = { gas: "right bottom", water: "right middle" };
+  const all = [...now.today].sort((a, b) => Number(Boolean(own[b.kind])) - Number(Boolean(own[a.kind])));
+  for (const t of all) {
+    const free = (Object.keys(LINES) as At[]).filter((p) => !out.some((o) => o.at === p) && !all.some((o) => o !== t && own[o.kind] === p));
+    const at = own[t.kind] ?? (["right bottom", "right middle", "left middle", "right top", "left top"] as At[]).find((p) => free.includes(p));
+    if (!at) continue;
+    out.push({ id: t.id, at, mark: t.kind === "gas" || t.kind === "water" || t.kind === "heating" ? t.kind : "other", name: t.kind === "heating" ? "Heating today" : t.name.length > 9 ? t.name : `${t.name} today`, value: usedText(t.used, t.unit), colour: SOURCE_COLOURS[t.kind], speed: t.recent ? "1.2s" : null, out: false });
+  }
+  return out;
+}
+
+/** Drawn at 24 × 24. */
+const MARKS = {
+  battery: ["M15.67 4H14V3c0-.55-.45-1-1-1h-2c-.55 0-1 .45-1 1v1H8.33C7.6 4 7 4.6 7 5.33v15.33C7 21.4 7.6 22 8.34 22h7.32c.74 0 1.34-.6 1.34-1.33V5.33C17 4.6 16.4 4 15.67 4m-1.06 9.24-2.67 5c-.24.45-.94.28-.94-.24v-3.5H9.83c-.38 0-.62-.4-.44-.74l2.67-5c.24-.45.94-.28.94.24v3.5h1.17c.37 0 .62.4.44.74"],
+  gas: ["m12 12.9-2.03 2c-.46.46-.82 1.03-.93 1.67C8.74 18.41 10.18 20 12 20s3.26-1.59 2.96-3.42c-.11-.64-.46-1.22-.93-1.67z", "M15.56 6.55C14.38 8.02 12 7.19 12 5.3V3.77c0-.8-.89-1.28-1.55-.84C8.12 4.49 4 7.97 4 13c0 2.92 1.56 5.47 3.89 6.86-.71-1.02-1.06-2.31-.81-3.68.19-1.04.75-1.98 1.51-2.72l2.71-2.67c.39-.38 1.01-.38 1.4 0l2.73 2.69c.74.73 1.3 1.65 1.48 2.68.25 1.36-.07 2.64-.77 3.66 1.89-1.15 3.29-3.06 3.71-5.3.61-3.27-.81-6.37-3.22-8.1-.33-.25-.8-.2-1.07.13"],
+  water: ["M12.66 2.58c-.38-.33-.95-.33-1.33 0C6.45 6.88 4 10.62 4 13.8c0 4.98 3.8 8.2 8 8.2s8-3.22 8-8.2c0-3.18-2.45-6.92-7.34-11.22M7.83 14c.37 0 .67.26.74.62.41 2.22 2.28 2.98 3.64 2.87.43-.02.79.32.79.75 0 .4-.32.73-.72.75-2.13.13-4.62-1.09-5.19-4.12-.08-.45.28-.87.74-.87"],
+  heating: ["M17.09 4.56c-.7-1.03-1.5-1.99-2.4-2.85-.35-.34-.94-.02-.84.46.19.94.39 2.18.39 3.29 0 2.06-1.35 3.73-3.41 3.73-1.54 0-2.8-.93-3.35-2.26-.1-.2-.14-.32-.2-.54-.11-.42-.66-.55-.9-.18-.18.27-.35.54-.51.83C4.68 9.08 4 11.46 4 14c0 4.42 3.58 8 8 8s8-3.58 8-8c0-3.49-1.08-6.73-2.91-9.44M11.71 19c-1.78 0-3.22-1.4-3.22-3.14 0-1.62 1.05-2.76 2.81-3.12 1.47-.3 2.98-.93 4.03-1.92.28-.26.74-.14.82.23.23 1.02.35 2.08.35 3.15.01 2.65-2.14 4.8-4.79 4.8"],
+  other: ["M10.67 21c-.35 0-.62-.31-.57-.66L11 14H7.5c-.88 0-.33-.75-.31-.78 1.26-2.23 3.15-5.53 5.65-9.93.1-.18.3-.29.5-.29.35 0 .62.31.57.66l-.9 6.34h3.51c.4 0 .62.19.4.66-3.29 5.74-5.2 9.09-5.75 10.05-.1.18-.29.29-.5.29"],
+};
+
+function Mark({ paths, x, y, colour }: { paths: string[]; x: number; y: number; colour: string }) {
+  return (
+    <g transform={`translate(${x - 32} ${y - 32}) scale(2.67)`} fill={colour}>
+      {paths.map((d) => (
+        <path key={d} d={d} />
+      ))}
+    </g>
+  );
+}
+
+/** A tall electricity pylon, standing on `y`; where the wires hang it is orange. */
 function Pylon({ x, y, colour }: { x: number; y: number; colour: string }) {
   return (
-    <g transform={`translate(${x - 30} ${y - 1}) scale(.5)`} fill="none" strokeLinecap="round" strokeLinejoin="round">
+    <g transform={`translate(${x - 39} ${y - 89}) scale(.65)`} fill="none" strokeLinecap="round" strokeLinejoin="round">
       <path stroke={colour} strokeWidth="4.5" d="M42 136 60 2 78 136M47 98 75 120M73 98 45 120M51 70 72 98M69 70 48 98M54 44 69 70M66 44 51 70" />
       <path stroke={ORANGE} strokeWidth="5" d="M34 24H86M40 44H80M34 24 60 12 86 24" />
       <path stroke={ORANGE} strokeWidth="7" d="M34 25v7M86 25v7M41 45v7M79 45v7" />
@@ -256,12 +325,12 @@ function Pylon({ x, y, colour }: { x: number; y: number; colour: string }) {
 
 function Sun({ x, y }: { x: number; y: number }) {
   return (
-    <g stroke={SUN} strokeWidth="3.5" strokeLinecap="round">
-      <circle cx={x} cy={y} r="11" fill={SUN} stroke="none" />
+    <g stroke={SUN} strokeWidth="4.5" strokeLinecap="round">
+      <circle cx={x} cy={y} r="15" fill={SUN} stroke="none" />
       {Array.from({ length: 8 }, (_, i) => {
         const a = (i * Math.PI) / 4;
         const p = (r: number) => `${(x + r * Math.sin(a)).toFixed(1)} ${(y - r * Math.cos(a)).toFixed(1)}`;
-        return <path key={i} d={`M${p(17)}L${p(23)}`} />;
+        return <path key={i} d={`M${p(23)}L${p(31)}`} />;
       })}
     </g>
   );

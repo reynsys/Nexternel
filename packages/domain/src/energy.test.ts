@@ -45,4 +45,11 @@ test("a device's name in the list", () => {
   assert.equal(energyDeviceName("Desk plug", "Total"), "Desk plug");
   assert.equal(energyDeviceName("House", "Energy today"), "House");
   assert.equal(energyDeviceName("Garage", "Charger power"), "Garage · Charger");
+  assert.equal(energyDeviceName("Glow", "House - Daily Energy"), "Glow · House");
+  assert.equal(energyDeviceName("Glow", "House - Power Consumption"), "Glow · House");
+});
+
+test("a battery is followed by its power", () => {
+  assert.ok(measuresEnergy("battery", "W") && measuresEnergy("battery", "kW"));
+  assert.ok(!measuresEnergy("battery", "kWh") && !measuresEnergy("battery", "%"));
 });

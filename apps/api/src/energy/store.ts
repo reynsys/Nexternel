@@ -15,6 +15,10 @@ export type EnergySource = {
   itemId: string;
   /** Solar: the reading of what is sent to the grid. */
   sentItemId: string | null;
+  /** Battery: the reading of how full it is (%). */
+  chargeItemId: string | null;
+  /** Battery: its power above zero is filling it (else emptying it). */
+  fillsAboveZero: boolean;
   /** The unit its use is kept in. */
   unit: string;
   /** Measured in m³, shown in kWh. */
@@ -36,6 +40,8 @@ export async function ensureEnergySchema(): Promise<void> {
       prices        JSONB NOT NULL DEFAULT '[]'::jsonb,
       created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+    ALTER TABLE energy_sources ADD COLUMN IF NOT EXISTS charge_item_id UUID;
+    ALTER TABLE energy_sources ADD COLUMN IF NOT EXISTS fills_above_zero BOOLEAN NOT NULL DEFAULT TRUE;
     CREATE TABLE IF NOT EXISTS energy_devices (item_id UUID PRIMARY KEY);
     CREATE TABLE IF NOT EXISTS energy_use (
       key   TEXT NOT NULL,
@@ -52,19 +58,19 @@ export async function ensureEnergySchema(): Promise<void> {
   `);
 }
 
-const ORDER = `CASE kind WHEN 'electricity' THEN 0 WHEN 'solar' THEN 1 WHEN 'gas' THEN 2 WHEN 'heating' THEN 3 WHEN 'water' THEN 4 ELSE 5 END, created_at`;
+const ORDER = `CASE kind WHEN 'electricity' THEN 0 WHEN 'solar' THEN 1 WHEN 'battery' THEN 2 WHEN 'gas' THEN 3 WHEN 'heating' THEN 4 WHEN 'water' THEN 5 ELSE 6 END, created_at`;
 
 export async function listSources(): Promise<EnergySource[]> {
   const r = await getPool().query<EnergySource>(
-    `SELECT id, kind, name, item_id AS "itemId", sent_item_id AS "sentItemId", unit, kwh_per_m3 AS "kwhPerM3", prices FROM energy_sources ORDER BY ${ORDER}`
+    `SELECT id, kind, name, item_id AS "itemId", sent_item_id AS "sentItemId", charge_item_id AS "chargeItemId", fills_above_zero AS "fillsAboveZero", unit, kwh_per_m3 AS "kwhPerM3", prices FROM energy_sources ORDER BY ${ORDER}`
   );
   return r.rows;
 }
 
 export async function insertSource(s: Omit<EnergySource, "id">): Promise<string> {
   const r = await getPool().query<{ id: string }>(
-    `INSERT INTO energy_sources (kind, name, item_id, sent_item_id, unit, kwh_per_m3, prices) VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb) RETURNING id`,
-    [s.kind, s.name, s.itemId, s.sentItemId, s.unit, s.kwhPerM3, JSON.stringify(s.prices)]
+    `INSERT INTO energy_sources (kind, name, item_id, sent_item_id, unit, kwh_per_m3, prices, charge_item_id, fills_above_zero) VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb,$8,$9) RETURNING id`,
+    [s.kind, s.name, s.itemId, s.sentItemId, s.unit, s.kwhPerM3, JSON.stringify(s.prices), s.chargeItemId, s.fillsAboveZero]
   );
   return r.rows[0]!.id;
 }
@@ -72,8 +78,8 @@ export async function insertSource(s: Omit<EnergySource, "id">): Promise<string>
 /** `useTimes`: the new meter counts in another unit; the use kept so far is put in it. */
 export async function updateSource(s: EnergySource, useTimes: number): Promise<void> {
   await inTransaction(async (c) => {
-    await c.query(`UPDATE energy_sources SET name = $2, item_id = $3, sent_item_id = $4, unit = $5, kwh_per_m3 = $6, prices = $7::jsonb WHERE id = $1`, [
-      s.id, s.name, s.itemId, s.sentItemId, s.unit, s.kwhPerM3, JSON.stringify(s.prices),
+    await c.query(`UPDATE energy_sources SET name = $2, item_id = $3, sent_item_id = $4, unit = $5, kwh_per_m3 = $6, prices = $7::jsonb, charge_item_id = $8, fills_above_zero = $9 WHERE id = $1`, [
+      s.id, s.name, s.itemId, s.sentItemId, s.unit, s.kwhPerM3, JSON.stringify(s.prices), s.chargeItemId, s.fillsAboveZero,
     ]);
     if (useTimes !== 1) await c.query(`UPDATE energy_use SET used = used * $2 WHERE key = $1`, [s.id, useTimes]);
   });
@@ -152,18 +158,37 @@ export async function useSpans(keys: string[]): Promise<Map<string, { first: num
   return new Map(r.rows.map((x) => [x.key, { first: x.first.getTime(), last: x.last.getTime() }]));
 }
 
-// --- currency ---
+// --- currency, whether costs are shown, and how devices look ---
 
-export async function readCurrency(): Promise<string | null> {
-  const r = await getPool().query<{ value: { currency?: string } }>(`SELECT value FROM installation_meta WHERE key = 'energy'`);
-  return r.rows[0]?.value.currency ?? null;
+/** The owner's name, icon and colour for a device; what is not there is automatic. */
+export type EnergyLook = { name?: string; icon?: string; colour?: string };
+/** By a device's reading; "else" is Everything else. */
+export type EnergyLooks = Record<string, EnergyLook>;
+type EnergyMeta = { currency?: string; costs?: boolean; looks?: EnergyLooks };
+
+async function readMeta(): Promise<EnergyMeta> {
+  const r = await getPool().query<{ value: EnergyMeta }>(`SELECT value FROM installation_meta WHERE key = 'energy'`);
+  return r.rows[0]?.value ?? {};
 }
 
-export async function saveCurrency(code: string, client: pg.Pool | pg.PoolClient = getPool()): Promise<void> {
+export async function readCurrency(): Promise<string | null> {
+  return (await readMeta()).currency ?? null;
+}
+
+export async function readLooks(): Promise<EnergyLooks> {
+  return (await readMeta()).looks ?? {};
+}
+
+/** Null until it is chosen. */
+export async function readCosts(): Promise<boolean | null> {
+  return (await readMeta()).costs ?? null;
+}
+
+export async function saveMeta(now: EnergyMeta, client: pg.Pool | pg.PoolClient = getPool()): Promise<void> {
   await client.query(
     `INSERT INTO installation_meta (key, value, updated_at) VALUES ('energy', $1::jsonb, NOW())
-     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()`,
-    [JSON.stringify({ currency: code })]
+     ON CONFLICT (key) DO UPDATE SET value = installation_meta.value || EXCLUDED.value, updated_at = NOW()`,
+    [JSON.stringify(now)]
   );
 }
 

@@ -131,7 +131,7 @@ export function GroupHeading({ children }: { children: ReactNode }) {
 
 export type Row = {
   key: string;
-  name: string;
+  name: ReactNode;
   /** What it does, in one or two short lines. */
   what?: ReactNode;
   /** What it acts on: shown as small tags. */

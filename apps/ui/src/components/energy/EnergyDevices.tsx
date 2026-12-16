@@ -19,13 +19,13 @@ export function EnergyDevices({ period }: { period: EnergyPeriod }) {
   const rows = data
     ? [
         ...[...data.devices].sort((a, b) => b.used - a.used).map((d) => ({ ...d, colour: DEVICE_COLOURS[0] as string })),
-        ...(data.everythingElse ? [{ ...data.everythingElse, name: "Everything else", colour: ELSE_COLOUR }] : []),
+        ...(data.everythingElse ? [{ ...data.everythingElse, name: data.restName ?? "Everything else", colour: ELSE_COLOUR }] : []),
       ]
     : [];
   useReportPanelItems({ ...ITEM_NEEDS.energyRow, count: Math.max(3, rows.length), across: 1 }, true);
   if (error) return <PanelNotice>{error}</PanelNotice>;
   if (!data) return null;
-  if (!data.devices.length) return <NoMeters text="No devices chosen" button="Choose devices" />;
+  if (!data.devices.length) return <NoMeters text="No devices chosen" button="Choose devices" tab="live" />;
   const most = Math.max(...rows.map((r) => r.used), 0.001);
   const money = currencyOf(data.currency);
   const costs = rows.some((r) => r.cost !== null);

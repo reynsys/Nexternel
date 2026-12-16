@@ -961,6 +961,8 @@ export const api = {
   energySourceChange: (id: string, body: EnergySourceBody) => apiFetch<{ ok: true }>(`/api/v1/energy/sources/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(body) }),
   energySourceRemove: (id: string) => apiFetch<{ ok: true }>(`/api/v1/energy/sources/${encodeURIComponent(id)}`, { method: "DELETE" }),
   energyDevices: (ids: string[]) => apiFetch<{ ok: true }>("/api/v1/energy/devices", { method: "PUT", body: JSON.stringify({ ids }) }),
+  energyLook: (look: { id: string } & EnergyLook) => apiFetch<{ ok: true }>("/api/v1/energy/look", { method: "PUT", body: JSON.stringify(look) }),
+  energyCosts: (costs: boolean) => apiFetch<{ ok: true }>("/api/v1/energy/costs", { method: "PUT", body: JSON.stringify({ costs }) }),
   energyCurrency: (currency: string) => apiFetch<{ ok: true }>("/api/v1/energy/currency", { method: "PUT", body: JSON.stringify({ currency }) }),
 
   homeNetworkSearch: () =>
@@ -2599,10 +2601,15 @@ export type EnergyUse = {
   sent: number;
   devices: EnergyDeviceUse[];
   everythingElse: { id: string; used: number; cost: number | null } | null;
+  /** The owner's name for it. */
+  restName: string | null;
   /** The same part of the period before; null when it was not measured. */
   previous: { until: number | null; sources: { id: string; used: number; cost: number | null }[] } | null;
 };
 export type EnergyDeviceUse = { id: string; name: string; used: number; cost: number | null };
+
+/** The owner's name, icon and colour; what is not there is automatic. */
+export type EnergyLook = { name?: string; icon?: string; colour?: string };
 
 /** The power now, in W. */
 export type EnergyNow = {
@@ -2615,7 +2622,13 @@ export type EnergyNow = {
   solarWhy: string | null;
   sent: number;
   home: number | null;
-  devices: { id: string; name: string; icon: string | null; watts: number | null }[];
+  /** `watts` above zero: from the battery into the home. `charge`: how full, in %. */
+  battery: { watts: number | null; charge: number | null; why: string | null } | null;
+  /** Gas, water …: used today (their meters do not say how fast). */
+  today: { id: string; kind: EnergyKind; name: string; unit: string; used: number; recent: boolean; why: string | null }[];
+  /** How Everything else looks. */
+  rest: EnergyLook | null;
+  devices: { id: string; name: string; icon: string | null; colour: string | null; watts: number | null }[];
 };
 
 export type EnergySourceBody = {
@@ -2623,6 +2636,9 @@ export type EnergySourceBody = {
   name?: string;
   itemId: string;
   sentItemId?: string | null;
+  /** Battery: how full it is (%), and whether its power above zero is filling it. */
+  chargeItemId?: string | null;
+  fillsAboveZero?: boolean;
   /** null: gas shown in m³. */
   kwhPerM3?: number | null;
   prices: EnergyPrice[];
@@ -2638,8 +2654,10 @@ export type EnergySource = EnergySourceBody & {
 export type EnergyReading = { id: string; device: string; name: string; unit: string | null; value: number | null };
 export type EnergySettings = {
   currency: string;
+  /** Prices and costs are shown; false: only the use. */
+  costs: boolean;
   sources: EnergySource[];
-  devices: { id: string; name: string; room: string | null; watts: number | null; on: boolean }[];
+  devices: { id: string; name: string; room: string | null; watts: number | null; on: boolean; icon: string | null; colour: string | null; /** Its name and icon by themselves, and the icon its owner chose here. */ autoName: string; autoIcon: string | null; ownIcon: string | null }[];
   readings: EnergyReading[];
 };
 

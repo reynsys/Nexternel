@@ -2,6 +2,22 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.18.2 — 16/12/2026
+
+- **Settings → Energy is tidier.** Two tabs, **Meters** and **Live power**. Press **Edit** to change a meter; **Save** keeps the change, **Cancel** drops it.
+- **Live power** shows the picture, with your devices beside it. Tick a device and it appears in the picture. Up to 6 are shown, the ones using most; the others count under Everything else.
+- **The Live power picture is new.** Solar, grid, gas, water and a home battery each have their own place. Gas and water show what was used today.
+- **Change the name, icon and colour** of each device in the picture, and of Everything else: press the pencil beside it.
+- **Home battery:** add it under Meters, with its power and how full it is. This was tested with a pretend battery only.
+- The Energy panel opens in kWh. With costs on, press the money button to see the costs.
+- **Show on a dashboard** puts your energy on a dashboard in one press.
+- "Every" is now **Standing charge paid**: every day, month or year.
+- **Costs are your choice.** With **Show costs** off in Settings → Energy, the panels show only what you use, without prices. It is off until you turn it on, unless you already typed a price.
+- **New: Settings → General,** with your **Location** and **Currency**.
+- **Adding an Energy panel** shows all three choices, **Consumption** (it was Use and cost), **Live power** and Devices, with a sample of each.
+- District heating is removed from the list. For a heat meter, choose **Other**.
+- Fixed: a new price saved without an amount made the energy free from that day.
+
 ## V5.18.1 — 16/12/2026
 
 - **Energy.** See what your home uses and what it costs, by day, week, month or year. Start in **Settings → Energy**: press **Add**, choose Electricity, Gas, Solar, Water, District heating or Other, then the meter, the price and the standing charge.

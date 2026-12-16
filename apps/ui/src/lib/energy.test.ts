@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { currencyOf } from "@nexternel/domain";
-import { axisMoney, barLabels, energyPanelTitle, ordinal, periodTitle, previousTitle, readEnergyPanel, usedText, wattsText } from "./energy.ts";
+import { axisMoney, barLabels, energyPanelTitle, ordinal, periodTitle, previousTitle, readEnergyPanel, restLook, usedText, wattsText } from "./energy.ts";
 
 const now = new Date(2026, 11, 16, 17, 0);
 
@@ -34,6 +34,7 @@ test("what it is compared with", () => {
 test("numbers", () => {
   assert.equal(usedText(0.04, "kWh"), "0.04 kWh");
   assert.equal(usedText(6.28, "kWh"), "6.3 kWh");
+  assert.equal(usedText(186, "L"), "186 L");
   assert.equal(wattsText(1430), "1,430 W");
   assert.equal(wattsText(10400), "10.4 kW");
   assert.equal(axisMoney(0.5, currencyOf("GBP"))(0.1), "10p");
@@ -46,4 +47,10 @@ test("bars", () => {
   assert.equal(month.short[30], "31");
   assert.equal(month.long[0], "Tuesday 1 December");
   assert.equal(barLabels({ period: "day", start: "2026-12-16", bars: Array(24).fill(0) }).long[23], "23:00 – 00:00");
+});
+
+test("everything else is the home, until devices are chosen", () => {
+  assert.deepEqual(restLook(null, false, "#123456"), { name: "Home", icon: "home", colour: "#123456" });
+  assert.equal(restLook(null, true, "#123456").name, "Everything else");
+  assert.deepEqual(restLook({ name: "House", colour: "#00a888" }, true, "#123456"), { name: "House", icon: null, colour: "#00a888" });
 });

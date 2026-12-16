@@ -23,7 +23,7 @@ import { querySince } from "../history/influx.js";
 import { resolveHistoryTarget } from "../history/resolve.js";
 import { knownItems } from "../live/known-items.js";
 import { subscribeLive } from "../telemetry/state-cache.js";
-import { readPrices } from "./backup.js";
+import { readLook, readPrices } from "./backup.js";
 import { measuredDevices, powerItemFor, type Measured } from "./choices.js";
 import { counterStep, powerStep, spread, type MeterState, type Used } from "./meter.js";
 import { barsOf, dayOf, midnightBefore, parseDay, periodOf, sameMomentBefore } from "./period.js";
@@ -35,12 +35,15 @@ import {
   listDeviceItems,
   listSources,
   loadMeters,
+  readCosts,
   readCurrency,
+  readLooks,
   readUse,
-  saveCurrency,
+  saveMeta,
   saveDeviceItems,
   updateSource,
   useSpans,
+  type EnergyLooks,
   type EnergySource,
   type MeterRow,
 } from "./store.js";
@@ -74,6 +77,7 @@ type Track = {
 
 let sources: EnergySource[] = [];
 let deviceItems: string[] = [];
+let looks: EnergyLooks = {};
 let tracks = new Map<string, Track>();
 let byItem = new Map<string, Track[]>();
 let pending = new Map<string, Map<number, number>>();
@@ -165,10 +169,13 @@ async function fillPast(t: Track): Promise<void> {
   }
 }
 
+/** What is added up: everything but a battery. */
+const counted = () => sources.filter((s) => s.kind !== "battery");
+
 function wanted(): Omit<Track, "state" | "changed" | "filling">[] {
   const solar = sources.find((s) => s.kind === "solar");
   const out: Omit<Track, "state" | "changed" | "filling">[] = [];
-  for (const s of sources) {
+  for (const s of counted()) {
     out.push({ key: s.id, itemId: s.itemId, unit: s.unit, belowZero: s.kind === "electricity" && !solar?.sentItemId ? SENT_KEY : null });
     if (s.kind === "solar" && s.sentItemId) out.push({ key: SENT_KEY, itemId: s.sentItemId, unit: "kWh", belowZero: null });
   }
@@ -179,7 +186,7 @@ function wanted(): Omit<Track, "state" | "changed" | "filling">[] {
 /** Read the choices again and follow exactly those readings. */
 async function load(): Promise<void> {
   await flush().catch(warn("energy not saved"));
-  [sources, deviceItems] = [await listSources(), await listDeviceItems()];
+  [sources, deviceItems, looks] = [await listSources(), await listDeviceItems(), await readLooks()];
   const kept = new Map((await loadMeters()).map((m) => [m.key, m]));
   const next = new Map<string, Track>();
   const fresh: Track[] = [];
@@ -232,6 +239,11 @@ export function currencyOfZone(zone: string): string {
   return "GBP";
 }
 
+/** Costs are shown when that is chosen; not chosen yet: once there is a price (Rey 16/12: many want only the use). */
+async function costsShown(): Promise<boolean> {
+  return (await readCosts()) ?? sources.some((s) => s.prices.length > 0);
+}
+
 async function currency(): Promise<string> {
   return (await readCurrency()) ?? currencyOfZone(Intl.DateTimeFormat().resolvedOptions().timeZone);
 }
@@ -259,10 +271,16 @@ function checkSource(raw: unknown, was: EnergySource | null): Omit<EnergySource,
     if ((!sent && b.sentItemId !== was?.sentItemId) || (sent && !measuresEnergy("electricity", sent.unit))) throw new EnergyRefusedError("Choose the reading for what is sent to the grid.");
     sentItemId = b.sentItemId;
   }
+  let chargeItemId: string | null = null;
+  if (kind === "battery" && typeof b.chargeItemId === "string" && UUID.test(b.chargeItemId)) {
+    const charge = knownItems.item(b.chargeItemId);
+    if ((!charge && b.chargeItemId !== was?.chargeItemId) || (charge && charge.unit?.trim() !== "%")) throw new EnergyRefusedError("Choose the reading for how full it is.");
+    chargeItemId = b.chargeItemId;
+  }
   const unit = item ? energyUnitFor(item.unit) : was!.unit;
   const per = Number(b.kwhPerM3);
   const kwhPerM3 = kind === "gas" && unit === "m³" && b.kwhPerM3 !== null ? (per > 0 && per < 100 ? per : GAS_KWH_PER_M3) : null;
-  return { kind, name, itemId, sentItemId, unit, kwhPerM3, prices: kind === "solar" ? [] : readPrices(b.prices) };
+  return { kind, name, itemId, sentItemId, chargeItemId, fillsAboveZero: b.fillsAboveZero !== false, unit, kwhPerM3, prices: kind === "solar" || kind === "battery" ? [] : readPrices(b.prices) };
 }
 
 /** The use kept so far, put in the new meter's unit. */
@@ -278,8 +296,11 @@ const watts = (item: CapabilityRow | null | undefined): number | null => {
   return v === null ? null : convertUnit(v, item!.unit, "W");
 };
 
+/** How full a battery is: not every reading in % (humidity …). */
+const isCharge = (c: CapabilityRow) => c.unit?.trim() === "%" && /batter|charge|\bsoc\b/i.test(`${c.device_name} ${c.name} ${c.original_name}`);
+
 /** Devices that can be shown: everything that measures its own use, but not the home's meters. */
-function offered(): (Measured & { on: boolean })[] {
+function offered(): (Measured & { on: boolean; icon: string | null; colour: string | null; autoName: string; autoIcon: string | null; ownIcon: string | null })[] {
   const all = knownItems.all().filter((c) => c.connection !== "calculated");
   const meters = new Set(sources.flatMap((s) => [s.itemId, s.sentItemId ?? ""]));
   const on = new Set(deviceItems);
@@ -287,7 +308,10 @@ function offered(): (Measured & { on: boolean })[] {
     .filter((m) => !m.itemIds.some((id) => meters.has(id)))
     .map((m) => {
       const chosen = m.itemIds.find((id) => on.has(id));
-      return { ...m, id: chosen ?? m.id, on: Boolean(chosen) };
+      const look = m.itemIds.map((id) => looks[id]).find(Boolean);
+      const own = (m.powerItem ?? m.totalItem)?.icon;
+      const autoIcon = own && own !== "auto" ? own : null;
+      return { ...m, id: chosen ?? m.id, on: Boolean(chosen), name: look?.name ?? m.name, icon: look?.icon ?? autoIcon, colour: look?.colour ?? null, autoName: m.name, autoIcon, ownIcon: look?.icon ?? null };
     });
 }
 
@@ -328,11 +352,12 @@ export const energy = {
         const first = spans.get(s.id)?.first;
         return { ...s, since: first === undefined ? null : dayOf(first), why: knownItems.known(s.itemId).short };
       }),
-      devices: offered().map((m) => ({ id: m.id, name: m.name, room: m.room, watts: watts(m.powerItem), on: m.on })),
+      costs: await costsShown(),
+      devices: offered().map((m) => ({ id: m.id, name: m.name, room: m.room, watts: watts(m.powerItem), on: m.on, icon: m.icon, colour: m.colour, autoName: m.autoName, autoIcon: m.autoIcon, ownIcon: m.ownIcon })),
       /** Readings a meter can be. */
       readings: knownItems
         .all()
-        .filter((c) => c.source_type === "sensor" && ENERGY_KINDS.some((k) => measuresEnergy(k, c.unit)))
+        .filter((c) => c.source_type === "sensor" && (ENERGY_KINDS.some((k) => measuresEnergy(k, c.unit)) || isCharge(c)))
         .map((c) => ({ id: c.id, device: c.device_name, name: c.name, unit: c.unit, value: numberOf(knownItems.known(c.id).live?.value) })),
     };
   },
@@ -340,7 +365,12 @@ export const energy = {
   setCurrency: async (raw: unknown): Promise<void> => {
     const code = CURRENCIES.find((c) => c.code === raw)?.code;
     if (!code) throw new EnergyRefusedError("Choose a currency.");
-    await saveCurrency(code);
+    await saveMeta({ currency: code });
+  },
+
+  setCosts: async (raw: unknown): Promise<void> => {
+    if (typeof raw !== "boolean") throw new EnergyRefusedError("Choose on or off.");
+    await saveMeta({ costs: raw });
   },
 
   addSource: (raw: unknown): Promise<string> =>
@@ -379,8 +409,22 @@ export const energy = {
       await load();
     }),
 
-  /** The power now: of the home, from the grid and the sun, and of each chosen device. */
-  now() {
+  /** A name, icon and colour for a device (by its id here), or for Everything else ("else"). */
+  setLook: (raw: unknown): Promise<void> =>
+    change(async () => {
+      const id = (raw as { id?: unknown } | null)?.id;
+      const device = id === "else" ? null : offered().find((m) => m.id === id);
+      if (id !== "else" && !device) throw new EnergyRefusedError("This device is no longer there.");
+      const next = { ...looks };
+      for (const key of device ? device.itemIds : ["else"]) delete next[key];
+      const look = readLook(raw);
+      if (look) next[id as string] = look;
+      await saveMeta({ looks: next });
+      looks = next;
+    }),
+
+  /** The power now: of the home, from the grid, the sun and the battery, and of each chosen device; and today's gas, water … */
+  async now() {
     const all = knownItems.all();
     const live = (itemId: string | null | undefined) => {
       const item = itemId ? knownItems.item(itemId) : null;
@@ -394,6 +438,32 @@ export const energy = {
     const solar = s ? (s.watts === null ? null : Math.max(0, s.watts)) : null;
     const sentItem = sun?.sentItemId ? live(sun.sentItemId).watts : null;
     const sent = g?.watts != null && g.watts < 0 ? -g.watts : Math.max(0, sentItem ?? 0);
+    const store = sources.find((x) => x.kind === "battery");
+    const b = store ? live(store.itemId) : null;
+    const charge = store?.chargeItemId ? numberOf(knownItems.known(store.chargeItemId).live?.value) : null;
+    /** Above zero: from the battery into the home. */
+    const fromBattery = b?.watts == null ? null : store!.fillsAboveZero ? -b.watts : b.watts;
+
+    // Gas, water …: their meters say how much, not how fast.
+    const others = sources.filter((x) => !["electricity", "solar", "battery"].includes(x.kind));
+    const time = Date.now();
+    const start = periodOf("day", time).start;
+    const rows = others.length ? await readUse(others.map((x) => x.id), start, time + 1, "slot") : [];
+    for (const x of others) for (const [at, used] of pending.get(x.id) ?? []) if (at >= start) rows.push({ key: x.id, at, used });
+    const today = others.map((x) => {
+      const mine = rows.filter((r) => r.key === x.id);
+      return {
+        id: x.id,
+        kind: x.kind,
+        name: x.name,
+        unit: shownUnit(x),
+        used: mine.reduce((a, r) => a + r.used, 0) * (x.kwhPerM3 ?? 1),
+        /** Some was used in this half hour or the one before. */
+        recent: mine.some((r) => r.used > 0 && r.at > time - 60 * 60_000),
+        why: knownItems.known(x.itemId).short,
+      };
+    });
+
     const fromGrid = g?.watts == null ? null : Math.max(0, g.watts);
     return {
       meter: Boolean(grid),
@@ -403,10 +473,13 @@ export const energy = {
       solar,
       solarWhy: s?.why ?? null,
       sent,
-      home: fromGrid === null ? null : Math.max(0, fromGrid + (solar ?? 0) - sent),
+      home: fromGrid === null ? null : Math.max(0, fromGrid + (solar ?? 0) + (fromBattery ?? 0) - sent),
+      battery: store ? { watts: fromBattery, charge, why: b?.why ?? null } : null,
+      today,
+      rest: looks.else ?? null,
       devices: offered()
         .filter((m) => m.on)
-        .map((m) => ({ id: m.id, name: m.name, icon: (m.powerItem ?? m.totalItem)?.icon ?? null, watts: watts(m.powerItem) })),
+        .map((m) => ({ id: m.id, name: m.name, icon: m.icon, colour: m.colour, watts: watts(m.powerItem) })),
     };
   },
 
@@ -417,6 +490,7 @@ export const energy = {
     const asked = typeof dateRaw === "string" ? parseDay(dateRaw) : null;
     const span = periodOf(period, asked !== null && asked < now ? asked : now);
     const current = span.end > now;
+    const sources = counted();
     const shown = offered().filter((m) => m.on);
     const ids = shown.map((m) => m.id);
     const keys = [...sources.map((s) => s.id), SENT_KEY, ...ids];
@@ -426,10 +500,12 @@ export const energy = {
     // With solar, what a device costs depends on the sun at that moment: half hours are needed.
     const per = period === "day" || (ids.length > 0 && sources.some((s) => s.kind === "solar")) ? "slot" : "day";
 
+    const costs = await costsShown();
+    const priced = costs ? sources : sources.map((s) => ({ ...s, prices: [] }));
     const sum = async (from: number, to: number, end: number, bars: number[]) => {
       const days: string[] = [];
       for (const t of barsOf("month", { start: from, end: to })) days.push(dayOf(t));
-      return sumUse({ rows: await readUse(keys, from, to, per), sources, deviceIds: ids, bars, end, perDay: period !== "day", firstDay, days });
+      return sumUse({ rows: await readUse(keys, from, to, per), sources: priced, deviceIds: ids, bars, end, perDay: period !== "day", firstDay, days });
     };
     const bars = barsOf(period, span);
     const total = await sum(span.start, Math.min(span.end, now + 1), span.end, bars);
@@ -459,6 +535,7 @@ export const energy = {
       sent: total.sent,
       devices: total.devices.map((d) => ({ ...d, name: name.get(d.id)! })),
       everythingElse: total.everythingElse,
+      restName: looks.else?.name ?? null,
       previous: prev ? { until: current ? until : null, sources: prev.sources.map(({ id, used, cost }) => ({ id, used, cost })) } : null,
     };
   },

@@ -6,14 +6,14 @@ import { hasPermission } from "../../lib/permissions";
 import { useShellAuth } from "../../skins/useShellAuth";
 
 /** An Energy panel with nothing to show yet, and where to put that right. */
-export function NoMeters({ text, button }: { text: string; button: string }) {
+export function NoMeters({ text, button, tab = "meters" }: { text: string; button: string; tab?: "live" | "meters" }) {
   const { isAdmin, permissions } = useShellAuth();
   return (
     <Stack alignItems="center" justifyContent="center" spacing={1} sx={{ flex: 1, minHeight: 0, p: 1.5, textAlign: "center" }}>
       <BoltRoundedIcon sx={{ fontSize: ICON_SIZE.feature, color: "primary.main" }} />
       <Typography variant="body2">{text}</Typography>
       {hasPermission(permissions, "editDevices", Boolean(isAdmin)) ? (
-        <Button component={Link} to="/admin/settings/energy" variant="outlined" size="small">
+        <Button component={Link} to={`/admin/settings/energy?tab=${tab}`} variant="outlined" size="small">
           {button}
         </Button>
       ) : null}

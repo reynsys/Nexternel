@@ -4,14 +4,18 @@
  */
 import { convertUnit, unitFamily } from "./calculated.js";
 
-/** What a home can measure. One of each, except "other", which has its own name. */
-export const ENERGY_KINDS = ["electricity", "gas", "solar", "water", "heating", "other"] as const;
+/**
+ * What a home can measure. One of each, except "other", which has its own name. A battery only holds what
+ * was bought or made: it is in the Live power picture, never added up as use.
+ */
+export const ENERGY_KINDS = ["electricity", "gas", "solar", "battery", "water", "heating", "other"] as const;
 export type EnergyKind = (typeof ENERGY_KINDS)[number];
 
 export const ENERGY_KIND_WORDS: Record<EnergyKind, string> = {
   electricity: "Electricity",
   gas: "Gas",
   solar: "Solar",
+  battery: "Battery",
   water: "Water",
   heating: "District heating",
   other: "Other",
@@ -34,6 +38,8 @@ export function measuresEnergy(kind: EnergyKind, unit: string | null | undefined
     case "electricity":
     case "solar":
       return family === "energy" || family === "power";
+    case "battery":
+      return family === "power";
     case "gas":
       return family === "volume" || family === "energy";
     case "water":
@@ -117,6 +123,7 @@ const PLAIN_WORDS = /^(active |live |current |total |daily |today'?s? ?)*(power|
 export function energyDeviceName(deviceName: string, itemName: string): string {
   const own = itemName.trim();
   if (PLAIN_WORDS.test(own) || own.toLowerCase() === deviceName.trim().toLowerCase()) return deviceName;
-  const short = own.replace(/\s+(power|energy|consumption|usage)$/i, "").trim() || own;
+  // "House - Daily Energy" and "House - Power Consumption" are both "House".
+  const short = own.replace(/([\s\-–—:·]+(daily|today|total|live|current|active|power|energy|consumption|usage|used|now))+$/i, "").trim() || own;
   return short.toLowerCase() === deviceName.trim().toLowerCase() ? deviceName : `${deviceName} · ${short}`;
 }

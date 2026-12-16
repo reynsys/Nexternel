@@ -2,11 +2,14 @@
 import { ENERGY_KINDS, STANDING_EVERY, type EnergyPrice } from "@nexternel/domain";
 import type pg from "pg";
 import { dayOf, midnightBefore, parseDay } from "./period.js";
-import { listDeviceItems, listSources, readCurrency, readUse, saveCurrency, type EnergySource } from "./store.js";
+import { listDeviceItems, listSources, readCosts, readCurrency, readLooks, readUse, saveMeta, type EnergyLook, type EnergyLooks, type EnergySource } from "./store.js";
 import { SENT_KEY } from "./sums.js";
 
 export type ExportedEnergy = {
   currency: string | null;
+  /** Costs are shown; null or absent: not chosen. */
+  costs?: boolean | null;
+  looks?: EnergyLooks;
   sources: EnergySource[];
   devices: string[];
   /** key → day → use in each hour since its midnight. */
@@ -16,7 +19,7 @@ export type ExportedEnergy = {
 const HOUR = 3_600_000;
 
 export async function exportEnergy(): Promise<ExportedEnergy> {
-  const [currency, sources, devices] = await Promise.all([readCurrency(), listSources(), listDeviceItems()]);
+  const [currency, costs, looks, sources, devices] = await Promise.all([readCurrency(), readCosts(), readLooks(), listSources(), listDeviceItems()]);
   const use: ExportedEnergy["use"] = {};
   for (const r of await readUse([...sources.map((s) => s.id), SENT_KEY, ...devices], 0, Date.now() + HOUR, "slot")) {
     const day = dayOf(r.at);
@@ -25,7 +28,7 @@ export async function exportEnergy(): Promise<ExportedEnergy> {
     while (hours.length <= h) hours.push(0);
     hours[h] = Math.round((hours[h]! + r.used) * 1000) / 1000;
   }
-  return { currency, sources, devices, use };
+  return { currency, costs, looks, sources, devices, use };
 }
 
 export function readPrices(raw: unknown): EnergyPrice[] {
@@ -40,6 +43,15 @@ export function readPrices(raw: unknown): EnergyPrice[] {
   return [...out.values()].sort((a, b) => b.from.localeCompare(a.from)).slice(0, 200);
 }
 
+/** A name, an icon id and a colour, as far as each is right; null when nothing is left. */
+export function readLook(raw: unknown): EnergyLook | null {
+  const o = (raw ?? {}) as Record<string, unknown>;
+  const name = typeof o.name === "string" ? o.name.replace(/\s+/g, " ").trim().slice(0, 40) : "";
+  const icon = typeof o.icon === "string" && /^[a-z0-9-]{1,60}$/.test(o.icon) && o.icon !== "auto" ? o.icon : "";
+  const colour = typeof o.colour === "string" && /^#[0-9a-f]{6}$/i.test(o.colour) ? o.colour.toLowerCase() : "";
+  return name || icon || colour ? { ...(name ? { name } : {}), ...(icon ? { icon } : {}), ...(colour ? { colour } : {}) } : null;
+}
+
 /** A backup without energy (made before it existed) changes nothing here. */
 export async function restoreEnergy(client: pg.PoolClient, e: ExportedEnergy | undefined): Promise<void> {
   if (!e || !Array.isArray(e.sources)) return;
@@ -47,8 +59,8 @@ export async function restoreEnergy(client: pg.PoolClient, e: ExportedEnergy | u
   for (const s of e.sources) {
     if (!ENERGY_KINDS.includes(s?.kind)) continue;
     await client.query(
-      `INSERT INTO energy_sources (id, kind, name, item_id, sent_item_id, unit, kwh_per_m3, prices) VALUES ($1::uuid,$2,$3,$4::uuid,$5::uuid,$6,$7,$8::jsonb)`,
-      [s.id, s.kind, s.name, s.itemId, s.sentItemId, s.unit, s.kwhPerM3, JSON.stringify(readPrices(s.prices))]
+      `INSERT INTO energy_sources (id, kind, name, item_id, sent_item_id, unit, kwh_per_m3, prices, charge_item_id, fills_above_zero) VALUES ($1::uuid,$2,$3,$4::uuid,$5::uuid,$6,$7,$8::jsonb,$9::uuid,$10)`,
+      [s.id, s.kind, s.name, s.itemId, s.sentItemId, s.unit, s.kwhPerM3, JSON.stringify(readPrices(s.prices)), s.chargeItemId ?? null, s.fillsAboveZero ?? true]
     );
   }
   await client.query(`INSERT INTO energy_devices (item_id) SELECT unnest($1::uuid[]) ON CONFLICT DO NOTHING`, [Array.isArray(e.devices) ? e.devices : []]);
@@ -71,5 +83,7 @@ export async function restoreEnergy(client: pg.PoolClient, e: ExportedEnergy | u
     `INSERT INTO energy_use (key, slot, used) SELECT k, to_timestamp(t / 1000.0), u FROM unnest($1::text[], $2::double precision[], $3::double precision[]) AS x(k, t, u) ON CONFLICT DO NOTHING`,
     [keys, at, used]
   );
-  if (typeof e.currency === "string") await saveCurrency(e.currency, client);
+  if (typeof e.currency === "string") await saveMeta({ currency: e.currency }, client);
+  await saveMeta({ looks: Object.fromEntries(Object.entries(e.looks ?? {}).flatMap(([id, l]) => (readLook(l) ? [[id, readLook(l)!]] : []))) }, client);
+  if (typeof e.costs === "boolean") await saveMeta({ costs: e.costs }, client);
 }

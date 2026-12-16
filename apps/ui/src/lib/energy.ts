@@ -1,8 +1,8 @@
 /** Energy panels: what they show, their words and colours. The rules are in packages/domain/src/energy.ts. */
 import { ENERGY_PERIODS, type Currency, type EnergyKind, type EnergyPeriod } from "@nexternel/domain";
-import type { EnergyUse } from "../api";
+import type { EnergyLook, EnergyUse } from "../api";
 
-export const ENERGY_SHOW_WORDS = { use: "Use and cost", live: "Live power", devices: "Devices" } as const;
+export const ENERGY_SHOW_WORDS = { use: "Consumption", live: "Live power", devices: "Devices" } as const;
 export type EnergyShow = keyof typeof ENERGY_SHOW_WORDS;
 
 export const PERIOD_WORDS: Record<EnergyPeriod, string> = { day: "Day", week: "Week", month: "Month", year: "Year" };
@@ -31,20 +31,26 @@ export const SOURCE_COLOURS: Record<EnergyKind, string> = {
   electricity: "#257de0",
   gas: "#f47230",
   heating: "#8a6cf0",
-  water: "#00a888",
+  water: "#1a9fc0",
+  battery: "#22a565",
   other: "#a8467f",
 };
 /** From the bottom of a bar up. */
-const STACK: EnergyKind[] = ["solar", "electricity", "gas", "heating", "water", "other"];
+const STACK: EnergyKind[] = ["solar", "electricity", "gas", "heating", "water", "other", "battery"];
 export const stackOrder = (a: { kind: EnergyKind }, b: { kind: EnergyKind }) => STACK.indexOf(a.kind) - STACK.indexOf(b.kind);
 
 export const DEVICE_COLOURS = ["#257de0", "#00a888", "#8a6cf0", "#b08a00", "#d9559b", "#3f8f2f"] as const;
 export const ELSE_COLOUR = "#8a929a";
 
+/** Everything else, as its owner made it look; by itself it is the whole home, in the main colour. */
+export function restLook(look: EnergyLook | null | undefined, withDevices: boolean, main: string): { name: string; icon: string | null; colour: string } {
+  return { name: look?.name ?? (withDevices ? "Everything else" : "Home"), icon: look?.icon ?? (withDevices ? null : "home"), colour: look?.colour ?? (withDevices ? ELSE_COLOUR : main) };
+}
+
 // --- numbers ---
 
 export function usedText(n: number, unit: string): string {
-  const digits = Math.abs(n) >= 1000 ? 0 : Math.abs(n) >= 1 || n === 0 ? 1 : 2;
+  const digits = Math.abs(n) >= 1000 || unit === "L" ? 0 : Math.abs(n) >= 1 || n === 0 ? 1 : 2;
   return `${n.toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits })} ${unit}`;
 }
 

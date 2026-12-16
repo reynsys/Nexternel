@@ -131,6 +131,7 @@ apps/api/src/diagnostics/live-pipeline.ts
 apps/api/src/energy/backup.ts
 apps/api/src/energy/choices.test.ts
 apps/api/src/energy/choices.ts
+apps/api/src/energy/look.test.ts
 apps/api/src/energy/meter.test.ts
 apps/api/src/energy/meter.ts
 apps/api/src/energy/period.test.ts
@@ -432,6 +433,7 @@ apps/ui/src/components/DashboardSectionFrame.tsx
 apps/ui/src/components/DashboardTabBar.tsx
 apps/ui/src/components/DashboardTileBody.tsx
 apps/ui/src/components/DevicesWifi.tsx
+apps/ui/src/components/EditWindow.tsx
 apps/ui/src/components/energy/EnergyDevices.tsx
 apps/ui/src/components/energy/EnergyPanelFields.tsx
 apps/ui/src/components/energy/LivePower.tsx
@@ -479,6 +481,7 @@ apps/ui/src/components/side-panel/SidePanel.tsx
 apps/ui/src/components/SlotBindingFields.tsx
 apps/ui/src/components/status-light/StatusLightFields.tsx
 apps/ui/src/components/status-light/StatusLight.tsx
+apps/ui/src/components/Swatch.tsx
 apps/ui/src/components/switch-styles/SwitchStylePicker.tsx
 apps/ui/src/components/switch-styles/switch-styles.css
 apps/ui/src/components/switch-styles/SwitchStyleVisual.tsx
@@ -713,9 +716,12 @@ apps/ui/src/pages/admin/settings/AddressesSection.tsx
 apps/ui/src/pages/admin/settings/AnywhereCard.tsx
 apps/ui/src/pages/admin/settings/AppearanceSettingsPage.tsx
 apps/ui/src/pages/admin/settings/BackupSettingsPage.tsx
+apps/ui/src/pages/admin/settings/EnergyOnDashboardWindow.tsx
 apps/ui/src/pages/admin/settings/EnergySettingsPage.tsx
 apps/ui/src/pages/admin/settings/ExtensionsSettingsPage.tsx
+apps/ui/src/pages/admin/settings/GeneralSettingsPage.tsx
 apps/ui/src/pages/admin/settings/HelpSection.tsx
+apps/ui/src/pages/admin/settings/LivePowerTab.tsx
 apps/ui/src/pages/admin/settings/NotificationsSettingsPage.tsx
 apps/ui/src/pages/admin/settings/plugins/PluginActivityView.tsx
 apps/ui/src/pages/admin/settings/plugins/PluginPermissionsForm.tsx

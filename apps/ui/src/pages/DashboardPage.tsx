@@ -1412,7 +1412,7 @@ function DashboardPageContent() {
               ) : null}
 
               {addPanelShowsList ? <PanelListFields value={addPanelListId} onChange={setAddPanelListId} /> : null}
-              {addPanelShowsEnergy ? <EnergyPanelFields value={addPanelEnergy} onChange={setAddPanelEnergy} /> : null}
+              {addPanelShowsEnergy ? <EnergyPanelFields value={addPanelEnergy} onChange={setAddPanelEnergy} sample /> : null}
 
               {addPanelShowsCameraContent ? (
                 <PanelCameraContentFields cameraIds={addPanelCameraIds} onCameraIdsChange={setAddPanelCameraIds} options={addPanelCameras} />

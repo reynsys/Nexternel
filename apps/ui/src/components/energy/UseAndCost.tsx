@@ -45,7 +45,7 @@ export function UseAndCost({ startWith }: { startWith: EnergyPeriod }) {
   const money = currencyOf(data.currency);
   const priced = data.sources.some((s) => s.cost !== null);
   const units = [...new Set(data.sources.map((s) => s.unit))];
-  const choices = [...(priced ? [{ value: MONEY, label: money.symbol }] : []), ...units.map((u) => ({ value: u, label: u }))];
+  const choices = [...units.map((u) => ({ value: u, label: u })), ...(priced ? [{ value: MONEY, label: money.symbol }] : [])];
   const shown = choices.some((c) => c.value === chosen) ? chosen! : choices[0]!.value;
 
   return (

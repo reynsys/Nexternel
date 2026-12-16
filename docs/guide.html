@@ -206,10 +206,11 @@ main > nav ol { columns: 2; column-gap: 32px; }
   <p>In the car: connect the phone by Bluetooth, open Nexternel for Android (1.3.1 or newer) and play a station. The car shows the song and the station, and its Play, Pause, Next and Previous buttons work; so does the lock screen. The radio pauses when the Bluetooth disconnects.</p>
   <p>Stations come from the free world list at radio-browser.info, and the sound comes over the internet.</p>
   <h3>Energy</h3>
+  <p>The quickest way: Settings → <span class="screen">Energy</span> → <span class="screen">Show on a dashboard</span>. To add one panel at a time:</p>
   <ol>
     <li>First add your meters in Settings → <span class="screen">Energy</span> (see <a href="#energy">Energy</a>).</li>
     <li>Add a panel: <span class="screen">What kind</span> → <span class="screen">Energy</span>.</li>
-    <li><span class="screen">What it shows</span>: choose <span class="screen">Show</span>: <span class="screen">Use and cost</span>, <span class="screen">Live power</span> or <span class="screen">Devices</span>. For <span class="screen">Use and cost</span> and <span class="screen">Devices</span>, also the <span class="screen">Period</span>.</li>
+    <li><span class="screen">What it shows</span>: choose <span class="screen">Consumption</span>, <span class="screen">Live power</span> or <span class="screen">Devices</span>. For <span class="screen">Consumption</span> and <span class="screen">Devices</span>, also the <span class="screen">Period</span>.</li>
   </ol>
   <h3 id="timer">On for a set time</h3>
   <p>The Timer button turns on a switch, light or fan, and turns it off when the time is over.</p>
@@ -347,6 +348,7 @@ main > nav ol { columns: 2; column-gap: 32px; }
 
   <h2 id="settings">9. Settings</h2>
   <ul>
+    <li><span class="screen">General</span>: your <span class="screen">Location</span> and <span class="screen">Currency</span>.</li>
     <li><span class="screen">Appearance</span>: the Look and the theme.</li>
     <li><span class="screen">System</span>: <span class="screen">Overview</span>, <span class="screen">Addresses</span>, <span class="screen">Activity</span>, <span class="screen">Help &amp; troubleshooting</span>.</li>
     <li><span class="screen">Users</span>: <span class="screen">Add user</span>, <span class="screen">Roles</span>, <span class="screen">My profile</span>.</li>
@@ -377,14 +379,19 @@ main > nav ol { columns: 2; column-gap: 32px; }
   <h3 id="energy">Energy</h3>
   <p>You need a device in Nexternel that measures, such as an electricity meter reader or a plug that measures power.</p>
   <ol>
-    <li>Settings → <span class="screen">Energy</span> → <span class="screen">Add</span>: <span class="screen">Electricity</span>, <span class="screen">Gas</span>, <span class="screen">Solar</span>, <span class="screen">Water</span>, <span class="screen">District heating</span> or <span class="screen">Other</span>.</li>
-    <li>Choose the <span class="screen">Meter</span>. Up to the last 30 days are filled in from your history.</li>
-    <li>Type the <span class="screen">Price</span> and the <span class="screen">Standing charge</span> from your bill, and the date they start: <span class="screen">From</span>.</li>
-    <li>Under <span class="screen">Devices</span>, tick the devices to show one by one.</li>
+    <li>Settings → <span class="screen">Energy</span> → <span class="screen">Meters</span> → <span class="screen">Add meter</span>.</li>
+    <li>Choose <span class="screen">What it measures</span>, then the <span class="screen">Meter</span>. Up to the last 30 days are filled in from your history.</li>
+    <li>Press <span class="screen">Add meter</span>.</li>
+    <li>On the <span class="screen">Live power</span> tab, tick the devices to see in the picture, and press <span class="screen">Save</span>. <span class="screen">Using now</span> is the power each one uses at this moment.</li>
+    <li>To change a device's name, icon or colour in the picture, press the pencil beside it. <span class="screen">Everything else</span> has one too.</li>
+    <li>Press <span class="screen">Show on a dashboard</span>, choose a dashboard or <span class="screen">New dashboard</span>, and press <span class="screen">Add</span>.</li>
   </ol>
   <ul>
-    <li>When the price changes, press <span class="screen">New price</span>. Earlier days keep the old price.</li>
-    <li>For a new meter, choose it in <span class="screen">Meter</span>. The old totals stay.</li>
+    <li>To see what it costs: turn on <span class="screen">Show costs</span>, press <span class="screen">Edit</span> on the meter, and type the <span class="screen">Price</span> and the <span class="screen">Standing charge</span> from your bill, and the date they start: <span class="screen">From</span>.</li>
+    <li>When the price changes: <span class="screen">Edit</span> → <span class="screen">New price</span>. Earlier days keep the old price.</li>
+    <li>Gas and water are in the picture with what was used today. Their meters count what is used, so they show no power.</li>
+    <li>For a home battery: <span class="screen">Add meter</span> → <span class="screen">Battery</span>. Choose its <span class="screen">Power</span> and <span class="screen">How full it is</span>. If the picture says Filling while the battery is emptying, change <span class="screen">Power above 0 W</span>. This was tested with a pretend battery only.</li>
+    <li>For a new meter: <span class="screen">Edit</span>, and choose it in <span class="screen">Meter</span>. The old totals stay.</li>
     <li><span class="screen">Remove</span> also removes the totals.</li>
   </ul>
   <h3>Backups</h3>
