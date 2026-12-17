@@ -50,7 +50,7 @@ export function UseAndCost({ startWith }: { startWith: EnergyPeriod }) {
 
   return (
     <Box sx={panelContentRootSx({ containerType: "size", p: 1, gap: 1, // A small panel keeps the period it is set to, with its name and arrows.
-        "@container (max-height: 190px)": { "& .en-choice": { display: "none" } }, "@container (max-width: 290px)": { "& .en-choice": { display: "none" } }, "@container (max-height: 260px)": { "& .en-chart": { display: "none" } } })}>
+        "@container (max-height: 190px)": { "& .en-choice": { display: "none" } }, "@container (max-width: 290px)": { "& .en-choice": { width: "100%" }, "& .en-choice .MuiButton-root": { flex: "1 1 0", px: 0.25, typography: "caption", fontWeight: "fontWeightBold" } }, "@container (max-width: 290px) and (max-height: 400px)": { "& .en-choice": { display: "none" } }, "@container (max-width: 200px)": { "& .en-choice": { display: "none" } }, "@container (max-height: 260px)": { "& .en-chart": { display: "none" } } })}>
       <Box className="en-choices" sx={{ display: "flex", flexWrap: "wrap", gap: 1, alignItems: "center", justifyContent: "space-between", flexShrink: 0, "& .MuiButton-root": { minWidth: 0, px: 1.25, py: 0.5 }, "@container (max-width: 560px)": { justifyContent: "center" } }}>
         <Box className="en-choice">
           <Segmented

@@ -1,6 +1,6 @@
 /** Energy panels: what they show, their words and colours. The rules are in packages/domain/src/energy.ts. */
 import { dateWords, ENERGY_PERIODS, hourMinute, timeText, type Currency, type EnergyKind, type EnergyPeriod } from "@nexternel/domain";
-import type { EnergyLook, EnergyNow, EnergyUse } from "../api";
+import type { EnergyLook, EnergyUse } from "../api";
 
 export const ENERGY_SHOW_WORDS = { use: "Consumption", live: "Live power", devices: "Devices" } as const;
 export type EnergyShow = keyof typeof ENERGY_SHOW_WORDS;
@@ -47,19 +47,6 @@ export const ELSE_ICON = "power";
 /** Everything else, as its owner made it look. */
 export function restLook(look: EnergyLook | null | undefined): { name: string; icon: string; colour: string } {
   return { name: look?.name ?? "Everything else", icon: look?.icon ?? ELSE_ICON, colour: look?.colour ?? ELSE_COLOUR };
-}
-
-/**
- * Today's energy of the home by where it came from, in kWh: what the ring is cut into. What the sun made and
- * was sent away was not used here; water and what is counted in m³ are no kWh.
- */
-export function energyToday(now: Pick<EnergyNow, "today" | "sentToday">): { parts: { kind: EnergyKind; id: string; used: number }[]; total: number } {
-  const parts = now.today
-    .filter((t) => t.unit === "kWh")
-    .map((t) => ({ kind: t.kind, id: t.id, used: Math.max(0, t.used - (t.kind === "solar" ? now.sentToday : 0)) }))
-    .filter((t) => t.used > 0)
-    .sort(stackOrder);
-  return { parts, total: parts.reduce((a, t) => a + t.used, 0) };
 }
 
 // --- numbers ---

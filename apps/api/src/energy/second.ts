@@ -1,5 +1,5 @@
 /**
- * A second meter of the same electricity (Rey 16/12: the supplier's and an own one). It never adds to the
+ * A second device that measures the same electricity, gas … (Rey 16/12: the supplier's and an own one). It never adds to the
  * main one: what it saw waits until the main meter reports, which then counts for that time. Only when the
  * main meter has gone silent does the waiting part count, and the main one starts afresh when it is back.
  */

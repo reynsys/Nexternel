@@ -440,6 +440,7 @@ apps/ui/src/components/DashboardTileBody.tsx
 apps/ui/src/components/DevicesWifi.tsx
 apps/ui/src/components/EditWindow.tsx
 apps/ui/src/components/energy/EnergyDevices.tsx
+apps/ui/src/components/energy/EnergyDial.tsx
 apps/ui/src/components/energy/EnergyPanelFields.tsx
 apps/ui/src/components/energy/LivePower.tsx
 apps/ui/src/components/energy/NoMeters.tsx
@@ -560,6 +561,8 @@ apps/ui/src/lib/dock-fit.test.ts
 apps/ui/src/lib/dock-fit.ts
 apps/ui/src/lib/edge-scroll.test.ts
 apps/ui/src/lib/edge-scroll.ts
+apps/ui/src/lib/energy-dial.test.ts
+apps/ui/src/lib/energy-dial.ts
 apps/ui/src/lib/energy.test.ts
 apps/ui/src/lib/energy.ts
 apps/ui/src/lib/esphome-install-guide.ts

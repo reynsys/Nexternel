@@ -25,7 +25,7 @@ export function EnergyDevices({ period }: { period: EnergyPeriod }) {
   useReportPanelItems({ ...ITEM_NEEDS.energyRow, count: Math.max(3, rows.length), across: 1 }, true);
   if (error) return <PanelNotice>{error}</PanelNotice>;
   if (!data) return null;
-  if (!data.devices.length) return <NoMeters text="No devices chosen" button="Choose devices" tab="live" />;
+  if (!data.devices.length) return data.canChoose ? <NoMeters text="No devices chosen" button="Choose devices" tab="live" /> : <NoMeters text="No device measures its own power yet" />;
   const most = Math.max(...rows.map((r) => r.used), 0.001);
   const money = currencyOf(data.currency);
   const costs = rows.some((r) => r.cost !== null);

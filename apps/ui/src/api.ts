@@ -2606,6 +2606,8 @@ export type EnergyUse = {
   sent: number;
   devices: EnergyDeviceUse[];
   everythingElse: { id: string; used: number; cost: number | null } | null;
+  /** Something here measures its own use. */
+  canChoose: boolean;
   /** The owner's name for it. */
   restColour: string | null;
   restName: string | null;
@@ -2617,8 +2619,27 @@ export type EnergyDeviceUse = { id: string; name: string; colour?: string | null
 /** The owner's name, icon and colour; what is not there is automatic. */
 export type EnergyLook = { name?: string; icon?: string; colour?: string };
 
+/** What one meter counted today. */
+export type EnergyToday = {
+  id: string;
+  kind: EnergyKind;
+  name: string;
+  unit: string;
+  used: number;
+  /** In each hour of the day, from midnight. */
+  hours: number[];
+  /** Up to this moment of the day before; null when that was not measured. */
+  before: number | null;
+  /** What measures it now. */
+  device: string | null;
+  recent: boolean;
+  why: string | null;
+};
+
 /** The power now, in W. */
 export type EnergyNow = {
+  /** The time of day at the home, in hours. */
+  hour: number;
   /** An electricity meter is chosen in Settings → Energy. */
   meter: boolean;
   grid: number | null;
@@ -2629,9 +2650,9 @@ export type EnergyNow = {
   sent: number;
   home: number | null;
   /** `watts` above zero: from the battery into the home. `charge`: how full, in %. */
-  battery: { watts: number | null; charge: number | null; why: string | null } | null;
+  battery: { watts: number | null; charge: number | null; why: string | null; device: string | null } | null;
   /** What each meter counted today. Gas, water …: that is all their meters say. */
-  today: { id: string; kind: EnergyKind; name: string; unit: string; used: number; recent: boolean; why: string | null }[];
+  today: EnergyToday[];
   /** Sent to the grid today, in kWh. */
   sentToday: number;
   /** How Everything else looks. */
@@ -2644,7 +2665,7 @@ export type EnergySourceBody = {
   name?: string;
   itemId: string;
   sentItemId?: string | null;
-  /** Electricity: another meter of the same, for when the first gives no reading. */
+  /** Another device that measures the same: it counts when the one in use gives no reading. */
   secondItemId?: string | null;
   /** Battery: how full it is (%), and whether its power above zero is filling it. */
   chargeItemId?: string | null;
@@ -2658,6 +2679,9 @@ export type EnergySource = EnergySourceBody & {
   name: string;
   unit: string;
   why: string | null;
+  secondWhy: string | null;
+  /** The reading that counts now. */
+  inUse: string;
   /** The first day there is anything for. */
   since: string | null;
 };

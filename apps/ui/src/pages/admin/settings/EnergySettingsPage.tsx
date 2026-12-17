@@ -12,9 +12,12 @@ import {
   CardContent,
   FormControl,
   FormControlLabel,
+  FormLabel,
   InputAdornment,
   InputLabel,
   MenuItem,
+  Radio,
+  RadioGroup,
   Select,
   Stack,
   Switch,
@@ -50,6 +53,7 @@ import { leaveThen } from "../../../lib/leave-guard";
 import { useLiveChanges } from "../../../lib/live-changes";
 import { hasPermission } from "../../../lib/permissions";
 import { useShellAuth } from "../../../skins/useShellAuth";
+import { insetSx } from "../../../skins/surfaceStyles";
 import { useContentSurfaceSx } from "../../../skins/useSurfaceStyles";
 import { EnergyOnDashboardWindow } from "./EnergyOnDashboardWindow";
 import { LivePowerTab } from "./LivePowerTab";
@@ -206,34 +210,34 @@ function Empty({ text, children }: { text: string; children?: ReactNode }) {
   );
 }
 
-/** A meter in the list: its reading, then the price it has today. */
+const readingValue = (r: EnergyReading | undefined) => (!r ? "" : r.value === null ? "—" : `${r.value.toLocaleString(undefined, { maximumFractionDigits: r.unit === "W" ? 0 : 1 })} ${r.unit ?? ""}`.trim());
+
+/** A source in the list: the devices that measure it and what each shows now, then the price it has today. */
 function MeterText({ source, data, currency }: { source: EnergySource; data: EnergySettings; currency: Currency }) {
-  const reading = data.readings.find((r) => r.id === source.itemId);
-  const second = source.secondItemId ? data.readings.find((r) => r.id === source.secondItemId) : null;
   const price = priceOn(source.prices, dayText(new Date()));
   const unit = source.unit === "m³" && source.kwhPerM3 !== null ? "kWh" : source.unit;
   const small = (n: number) => `${numberText(n * 100)}${currency.minor}`;
   const perUnit = price ? `${unit === "kWh" && currency.minor ? small(price.unitPrice) : moneyText(price.unitPrice, currency)} per ${unit}` : null;
   const standing = price?.standing ? `Standing charge ${price.every === "day" && currency.minor ? small(price.standing) : moneyText(price.standing, currency)} ${EVERY_WORDS[price.every].toLowerCase()}` : null;
+  const devices = [{ id: source.itemId, why: source.why }, ...(source.secondItemId ? [{ id: source.secondItemId, why: source.secondWhy }] : [])].map((d) => ({ ...d, reading: data.readings.find((r) => r.id === d.id) }));
+  const used = devices.find((d) => d.id === source.inUse)?.reading?.device;
   return (
-    <>
-      <Typography variant="body2" sx={{ overflowWrap: "anywhere" }}>{reading ? readingName(reading) : "—"}</Typography>
-      {second ? (
-        <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: "anywhere" }}>
-          Second meter: {readingName(second)}
-        </Typography>
-      ) : null}
+    <Box sx={{ display: "grid", gap: 0.5 }}>
+      {devices.map((d) => (
+        <Box key={d.id} sx={{ display: "grid", columnGap: 2, alignItems: "baseline", gridTemplateColumns: { xs: "minmax(0, 1fr) auto", md: "minmax(0, 5fr) minmax(90px, 2fr) minmax(0, 6fr)" } }}>
+          <Typography variant="body2" sx={{ overflowWrap: "anywhere" }}>{d.reading ? readingName(d.reading) : "—"}</Typography>
+          <Typography variant="body2" fontWeight="fontWeightBold" noWrap sx={{ fontVariantNumeric: "tabular-nums" }}>{readingValue(d.reading)}</Typography>
+          <Typography variant="body2" sx={{ gridColumn: { xs: "1 / -1", md: "auto" }, color: d.why ? "warning.main" : d.id === source.inUse ? "success.main" : "text.secondary" }}>
+            {d.why ?? (d.id === source.inUse ? "In use" : used ? `Takes over if ${used} stops` : "")}
+          </Typography>
+        </Box>
+      ))}
       {source.kind === "solar" || source.kind === "battery" || !data.costs ? null : (
         <Typography variant="body2" color="text.secondary">
           {[perUnit, standing].filter(Boolean).join(" · ") || "No price"}
         </Typography>
       )}
-      {source.why ? (
-        <Typography variant="body2" color="warning.main">
-          {source.why}
-        </Typography>
-      ) : null}
-    </>
+    </Box>
   );
 }
 
@@ -249,17 +253,36 @@ function typedNumber(text: string): number | null {
 }
 
 function MeterWindow({ source, data, currency, onClose, onSaved }: { source: EnergySource | null; data: EnergySettings; currency: Currency; onClose: () => void; onSaved: () => Promise<void> }) {
-  const there = new Set(data.sources.map((s) => s.kind));
-  const [kind, setKind] = useState<EnergyKind>(source?.kind ?? ADD_KINDS.find((k) => k === "other" || !there.has(k))!);
+  const used = new Set(data.sources.filter((s) => s.id !== source?.id).flatMap((s) => [s.itemId, s.secondItemId ?? "", s.sentItemId ?? ""]));
+  /** Adding: the source of this kind that is there already, so the new device joins it. */
+  const joins = (k: EnergyKind) => (source || k === "other" ? undefined : data.sources.find((s) => s.kind === k));
+  /** The readings that can measure it: a second device counts in the same unit as the first. */
+  const choicesFor = (k: EnergyKind) => {
+    const there = joins(k);
+    const first = there && data.readings.find((r) => r.id === there.itemId);
+    return data.readings.filter((r) => measuresEnergy(k, r.unit) && !used.has(r.id) && (!there || (energyUnitFor(r.unit) === there.unit && r.device !== first?.device)));
+  };
+  /** Why no device can be added to it; null when one can. */
+  const full = (k: EnergyKind) => {
+    const there = joins(k);
+    return !there ? null : there.secondItemId ? "2 devices" : k === "battery" ? "Already there" : null;
+  };
+  // The first that something here can measure (Rey 17/12: a second meter for electricity is added here too).
+  const [kind, setKind] = useState<EnergyKind>(source?.kind ?? ADD_KINDS.find((k) => k !== "other" && !full(k) && choicesFor(k).length) ?? ADD_KINDS.find((k) => k === "other" || !joins(k))!);
+  const joined = joins(kind);
   const [name, setName] = useState(source?.name ?? "");
   const [itemId, setItemId] = useState(source?.itemId ?? "");
   const [sentItemId, setSentItemId] = useState(source?.sentItemId ?? "");
   const [secondItemId, setSecondItemId] = useState(source?.secondItemId ?? "");
+  /** Joining a source: the new device is the one in use. */
+  const [newInUse, setNewInUse] = useState(false);
   const [chargeItemId, setChargeItemId] = useState(source?.chargeItemId ?? "");
   const [fills, setFills] = useState(source?.fillsAboveZero ?? true);
   const [inKwh, setInKwh] = useState(source ? source.kwhPerM3 !== null : true);
   const [perM3, setPerM3] = useState(numberText(source?.kwhPerM3 ?? GAS_KWH_PER_M3));
   const nextKey = useRef(1);
+  /** The two keep their places in the list when the other one is chosen. */
+  const firstOrder = [source?.itemId ?? "", source?.secondItemId ?? ""];
 
   const reading = data.readings.find((r) => r.id === itemId);
   const ownUnit = reading ? energyUnitFor(reading.unit) : (source?.unit ?? (kind === "water" ? "m³" : "kWh"));
@@ -280,15 +303,20 @@ function MeterWindow({ source, data, currency, onClose, onSaved }: { source: Ene
   const firstDay = source?.since ?? dayText(new Date(Date.now() - 30 * 24 * 3_600_000));
   const [rows, setRows] = useState<PriceRow[]>(() => (source?.prices.length ? source.prices.map(rowOf) : [{ key: 0, price: "", standing: "", every: "day", from: firstDay }]));
 
-  const used = new Set(data.sources.filter((s) => s.id !== source?.id).flatMap((s) => [s.itemId, s.secondItemId ?? ""]));
-  const choices = data.readings.filter((r) => measuresEnergy(kind, r.unit) && !used.has(r.id));
-
+  const choices = choicesFor(kind);
   const wrong = (text: string) => Boolean(text.trim()) && typedNumber(text) === null;
   /** A new price, or a standing charge, without its price would count as free. */
   const missing = (r: PriceRow) => !r.price.trim() && (rows.length > 1 || Boolean(r.standing.trim()));
   const ready = Boolean(itemId) && (kind !== "other" || Boolean(name.trim())) && !(gasInM3 && inKwh && !typedNumber(perM3)) && !rows.some((r) => wrong(r.price) || missing(r) || wrong(r.standing) || !/^\d{4}-\d{2}-\d{2}$/.test(r.from));
 
   async function save() {
+    if (joined) {
+      // Everything else about it stays as it is.
+      const [first, second] = newInUse ? [itemId, joined.itemId] : [joined.itemId, itemId];
+      await api.energySourceChange(joined.id, { kind, name: joined.name, itemId: first, secondItemId: second, sentItemId: joined.sentItemId, chargeItemId: joined.chargeItemId, fillsAboveZero: joined.fillsAboveZero, kwhPerM3: joined.kwhPerM3, prices: joined.prices });
+      await onSaved();
+      return;
+    }
     const prices = rows.flatMap((r): EnergyPrice[] => {
       const price = typedNumber(r.price);
       const standing = typedNumber(r.standing);
@@ -296,7 +324,7 @@ function MeterWindow({ source, data, currency, onClose, onSaved }: { source: Ene
       const money = (n: number | null, times: number) => Number(((n ?? 0) / times).toFixed(8));
       return [{ from: r.from, unitPrice: money(price, unitTimes), standing: money(standing, standingTimes(r.every)), every: r.every }];
     });
-    const body: EnergySourceBody = { kind, name: name.trim(), itemId, sentItemId: sentItemId || null, secondItemId: kind === "electricity" && secondItemId !== itemId ? secondItemId || null : null, chargeItemId: chargeItemId || null, fillsAboveZero: fills, kwhPerM3: inKwh ? typedNumber(perM3) || GAS_KWH_PER_M3 : null, prices: kind === "solar" || kind === "battery" ? [] : prices };
+    const body: EnergySourceBody = { kind, name: name.trim(), itemId, sentItemId: sentItemId || null, secondItemId: secondItemId || null, chargeItemId: chargeItemId || null, fillsAboveZero: fills, kwhPerM3: inKwh ? typedNumber(perM3) || GAS_KWH_PER_M3 : null, prices: kind === "solar" || kind === "battery" ? [] : prices };
     if (source) await api.energySourceChange(source.id, body);
     else await api.energySourceAdd(body);
     await onSaved();
@@ -329,12 +357,14 @@ function MeterWindow({ source, data, currency, onClose, onSaved }: { source: Ene
               setItemId("");
               setSentItemId("");
               setSecondItemId("");
+              setNewInUse(false);
               setChargeItemId("");
             }}
           >
             {ADD_KINDS.map((k) => (
-              <MenuItem key={k} value={k} disabled={k !== "other" && there.has(k)}>
+              <MenuItem key={k} value={k} disabled={Boolean(full(k))}>
                 {ENERGY_KIND_WORDS[k]}
+                {full(k) ? ` (${full(k)})` : ""}
               </MenuItem>
             ))}
           </Select>
@@ -342,9 +372,10 @@ function MeterWindow({ source, data, currency, onClose, onSaved }: { source: Ene
       )}
       <Box sx={half}>
         {kind === "other" ? <TextField {...field} label="Name" value={name} onChange={(e) => setName(e.target.value)} slotProps={{ htmlInput: { maxLength: 40 } }} /> : null}
+        {source && secondItemId ? null : (
         <Box>
           <ReadingSelect
-            label={kind === "battery" ? "Power" : "Meter"}
+            label={kind === "battery" ? "Power" : "Device"}
             value={itemId}
             readings={choices}
             gone={source?.why === "Removed"}
@@ -352,7 +383,7 @@ function MeterWindow({ source, data, currency, onClose, onSaved }: { source: Ene
           />
           {!choices.length && !itemId ? (
             <Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 0.5 }}>
-              No device measures this yet.
+              {joined ? "No other device measures this yet." : "No device measures this yet."}
             </Typography>
           ) : source?.why ? (
             <Typography variant="caption" color="warning.main" component="div" sx={{ mt: 0.5 }}>
@@ -360,16 +391,8 @@ function MeterWindow({ source, data, currency, onClose, onSaved }: { source: Ene
             </Typography>
           ) : null}
         </Box>
-        {kind === "electricity" ? (
-          <ReadingSelect
-            label="Second meter"
-            value={secondItemId === itemId ? "" : secondItemId}
-            readings={choices.filter((r) => r.id !== itemId && (!reading || r.device !== reading.device))}
-            none="None"
-            onChange={setSecondItemId}
-          />
-        ) : null}
-        {kind === "solar" ? (
+        )}
+        {kind === "solar" && !joined ? (
           <ReadingSelect
             label="Sent to the grid"
             value={sentItemId}
@@ -378,7 +401,7 @@ function MeterWindow({ source, data, currency, onClose, onSaved }: { source: Ene
             onChange={setSentItemId}
           />
         ) : null}
-        {kind === "battery" ? (
+        {kind === "battery" && !joined ? (
           <>
             <ReadingSelect label="How full it is" value={chargeItemId} readings={data.readings.filter((r) => r.unit?.trim() === "%")} none="Not measured" onChange={setChargeItemId} />
             <FormControl {...field}>
@@ -390,7 +413,7 @@ function MeterWindow({ source, data, currency, onClose, onSaved }: { source: Ene
             </FormControl>
           </>
         ) : null}
-        {gasInM3 ? (
+        {gasInM3 && !joined ? (
           <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}>
             <FormControl {...field}>
               <InputLabel id={`show-${source?.id ?? "new"}`}>Shown in</InputLabel>
@@ -408,8 +431,25 @@ function MeterWindow({ source, data, currency, onClose, onSaved }: { source: Ene
           </Box>
         ) : null}
       </Box>
+      {source && secondItemId ? (
+        <DeviceInUse
+          devices={[itemId, secondItemId].sort((a, b) => firstOrder.indexOf(a) - firstOrder.indexOf(b)).map((id) => ({ id, reading: data.readings.find((r) => r.id === id) }))}
+          value={itemId}
+          onChange={(id) => {
+            setSecondItemId(id === itemId ? secondItemId : itemId);
+            setItemId(id);
+          }}
+          onRemove={(id) => {
+            if (id === itemId) setItemId(secondItemId);
+            setSecondItemId("");
+          }}
+        />
+      ) : null}
+      {joined && itemId ? (
+        <DeviceInUse devices={[joined.itemId, itemId].map((id) => ({ id, reading: data.readings.find((r) => r.id === id) }))} value={newInUse ? itemId : joined.itemId} onChange={(id) => setNewInUse(id === itemId)} />
+      ) : null}
 
-      {kind === "solar" || kind === "battery" || !data.costs
+      {kind === "solar" || kind === "battery" || !data.costs || joined
         ? null
         : rows.map((r) => (
             <Box
@@ -458,6 +498,32 @@ function MeterWindow({ source, data, currency, onClose, onSaved }: { source: Ene
         </Box>
       ) : null}
     </EditWindow>
+  );
+}
+
+/** Two devices measure the same: the one that counts; the other takes over when it stops. */
+function DeviceInUse({ devices, value, onChange, onRemove }: { devices: { id: string; reading: EnergyReading | undefined }[]; value: string; onChange: (id: string) => void; onRemove?: (id: string) => void }) {
+  return (
+    <FormControl>
+      <FormLabel id="device-in-use" sx={{ typography: "body2", mb: 1 }}>
+        Device in use
+      </FormLabel>
+      <RadioGroup aria-labelledby="device-in-use" value={value} onChange={(_, id) => onChange(id)} sx={[insetSx(), { p: 0, flexWrap: "nowrap" }]}>
+        {devices.map(({ id, reading }) => (
+          <Box key={id} sx={{ display: "flex", alignItems: "center", gap: 1.5, px: 1.5, py: 0.75, borderBottom: 1, borderColor: "divider", "&:last-of-type": { borderBottom: 0 } }}>
+            <FormControlLabel value={id} control={<Radio size="small" />} label={reading ? readingName(reading) : "Not available"} sx={{ flex: 1, minWidth: 0, m: 0, "& .MuiFormControlLabel-label": { overflowWrap: "anywhere" } }} />
+            <Typography variant="body2" fontWeight="fontWeightBold" noWrap sx={{ fontVariantNumeric: "tabular-nums" }}>
+              {readingValue(reading)}
+            </Typography>
+            {onRemove ? (
+              <Button variant="outlined" size="small" aria-label={`Remove ${reading?.device ?? "device"}`} onClick={() => onRemove(id)}>
+                Remove
+              </Button>
+            ) : null}
+          </Box>
+        ))}
+      </RadioGroup>
+    </FormControl>
   );
 }
 

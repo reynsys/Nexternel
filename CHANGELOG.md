@@ -2,6 +2,16 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.19.2 — 17/12/2026
+
+- **Live power has a new picture.** Electricity and gas each have their own triangle, and are no longer added together in one ring. Solar, battery, water and others have smaller circles under them.
+- **Your day by the hour:** each circle has 24 blocks, one for each hour, with midnight at the top. A block fills with what was used in that hour. The small triangle outside shows the time now. Press a block to see its hour.
+- **Today beside yesterday:** under each triangle are the device that measures it, and what was used today and yesterday by the same time.
+- **Two devices measuring the same** (such as a supplier's meter and your own): press **Add meter** and choose Electricity again. You choose the **Device in use**; the other takes over when it stops. This now works for gas, water and solar too, but was tested with electricity only.
+- **Devices in the picture** is shown only when a device in your home measures its own power.
+- Fixed: a home with only a gas or water meter was told it had no electricity meter.
+- Fixed: Day, Week, Month and Year were missing on a phone.
+
 ## V5.19.1 — 16/12/2026
 
 - **Live power shows where your energy comes from.** The ring has a colour for each source: electricity, gas, solar. In the middle: the electricity now, and everything used today.

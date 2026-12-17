@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { currencyOf } from "@nexternel/domain";
-import { axisMoney, barLabels, energyPanelTitle, energyToday, ordinal, periodTitle, previousTitle, readEnergyPanel, restLook, usedText, wattsText } from "./energy.ts";
+import { axisMoney, barLabels, energyPanelTitle, ordinal, periodTitle, previousTitle, readEnergyPanel, restLook, usedText, wattsText } from "./energy.ts";
 
 const now = new Date(2026, 11, 16, 17, 0);
 
@@ -52,13 +52,4 @@ test("bars", () => {
 test("everything else, as its owner made it look", () => {
   assert.equal(restLook(null).name, "Everything else");
   assert.deepEqual(restLook({ name: "House", colour: "#00a888" }), { name: "House", icon: "power", colour: "#00a888" });
-});
-
-test("the ring: today's kWh by source", () => {
-  const t = (kind: string, used: number, unit = "kWh") => ({ id: kind, kind, name: kind, unit, used, recent: false, why: null }) as never;
-  const home = energyToday({ today: [t("electricity", 17.3), t("gas", 33.5), t("water", 142, "L")], sentToday: 0 });
-  assert.deepEqual(home.parts.map((p) => p.kind), ["electricity", "gas"]);
-  assert.equal(Math.round(home.total * 10) / 10, 50.8);
-  assert.deepEqual(energyToday({ today: [t("solar", 9), t("electricity", 1)], sentToday: 4 }).parts.map((p) => p.used), [5, 1]);
-  assert.equal(energyToday({ today: [t("solar", 1)], sentToday: 4 }).total, 0);
 });

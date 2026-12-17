@@ -15,7 +15,7 @@ export type EnergySource = {
   itemId: string;
   /** Solar: the reading of what is sent to the grid. */
   sentItemId: string | null;
-  /** Electricity: another meter of the same, for when the first gives no reading. */
+  /** Another device that measures the same: it counts when the one in use gives no reading. */
   secondItemId: string | null;
   /** Battery: the reading of how full it is (%). */
   chargeItemId: string | null;

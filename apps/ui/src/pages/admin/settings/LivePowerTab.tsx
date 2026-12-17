@@ -16,6 +16,7 @@ import { EditWindow, errorText } from "../../../components/EditWindow";
 import { IconPicker } from "../../../components/IconPicker";
 import { Swatch } from "../../../components/Swatch";
 import { DEVICE_COLOURS, deviceIconId, ELSE_COLOUR, ELSE_ICON, restLook, wattsText } from "../../../lib/energy";
+import { BIG_DIALS, dialsOf } from "../../../lib/energy-dial";
 import { ItemIcon } from "../../../lib/icons/ItemIcon";
 import { setLeaveGuard } from "../../../lib/leave-guard";
 import { usePanelPoll } from "../../../lib/usePanelPoll";
@@ -81,6 +82,9 @@ export function LivePowerTab({ devices, canEdit, onSaved }: { devices: Device[];
       <EditOutlinedIcon fontSize="small" />
     </IconButton>
   );
+  const dials = now ? dialsOf(now).length : 1;
+  // On a phone the circles stand under each other.
+  const pictureHeight = Math.max(1, Math.min(dials, BIG_DIALS)) * 380 + Math.max(0, dials - BIG_DIALS) * 92;
   const height = { xs: "auto", md: 500 } as const;
 
   const restRow = (
@@ -106,10 +110,11 @@ export function LivePowerTab({ devices, canEdit, onSaved }: { devices: Device[];
           }}
         />
       ) : null}
-      <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "minmax(0, 3fr) minmax(300px, 2fr)" } }}>
-        <Box sx={[insetSx(), { height: { xs: 270 + (onCount ? Math.ceil((Math.min(onCount, DEVICE_COLOURS.length) + 1) / 2) * 68 : 0), md: 500 }, minWidth: 0, overflow: "hidden", display: "flex", flexDirection: "column" }]}>
-          {picture ? picture.meter ? <LivePowerPicture data={picture} /> : <NoMeters text="No electricity meter yet" button="Add meter" /> : null}
+      <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "minmax(0, 1fr)", md: devices.length ? "minmax(0, 3fr) minmax(300px, 2fr)" : "minmax(0, 860px)" }, justifyContent: "center" }}>
+        <Box sx={[insetSx(), { height: { xs: pictureHeight + (onCount ? Math.ceil((Math.min(onCount, DEVICE_COLOURS.length) + 1) / 2) * 68 : 0), md: 500 }, minWidth: 0, overflow: "hidden", display: "flex", flexDirection: "column" }]}>
+          {picture ? dialsOf(picture).length ? <LivePowerPicture data={picture} /> : <NoMeters text="No meters yet" button="Add meter" /> : null}
         </Box>
+        {devices.length ? (
         <Box sx={{ height, minWidth: 0, display: "flex", flexDirection: "column", gap: 1 }}>
           <Typography variant="subtitle1" component="h2" fontWeight="fontWeightBold">
             Devices in the picture
@@ -134,8 +139,6 @@ export function LivePowerTab({ devices, canEdit, onSaved }: { devices: Device[];
               }}
             />
           ) : null}
-          {devices.length ? (
-            <>
               <Box sx={{ display: "flex", justifyContent: "space-between", px: 2 }}>
                 <Typography variant="caption" color="text.secondary">
                   Device
@@ -179,13 +182,8 @@ export function LivePowerTab({ devices, canEdit, onSaved }: { devices: Device[];
                   </Button>
                 </ButtonRow>
               ) : null}
-            </>
-          ) : (
-            <Typography variant="body2" color="text.secondary">
-              No device measures its own power yet.
-            </Typography>
-          )}
         </Box>
+        ) : null}
       </Box>
     </>
   );

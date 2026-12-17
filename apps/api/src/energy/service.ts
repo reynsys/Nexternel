@@ -209,7 +209,7 @@ function wanted(): Omit<Track, "state" | "changed" | "filling">[] {
   const out: Omit<Track, "state" | "changed" | "filling">[] = [];
   for (const s of counted()) {
     out.push({ key: s.id, itemId: s.itemId, unit: s.unit, belowZero: s.kind === "electricity" && !solar?.sentItemId ? SENT_KEY : null });
-    if (s.kind === "electricity" && s.secondItemId) out.push({ key: secondKey(s.id), itemId: s.secondItemId, unit: "kWh", belowZero: null, secondOf: s.id });
+    if (s.secondItemId) out.push({ key: secondKey(s.id), itemId: s.secondItemId, unit: s.unit, belowZero: null, secondOf: s.id });
     if (s.kind === "solar" && s.sentItemId) out.push({ key: SENT_KEY, itemId: s.sentItemId, unit: "kWh", belowZero: null });
   }
   for (const id of deviceItems) out.push({ key: id, itemId: id, unit: "kWh", belowZero: null });
@@ -297,7 +297,7 @@ function checkSource(raw: unknown, was: EnergySource | null): Omit<EnergySource,
   const itemId = typeof b.itemId === "string" && UUID.test(b.itemId) ? b.itemId : "";
   const item = knownItems.item(itemId);
   // A meter whose device is away or switched off keeps its place while other things are changed.
-  if (!item && itemId !== was?.itemId) throw new EnergyRefusedError("Choose the reading.");
+  if (!item && (!was || (itemId !== was.itemId && itemId !== was.secondItemId))) throw new EnergyRefusedError("Choose the reading.");
   if (item && !measuresEnergy(kind, item.unit)) throw new EnergyRefusedError(`${item.name} does not measure this.`);
   if (others.some((s) => s.itemId === itemId || s.secondItemId === itemId)) throw new EnergyRefusedError("Another meter already uses this reading.");
   let sentItemId: string | null = null;
@@ -307,10 +307,13 @@ function checkSource(raw: unknown, was: EnergySource | null): Omit<EnergySource,
     sentItemId = b.sentItemId;
   }
   let secondItemId: string | null = null;
-  if (kind === "electricity" && typeof b.secondItemId === "string" && UUID.test(b.secondItemId)) {
+  if (kind !== "battery" && typeof b.secondItemId === "string" && UUID.test(b.secondItemId)) {
     const second = knownItems.item(b.secondItemId);
-    if ((!second && b.secondItemId !== was?.secondItemId) || (second && !measuresEnergy("electricity", second.unit))) throw new EnergyRefusedError("Choose the second meter.");
-    if (b.secondItemId === itemId || others.some((s) => s.itemId === b.secondItemId || s.sentItemId === b.secondItemId)) throw new EnergyRefusedError("Another meter already uses this reading.");
+    // The two may change places while one of them is away.
+    if ((!second && b.secondItemId !== was?.secondItemId && b.secondItemId !== was?.itemId) || (second && !measuresEnergy(kind, second.unit))) throw new EnergyRefusedError("Choose the reading.");
+    if (b.secondItemId === itemId || others.some((s) => s.itemId === b.secondItemId || s.secondItemId === b.secondItemId || s.sentItemId === b.secondItemId)) throw new EnergyRefusedError("Another meter already uses this reading.");
+    // What the one counts must fit what the other counts.
+    if (second && energyUnitFor(second.unit) !== (item ? energyUnitFor(item.unit) : was!.unit)) throw new EnergyRefusedError(`${second.device_name} counts in ${energyUnitFor(second.unit)}, the other device in ${item ? energyUnitFor(item.unit) : was!.unit}.`);
     secondItemId = b.secondItemId;
   }
   let chargeItemId: string | null = null;
@@ -337,6 +340,13 @@ const watts = (item: CapabilityRow | null | undefined): number | null => {
   const v = item ? numberOf(knownItems.known(item.id).live?.value) : null;
   return v === null ? null : convertUnit(v, item!.unit, "W");
 };
+
+/** The reading that counts now: of the device in use, or of the second one while that gives none. */
+function inUse(s: EnergySource): { itemId: string; why: string | null } {
+  const main = knownItems.known(s.itemId);
+  if (s.secondItemId && numberOf(main.live?.value) === null && numberOf(knownItems.known(s.secondItemId).live?.value) !== null) return { itemId: s.secondItemId, why: null };
+  return { itemId: s.itemId, why: main.short };
+}
 
 /** How full a battery is: not every reading in % (humidity …). */
 const isCharge = (c: CapabilityRow) => c.unit?.trim() === "%" && /batter|charge|\bsoc\b/i.test(`${c.device_name} ${c.name} ${c.original_name}`);
@@ -392,7 +402,7 @@ export const energy = {
       currency: await currency(),
       sources: sources.map((s) => {
         const first = spans.get(s.id)?.first;
-        return { ...s, since: first === undefined ? null : dayOf(first), why: knownItems.known(s.itemId).short };
+        return { ...s, since: first === undefined ? null : dayOf(first), why: knownItems.known(s.itemId).short, secondWhy: s.secondItemId ? knownItems.known(s.secondItemId).short : null, inUse: inUse(s).itemId };
       }),
       costs: await costsShown(),
       devices: offered().map((m) => ({ id: m.id, name: m.name, room: m.room, watts: watts(m.powerItem), on: m.on, icon: m.icon, colour: m.colour, autoName: m.autoName, autoIcon: m.autoIcon, ownIcon: m.ownIcon })),
@@ -475,12 +485,13 @@ export const energy = {
     };
     const grid = sources.find((s) => s.kind === "electricity");
     const sun = sources.find((s) => s.kind === "solar");
-    let g = grid ? live(grid.itemId) : null;
-    if (grid?.secondItemId && g!.watts === null) {
-      const second = live(grid.secondItemId);
-      if (second.watts !== null) g = second;
-    }
-    const s = sun ? live(sun.itemId) : null;
+    const of = (x: EnergySource) => {
+      const main = live(x.itemId);
+      const second = main.watts === null && x.secondItemId ? live(x.secondItemId) : null;
+      return second && second.watts !== null ? second : main;
+    };
+    const g = grid ? of(grid) : null;
+    const s = sun ? of(sun) : null;
     const solar = s ? (s.watts === null ? null : Math.max(0, s.watts)) : null;
     const sentItem = sun?.sentItemId ? live(sun.sentItemId).watts : null;
     const sent = g?.watts != null && g.watts < 0 ? -g.watts : Math.max(0, sentItem ?? 0);
@@ -494,24 +505,43 @@ export const energy = {
     const each = counted();
     const time = Date.now();
     const start = periodOf("day", time).start;
-    const rows = each.length ? await readUse([...each.map((x) => x.id), SENT_KEY], start, time + 1, "slot") : [];
-    for (const key of [...each.map((x) => x.id), SENT_KEY]) for (const [at, used] of pending.get(key) ?? []) if (at >= start) rows.push({ key, at, used });
+    const keys = [...each.map((x) => x.id), SENT_KEY];
+    const dayBefore = periodOf("day", start, -1).start;
+    const recentUse = each.length ? await readUse(keys, dayBefore, time + 1, "slot") : [];
+    for (const key of keys) for (const [at, used] of pending.get(key) ?? []) if (at >= dayBefore) recentUse.push({ key, at, used });
+    const rows = recentUse.filter((r) => r.at >= start);
+    const until = sameMomentBefore("day", time);
+    const spans = await useSpans(each.map((x) => x.id));
     const today = each.map((x) => {
       const mine = rows.filter((r) => r.key === x.id);
+      const times = x.kwhPerM3 ?? 1;
+      const hours = Array<number>(24).fill(0);
+      for (const r of mine) hours[new Date(r.at).getHours()]! += r.used * times;
+      const reading = inUse(x);
+      const first = spans.get(x.id)?.first;
       return {
         id: x.id,
         kind: x.kind,
         name: x.name,
         unit: shownUnit(x),
-        used: mine.reduce((a, r) => a + r.used, 0) * (x.kwhPerM3 ?? 1),
+        used: mine.reduce((a, r) => a + r.used, 0) * times,
+        /** In each hour of the day, from midnight. */
+        hours,
+        /** Up to this moment of the day before; null when that day was not measured from its start. */
+        before: first !== undefined && first <= dayBefore + 60 * 60_000 ? recentUse.filter((r) => r.key === x.id && r.at < until).reduce((a, r) => a + r.used, 0) * times : null,
+        /** What measures it now. */
+        device: knownItems.item(reading.itemId)?.device_name ?? null,
         /** Some was used in this half hour or the one before. */
         recent: mine.some((r) => r.used > 0 && r.at > time - 60 * 60_000),
-        why: knownItems.known(x.itemId).short,
+        why: reading.why,
       };
     });
 
     const fromGrid = g?.watts == null ? null : Math.max(0, g.watts);
+    const clock = new Date(time);
     return {
+      /** The time of day at the home, in hours. */
+      hour: clock.getHours() + clock.getMinutes() / 60,
       meter: Boolean(grid),
       grid: fromGrid,
       gridWhy: g?.why ?? null,
@@ -520,7 +550,7 @@ export const energy = {
       solarWhy: s?.why ?? null,
       sent,
       home: fromGrid === null ? null : Math.max(0, fromGrid + (solar ?? 0) + (fromBattery ?? 0) - sent),
-      battery: store ? { watts: fromBattery, charge, why: b?.why ?? null } : null,
+      battery: store ? { watts: fromBattery, charge, why: b?.why ?? null, device: knownItems.item(store.itemId)?.device_name ?? null } : null,
       today,
       sentToday: rows.reduce((a, r) => a + (r.key === SENT_KEY ? r.used : 0), 0),
       rest: looks.else ?? null,
@@ -577,10 +607,12 @@ export const energy = {
       bars,
       sources: total.sources.map((x) => {
         const s = sources.find((y) => y.id === x.id)!;
-        return { ...x, kind: s.kind, name: s.name, unit: shownUnit(s), why: current ? knownItems.known(s.itemId).short : null };
+        return { ...x, kind: s.kind, name: s.name, unit: shownUnit(s), why: current ? inUse(s).why : null };
       }),
       sent: total.sent,
       devices: total.devices.map((d) => ({ ...d, name: name.get(d.id)!, colour: shown.find((m) => m.id === d.id)?.colour ?? null })),
+      /** Something here measures its own use. */
+      canChoose: offered().length > 0,
       everythingElse: total.everythingElse,
       restName: looks.else?.name ?? null,
       restColour: looks.else?.colour ?? null,
