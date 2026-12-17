@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { currencyOf } from "@nexternel/domain";
-import { axisMoney, barLabels, energyPanelTitle, ordinal, periodTitle, previousTitle, readEnergyPanel, restLook, usedText, wattsText } from "./energy.ts";
+import { axisMoney, barLabels, compareTitles, energyPanelTitle, ordinal, periodTitle, previousTitle, readEnergyPanel, restLook, usedText, wattsText } from "./energy.ts";
 
 const now = new Date(2026, 11, 16, 17, 0);
 
@@ -52,4 +52,11 @@ test("bars", () => {
 test("everything else, as its owner made it look", () => {
   assert.equal(restLook(null).name, "Everything else");
   assert.deepEqual(restLook({ name: "House", colour: "#00a888" }), { name: "House", icon: "power", colour: "#00a888" });
+});
+
+test("Compare: what the two kinds of bars are", () => {
+  const now = new Date(2026, 11, 17, 12);
+  assert.deepEqual(compareTitles({ period: "day", start: "2026-12-17", before: "2026-12-16", current: true }, now), { before: "Yesterday", now: "Today" });
+  assert.deepEqual(compareTitles({ period: "week", start: "2026-12-14", before: "2026-12-07", current: true }, now), { before: "Last week", now: "This week" });
+  assert.deepEqual(compareTitles({ period: "month", start: "2026-12-01", before: "2026-11-01", current: true }, now), { before: "November", now: "December" });
 });

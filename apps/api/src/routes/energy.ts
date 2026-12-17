@@ -26,9 +26,9 @@ export async function energyRoutes(app: FastifyInstance) {
   const idOf = (request: FastifyRequest) => (request.params as { id: string }).id;
   const bodyOf = (request: FastifyRequest) => (request.body ?? {}) as Record<string, unknown>;
 
-  app.get<{ Querystring: { period?: string; date?: string } }>("/api/v1/energy/use", async (request, reply) => {
+  app.get<{ Querystring: { period?: string; date?: string; compare?: string } }>("/api/v1/energy/use", async (request, reply) => {
     if (!requirePermission(request, reply, "viewDashboards")) return;
-    return energy.use(request.query.period, request.query.date);
+    return energy.use(request.query.period, request.query.date, request.query.compare);
   });
   app.get("/api/v1/energy/now", async (request, reply) => {
     if (!requirePermission(request, reply, "viewDashboards")) return;

@@ -35,9 +35,9 @@ export const SOURCE_COLOURS: Record<EnergyKind, string> = {
   battery: "#22a565",
   other: "#a8467f",
 };
-/** From the bottom of a bar up. */
-const STACK: EnergyKind[] = ["solar", "electricity", "gas", "heating", "water", "other", "battery"];
-export const stackOrder = (a: { kind: EnergyKind }, b: { kind: EnergyKind }) => STACK.indexOf(a.kind) - STACK.indexOf(b.kind);
+/** The order of the charts, as in Live power. */
+const ORDER: EnergyKind[] = ["electricity", "gas", "solar", "battery", "water", "heating", "other"];
+export const sourceOrder = (a: { kind: EnergyKind }, b: { kind: EnergyKind }) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind);
 
 export const DEVICE_COLOURS = ["#257de0", "#00a888", "#8a6cf0", "#b08a00", "#d9559b", "#3f8f2f"] as const;
 export const ELSE_COLOUR = "#8a929a";
@@ -124,6 +124,12 @@ export function previousTitle(use: Pick<EnergyUse, "period" | "start" | "before"
   if (use.period === "week") return `Last week by ${said(at, { weekday: "long" })}`;
   if (use.period === "month") return `${name} by the ${ordinal(at.getDate())}`;
   return `${name} by ${said(at, { day: "numeric", month: "long" })}`;
+}
+
+/** The two kinds of bars when comparing: "Last week" and "This week". */
+export function compareTitles(use: Pick<EnergyUse, "period" | "start" | "before" | "current">, now = new Date()): { before: string; now: string } {
+  const before = periodTitle(use.period, use.before ?? use.start, now);
+  return { before: use.period === "week" && use.current ? "Last week" : before, now: periodTitle(use.period, use.start, now) };
 }
 
 /** Under a bar, and in its pop-up. */

@@ -27,7 +27,7 @@ import { readLook, readPrices } from "./backup.js";
 import { measuredDevices, powerItemFor, type Measured } from "./choices.js";
 import { counterStep, powerStep, spread, type MeterState, type Used } from "./meter.js";
 import { SecondMeter } from "./second.js";
-import { barsOf, dayOf, midnightBefore, parseDay, periodOf, sameMomentBefore } from "./period.js";
+import { barsOf, dayOf, midnightBefore, parseDay, periodOf, sameMomentBefore, underSameHours } from "./period.js";
 import {
   addUse,
   deleteSource,
@@ -560,7 +560,7 @@ export const energy = {
     };
   },
 
-  async use(periodRaw: unknown, dateRaw: unknown) {
+  async use(periodRaw: unknown, dateRaw: unknown, compareRaw?: unknown) {
     const period = ENERGY_PERIODS.includes(periodRaw as EnergyPeriod) ? (periodRaw as EnergyPeriod) : "day";
     await flush().catch(warn("energy not saved"));
     const now = Date.now();
@@ -593,6 +593,19 @@ export const energy = {
     const covered = firsts.length > 0 && firsts.length === sources.length && Math.max(...firsts) <= before.start + 60 * 60_000;
     const prev = covered ? await sum(before.start, until, before.end, [before.start]) : null;
 
+    // Compare: all of the period before, bar for bar; null where a source was not measured yet.
+    const beside = async () => {
+      const times = barsOf(period, before);
+      const whole = await sum(before.start, before.end, before.end, times);
+      const under = (id: string, values: (number | null)[]) => {
+        const first = spans.get(id)?.first ?? Infinity;
+        const known = values.map((v, i) => ((times[i + 1] ?? before.end) > first ? v : null));
+        return period === "day" ? underSameHours(times, known, bars) : known;
+      };
+      return { bars: period === "day" ? bars : times, sources: whole.sources.map(({ id, bars: used, costBars }) => ({ id, bars: under(id, used), costBars: under(id, costBars) })) };
+    };
+    const earlier = firsts.length > 0 && Math.min(...firsts) < span.start;
+
     const name = new Map(shown.map((m) => [m.id, m.name]));
     return {
       period,
@@ -601,7 +614,7 @@ export const energy = {
       current,
       now,
       /** The day to ask for to see the one before or after; null when there is none. */
-      before: firsts.length && Math.min(...firsts) < span.start ? dayOf(before.start) : null,
+      before: earlier ? dayOf(before.start) : null,
       after: current ? null : dayOf(span.end),
       currency: await currency(),
       bars,
@@ -617,6 +630,7 @@ export const energy = {
       restName: looks.else?.name ?? null,
       restColour: looks.else?.colour ?? null,
       previous: prev ? { until: current ? `${dayOf(until)}T${new Date(until).toTimeString().slice(0, 5)}` : null, sources: prev.sources.map(({ id, used, cost }) => ({ id, used, cost })) } : null,
+      beside: compareRaw === "1" && earlier ? await beside() : null,
     };
   },
 };

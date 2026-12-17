@@ -956,7 +956,7 @@ export const api = {
   general: () => apiFetch<{ general: General }>("/api/v1/general"),
   generalChange: (change: Partial<General>) => apiFetch<{ general: General }>("/api/v1/general", { method: "PUT", body: JSON.stringify(change) }),
   /** Energy panels: use and cost in a period; the power now. */
-  energyUse: (period: EnergyPeriod, date: string | null) => apiFetch<EnergyUse>(`/api/v1/energy/use?period=${period}${date ? `&date=${date}` : ""}`),
+  energyUse: (period: EnergyPeriod, date: string | null, compare = false) => apiFetch<EnergyUse>(`/api/v1/energy/use?period=${period}${date ? `&date=${date}` : ""}${compare ? "&compare=1" : ""}`),
   energyNow: () => apiFetch<EnergyNow>("/api/v1/energy/now"),
   /** Settings → Energy. */
   energySettings: () => apiFetch<EnergySettings>("/api/v1/energy/settings"),
@@ -2584,6 +2584,8 @@ export type EnergyUse = {
   end: string;
   /** It is still going on. */
   current: boolean;
+  /** The moment it was asked, on the server. */
+  now: number;
   /** The day to ask for to see the period before or after; null when there is none. */
   before: string | null;
   after: string | null;
@@ -2613,6 +2615,8 @@ export type EnergyUse = {
   restName: string | null;
   /** The same part of the period before; null when it was not measured. `until` is the home's own time (2026-12-15T17:00). */
   previous: { until: string | null; sources: { id: string; used: number; cost: number | null }[] } | null;
+  /** Asked for with Compare: each bar of the whole period before; null where a source was not measured yet. */
+  beside: { bars: number[]; sources: { id: string; bars: (number | null)[]; costBars: (number | null)[] }[] } | null;
 };
 export type EnergyDeviceUse = { id: string; name: string; colour?: string | null; used: number; cost: number | null };
 

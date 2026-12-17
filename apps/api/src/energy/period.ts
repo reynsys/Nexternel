@@ -48,6 +48,24 @@ export function barsOf(period: EnergyPeriod, span: Span): number[] {
   return out;
 }
 
+/**
+ * Values of one day's hours under the same hours of another: the days the clock changes have 23 or 25.
+ * An hour that is there twice counts in one bar; one the other day does not have joins the hour before it.
+ */
+export function underSameHours(hours: number[], values: (number | null)[], onto: number[]): (number | null)[] {
+  const out: (number | null)[] = onto.map(() => null);
+  const clock = onto.map((t) => new Date(t).getHours());
+  hours.forEach((t, i) => {
+    const v = values[i];
+    if (v === null || v === undefined) return;
+    const h = new Date(t).getHours();
+    let at = clock.indexOf(h);
+    for (let k = h - 1; at < 0 && k >= 0; k--) at = clock.indexOf(k);
+    if (at >= 0) out[at] = (out[at] ?? 0) + v;
+  });
+  return out;
+}
+
 /** The same moment in the period before: yesterday at this time, last month on this day at this time. */
 export function sameMomentBefore(period: EnergyPeriod, now: number): number {
   const d = new Date(now);

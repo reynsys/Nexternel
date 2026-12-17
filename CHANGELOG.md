@@ -2,6 +2,13 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.19.4 — 17/12/2026
+
+- **The Energy panel has a chart for each source.** Electricity, gas, solar and others each have their own scale, so a small one is no longer flattened by a big one. They stand side by side, or under each other on a phone.
+- **Each source has its own total,** with what was used by the same time in the day, week, month or year before.
+- **Compare:** press it to see the day, week, month or year before beside this one, in a paler colour. Press a bar to see both figures.
+- Electricity and gas are no longer added together in kWh. With **Show costs** on, the total cost is still shown.
+
 ## V5.19.3 — 17/12/2026
 
 - **Two meters measuring the same:** you now choose the **Main meter**, and the other one is the **Backup**. The list of meters says which is which, and when the backup is in use. Before, this was called "Device in use".

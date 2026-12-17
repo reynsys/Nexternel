@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { barsOf, dayOf, parseDay, periodOf, sameMomentBefore } from "./period.js";
+import { barsOf, dayOf, parseDay, periodOf, sameMomentBefore, underSameHours } from "./period.js";
 
 const at = (y: number, m: number, d: number, h = 0) => new Date(y, m - 1, d, h).getTime();
 
@@ -16,6 +16,14 @@ test("bars", () => {
   assert.equal(barsOf("week", periodOf("week", at(2026, 12, 16))).length, 7);
   // The days the clock changes have 23 or 25 hours; others 24.
   assert.equal(barsOf("day", periodOf("day", at(2026, 12, 16))).length, 24);
+});
+test("yesterday's hours under today's, also when the clock changes", () => {
+  const hours = (list: number[]) => list.map((h) => at(2026, 12, 16, h));
+  assert.deepEqual(underSameHours(hours([0, 1, 2]), [5, null, 7], hours([0, 1, 2])), [5, null, 7]);
+  // 01:00 twice yesterday: one bar.
+  assert.deepEqual(underSameHours(hours([0, 1, 1, 2]), [5, 1, 2, 7], hours([0, 1, 2])), [5, 3, 7]);
+  // No 01:00 today: with the hour before it.
+  assert.deepEqual(underSameHours(hours([0, 1, 2]), [5, 1, 7], hours([0, 2])), [6, 7]);
 });
 test("the same moment before", () => {
   assert.equal(sameMomentBefore("month", at(2026, 12, 16, 9)), at(2026, 11, 16, 9));
