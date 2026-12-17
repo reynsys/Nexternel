@@ -341,7 +341,7 @@ const watts = (item: CapabilityRow | null | undefined): number | null => {
   return v === null ? null : convertUnit(v, item!.unit, "W");
 };
 
-/** The reading that counts now: of the device in use, or of the second one while that gives none. */
+/** The reading that counts now: of the main meter, or of the backup while that gives none. */
 function inUse(s: EnergySource): { itemId: string; why: string | null } {
   const main = knownItems.known(s.itemId);
   if (s.secondItemId && numberOf(main.live?.value) === null && numberOf(knownItems.known(s.secondItemId).live?.value) !== null) return { itemId: s.secondItemId, why: null };

@@ -212,6 +212,9 @@ function Empty({ text, children }: { text: string; children?: ReactNode }) {
 
 const readingValue = (r: EnergyReading | undefined) => (!r ? "" : r.value === null ? "—" : `${r.value.toLocaleString(undefined, { maximumFractionDigits: r.unit === "W" ? 0 : 1 })} ${r.unit ?? ""}`.trim());
 
+/** With two devices: the one that counts, and the one that takes over when it stops (Rey 17/12: "Device in use" said nothing). */
+const roleWord = (main: boolean) => (main ? "Main" : "Backup");
+
 /** A source in the list: the devices that measure it and what each shows now, then the price it has today. */
 function MeterText({ source, data, currency }: { source: EnergySource; data: EnergySettings; currency: Currency }) {
   const price = priceOn(source.prices, dayText(new Date()));
@@ -220,15 +223,14 @@ function MeterText({ source, data, currency }: { source: EnergySource; data: Ene
   const perUnit = price ? `${unit === "kWh" && currency.minor ? small(price.unitPrice) : moneyText(price.unitPrice, currency)} per ${unit}` : null;
   const standing = price?.standing ? `Standing charge ${price.every === "day" && currency.minor ? small(price.standing) : moneyText(price.standing, currency)} ${EVERY_WORDS[price.every].toLowerCase()}` : null;
   const devices = [{ id: source.itemId, why: source.why }, ...(source.secondItemId ? [{ id: source.secondItemId, why: source.secondWhy }] : [])].map((d) => ({ ...d, reading: data.readings.find((r) => r.id === d.id) }));
-  const used = devices.find((d) => d.id === source.inUse)?.reading?.device;
   return (
     <Box sx={{ display: "grid", gap: 0.5 }}>
-      {devices.map((d) => (
+      {devices.map((d, i) => (
         <Box key={d.id} sx={{ display: "grid", columnGap: 2, alignItems: "baseline", gridTemplateColumns: { xs: "minmax(0, 1fr) auto", md: "minmax(0, 5fr) minmax(90px, 2fr) minmax(0, 6fr)" } }}>
           <Typography variant="body2" sx={{ overflowWrap: "anywhere" }}>{d.reading ? readingName(d.reading) : "—"}</Typography>
           <Typography variant="body2" fontWeight="fontWeightBold" noWrap sx={{ fontVariantNumeric: "tabular-nums" }}>{readingValue(d.reading)}</Typography>
-          <Typography variant="body2" sx={{ gridColumn: { xs: "1 / -1", md: "auto" }, color: d.why ? "warning.main" : d.id === source.inUse ? "success.main" : "text.secondary" }}>
-            {d.why ?? (d.id === source.inUse ? "In use" : used ? `Takes over if ${used} stops` : "")}
+          <Typography variant="body2" sx={{ gridColumn: { xs: "1 / -1", md: "auto" }, color: d.why ? "warning.main" : "text.secondary" }}>
+            {[devices.length > 1 ? roleWord(i === 0) : null, d.why ?? (i > 0 && d.id === source.inUse ? "In use now" : null)].filter(Boolean).join(" · ")}
           </Typography>
         </Box>
       ))}
@@ -375,7 +377,7 @@ function MeterWindow({ source, data, currency, onClose, onSaved }: { source: Ene
         {source && secondItemId ? null : (
         <Box>
           <ReadingSelect
-            label={kind === "battery" ? "Power" : "Device"}
+            label={kind === "battery" ? "Power" : joined ? "Device to add" : "Device"}
             value={itemId}
             readings={choices}
             gone={source?.why === "Removed"}
@@ -432,7 +434,7 @@ function MeterWindow({ source, data, currency, onClose, onSaved }: { source: Ene
         ) : null}
       </Box>
       {source && secondItemId ? (
-        <DeviceInUse
+        <MainMeter
           devices={[itemId, secondItemId].sort((a, b) => firstOrder.indexOf(a) - firstOrder.indexOf(b)).map((id) => ({ id, reading: data.readings.find((r) => r.id === id) }))}
           value={itemId}
           onChange={(id) => {
@@ -446,7 +448,7 @@ function MeterWindow({ source, data, currency, onClose, onSaved }: { source: Ene
         />
       ) : null}
       {joined && itemId ? (
-        <DeviceInUse devices={[joined.itemId, itemId].map((id) => ({ id, reading: data.readings.find((r) => r.id === id) }))} value={newInUse ? itemId : joined.itemId} onChange={(id) => setNewInUse(id === itemId)} />
+        <MainMeter devices={[joined.itemId, itemId].map((id) => ({ id, reading: data.readings.find((r) => r.id === id) }))} value={newInUse ? itemId : joined.itemId} onChange={(id) => setNewInUse(id === itemId)} />
       ) : null}
 
       {kind === "solar" || kind === "battery" || !data.costs || joined
@@ -501,20 +503,25 @@ function MeterWindow({ source, data, currency, onClose, onSaved }: { source: Ene
   );
 }
 
-/** Two devices measure the same: the one that counts; the other takes over when it stops. */
-function DeviceInUse({ devices, value, onChange, onRemove }: { devices: { id: string; reading: EnergyReading | undefined }[]; value: string; onChange: (id: string) => void; onRemove?: (id: string) => void }) {
+/** Two devices measure the same: the main one counts; the other takes over when it stops. */
+function MainMeter({ devices, value, onChange, onRemove }: { devices: { id: string; reading: EnergyReading | undefined }[]; value: string; onChange: (id: string) => void; onRemove?: (id: string) => void }) {
   return (
     <FormControl>
-      <FormLabel id="device-in-use" sx={{ typography: "body2", mb: 1 }}>
-        Device in use
+      <FormLabel id="main-meter" sx={{ typography: "body2", mb: 1 }}>
+        Main meter
       </FormLabel>
-      <RadioGroup aria-labelledby="device-in-use" value={value} onChange={(_, id) => onChange(id)} sx={[insetSx(), { p: 0, flexWrap: "nowrap" }]}>
+      <RadioGroup aria-labelledby="main-meter" value={value} onChange={(_, id) => onChange(id)} sx={[insetSx(), { p: 0, flexWrap: "nowrap" }]}>
         {devices.map(({ id, reading }) => (
-          <Box key={id} sx={{ display: "flex", alignItems: "center", gap: 1.5, px: 1.5, py: 0.75, borderBottom: 1, borderColor: "divider", "&:last-of-type": { borderBottom: 0 } }}>
-            <FormControlLabel value={id} control={<Radio size="small" />} label={reading ? readingName(reading) : "Not available"} sx={{ flex: 1, minWidth: 0, m: 0, "& .MuiFormControlLabel-label": { overflowWrap: "anywhere" } }} />
-            <Typography variant="body2" fontWeight="fontWeightBold" noWrap sx={{ fontVariantNumeric: "tabular-nums" }}>
-              {readingValue(reading)}
-            </Typography>
+          <Box key={id} sx={{ display: "flex", flexWrap: { xs: "wrap", sm: "nowrap" }, justifyContent: "flex-end", alignItems: "center", columnGap: 1.5, rowGap: 0.5, px: 1.5, py: 0.75, borderBottom: 1, borderColor: "divider", "&:last-of-type": { borderBottom: 0 } }}>
+            <FormControlLabel value={id} control={<Radio size="small" />} label={reading ? readingName(reading) : "Not available"} sx={{ flex: { xs: "1 1 100%", sm: 1 }, minWidth: 0, m: 0, "& .MuiFormControlLabel-label": { overflowWrap: "anywhere" } }} />
+            <Box sx={{ flex: { xs: 1, sm: "0 0 auto" }, pl: { xs: 4, sm: 0 }, display: "flex", alignItems: "center", columnGap: 2 }}>
+              <Typography variant="body2" color="text.secondary" sx={{ minWidth: { sm: 56 } }}>
+                {roleWord(id === value)}
+              </Typography>
+              <Typography variant="body2" fontWeight="fontWeightBold" noWrap sx={{ minWidth: { sm: 72 }, textAlign: "right", fontVariantNumeric: "tabular-nums" }}>
+                {readingValue(reading)}
+              </Typography>
+            </Box>
             {onRemove ? (
               <Button variant="outlined" size="small" aria-label={`Remove ${reading?.device ?? "device"}`} onClick={() => onRemove(id)}>
                 Remove

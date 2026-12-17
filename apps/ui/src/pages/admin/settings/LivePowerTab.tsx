@@ -76,13 +76,18 @@ export function LivePowerTab({ devices, canEdit, onSaved }: { devices: Device[];
     return devices.filter((d) => words.every((w) => `${d.name} ${d.room ?? ""}`.toLowerCase().includes(w)));
   }, [devices, query]);
   const rest = restLook(now?.rest);
-  const colours = new Map(picture ? deviceParts(picture).map((p) => [p.id, p.colour]) : []);
+  const parts = picture ? deviceParts(picture) : [];
+  const colours = new Map(parts.map((p) => [p.id, p.colour]));
+  /** Not there without an electricity meter: nobody knows what the rest is. */
+  const restPart = parts.find((p) => p.id === "else");
   const pencil = (name: string, look: () => Looked) => (
     <IconButton size="small" aria-label={`Edit ${name}`} onClick={() => setEditing(look())}>
       <EditOutlinedIcon fontSize="small" />
     </IconButton>
   );
   const dials = now ? dialsOf(now).length : 1;
+  /** The list keeps its place while there is nothing in it (Rey 17/12: the side that went away looked like a fault). */
+  const beside = devices.length > 0 || dials > 0;
   // On a phone the circles stand under each other.
   const pictureHeight = Math.max(1, Math.min(dials, BIG_DIALS)) * 380 + Math.max(0, dials - BIG_DIALS) * 92;
   const height = { xs: "auto", md: 500 } as const;
@@ -93,7 +98,10 @@ export function LivePowerTab({ devices, canEdit, onSaved }: { devices: Device[];
       <Typography variant="body2" sx={{ flex: 1, minWidth: 0 }} noWrap>
         {rest.name}
       </Typography>
-      {pencil(rest.name, () => ({ id: "else", name: rest.name, autoName: restLook(null).name, icon: now?.rest?.icon ?? null, autoIcon: ELSE_ICON, colour: now?.rest?.colour ?? null, shownColour: rest.colour }))}
+      <Typography variant="body2" color="text.secondary" sx={{ flexShrink: 0, whiteSpace: "nowrap", pr: 1 }}>
+        {restPart?.watts == null ? "No reading" : wattsText(restPart.watts)}
+      </Typography>
+      {canEdit ? pencil(rest.name, () => ({ id: "else", name: rest.name, autoName: restLook(null).name, icon: now?.rest?.icon ?? null, autoIcon: ELSE_ICON, colour: now?.rest?.colour ?? null, shownColour: rest.colour })) : null}
     </Box>
   );
 
@@ -110,14 +118,14 @@ export function LivePowerTab({ devices, canEdit, onSaved }: { devices: Device[];
           }}
         />
       ) : null}
-      <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "minmax(0, 1fr)", md: devices.length ? "minmax(0, 3fr) minmax(300px, 2fr)" : "minmax(0, 860px)" }, justifyContent: "center" }}>
+      <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "minmax(0, 1fr)", md: beside ? "minmax(0, 3fr) minmax(300px, 2fr)" : "minmax(0, 860px)" }, justifyContent: "center" }}>
         <Box sx={[insetSx(), { height: { xs: pictureHeight + (onCount ? Math.ceil((Math.min(onCount, DEVICE_COLOURS.length) + 1) / 2) * 68 : 0), md: 500 }, minWidth: 0, overflow: "hidden", display: "flex", flexDirection: "column" }]}>
           {picture ? dialsOf(picture).length ? <LivePowerPicture data={picture} /> : <NoMeters text="No meters yet" button="Add meter" /> : null}
         </Box>
-        {devices.length ? (
+        {beside ? (
         <Box sx={{ height, minWidth: 0, display: "flex", flexDirection: "column", gap: 1 }}>
           <Typography variant="subtitle1" component="h2" fontWeight="fontWeightBold">
-            Devices in the picture
+            Devices using electricity
           </Typography>
           {error ? <Alert severity="error">{error}</Alert> : null}
           {devices.length > SEARCH_FROM ? (
@@ -139,6 +147,8 @@ export function LivePowerTab({ devices, canEdit, onSaved }: { devices: Device[];
               }}
             />
           ) : null}
+          {devices.length ? (
+            <>
               <Box sx={{ display: "flex", justifyContent: "space-between", px: 2 }}>
                 <Typography variant="caption" color="text.secondary">
                   Device
@@ -171,7 +181,7 @@ export function LivePowerTab({ devices, canEdit, onSaved }: { devices: Device[];
                   </Typography>
                 )}
               </List>
-              {now && canEdit && devices.some(isOn) ? restRow : null}
+              {restPart ? restRow : null}
               {canEdit ? (
                 <ButtonRow direction="row" justifyContent="flex-end" sx={{ mt: "auto", pt: 1 }}>
                   <Button variant="outlined" disabled={busy || !changed} onClick={() => setDraft(null)}>
@@ -182,6 +192,12 @@ export function LivePowerTab({ devices, canEdit, onSaved }: { devices: Device[];
                   </Button>
                 </ButtonRow>
               ) : null}
+            </>
+          ) : (
+            <Typography variant="body2" color="text.secondary" sx={[insetSx(), { p: 2 }]}>
+              No device measures its own power yet
+            </Typography>
+          )}
         </Box>
         ) : null}
       </Box>

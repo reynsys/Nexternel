@@ -2,6 +2,13 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.19.3 — 17/12/2026
+
+- **Two meters measuring the same:** you now choose the **Main meter**, and the other one is the **Backup**. The list of meters says which is which, and when the backup is in use. Before, this was called "Device in use".
+- **Live power in Settings → Energy** keeps its right side when no device measures its own power. It used to disappear.
+- "Devices in the picture" is now **Devices using electricity**, and **Everything else** shows its watts there.
+- On a phone, device names are easier to read when you edit a source with two meters.
+
 ## V5.19.2 — 17/12/2026
 
 - **Live power has a new picture.** Electricity and gas each have their own triangle, and are no longer added together in one ring. Solar, battery, water and others have smaller circles under them.
