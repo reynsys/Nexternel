@@ -18,15 +18,16 @@ import { ADDON_STATUS, day } from "./addon-status";
 
 /**
  * Settings → Extensions: everything that adds to Nexternel, in one place. Each one is a Feature (runs on
- * the server, e.g. the AI assistant), a Style (a Look for every screen) or later Device support; free
- * ones install with one click, paid ones unlock with the licence key from the email. (Under the hood,
- * features are plugins and paid styles are licensed add-on packs; the person sees one list.)
+ * the server, e.g. the AI assistant, or the paid Nexternel Anywhere) or a Look an extension brings;
+ * free ones install with one click, paid ones unlock with the licence key from the email. (Under the
+ * hood, features are plugins and licences are add-on rows; the person sees one list.) 3D and HUD are
+ * built in and free since V5.19.7.
  */
-type ExtType = "all" | "feature" | "style";
+type ExtType = "feature" | "style";
 
-const TYPE_LABEL: Record<Exclude<ExtType, "all">, string> = { feature: "Feature", style: "Look" };
+const TYPE_LABEL: Record<ExtType, string> = { feature: "Feature", style: "Look" };
 
-function Badges({ type, paid }: { type: Exclude<ExtType, "all">; paid: boolean }) {
+function Badges({ type, paid }: { type: ExtType; paid: boolean }) {
   return (
     <>
       <Chip size="small" variant="outlined" label={TYPE_LABEL[type]} />
@@ -41,7 +42,6 @@ export function ExtensionsSettingsPage() {
   const host = usePluginHost();
   const { isAdmin, permissions } = useShellAuth();
   const canManage = hasPermission(permissions, "manageUsers", Boolean(isAdmin));
-  const [type, setType] = useState<ExtType>("all");
   const [plugins, setPlugins] = useState<PluginsResponse | null>(null);
   const [catalog, setCatalog] = useState<PluginCatalogEntry[] | null>(null);
   const [catalogError, setCatalogError] = useState<string | null>(null);
@@ -92,7 +92,7 @@ export function ExtensionsSettingsPage() {
     }
   }
 
-  /** One check for everything installed: paid styles (they update themselves) and features (Update button). */
+  /** One check for everything installed: licences (they renew themselves) and features (Update button). */
   function checkForUpdates() {
     const before = styles;
     return run("check", async () => {
@@ -118,7 +118,6 @@ export function ExtensionsSettingsPage() {
     if (fileInput.current) fileInput.current.value = "";
   }
 
-  const show = (t: Exclude<ExtType, "all">) => type === "all" || type === t;
   const installedPlugins = plugins?.plugins ?? [];
   const installedIds = new Set(installedPlugins.map((p) => p.id));
   const available = (catalog ?? []).filter((e) => !installedIds.has(e.id));
@@ -127,10 +126,9 @@ export function ExtensionsSettingsPage() {
   const styles = addons?.addons ?? [];
   const paidFeatures = styles.filter((a) => a.kind === "service");
   const paidLooks = styles.filter((a) => a.kind !== "service");
-  // Until paid parts are on sale, the Looks filter and licence key show only where something paid is installed.
+  // Until paid parts are on sale, the licence key shows only where something paid is installed.
   const paidShown = PAID_ON_SALE || styles.length > 0;
-  const nothingInstalled =
-    (!show("feature") || installedPlugins.length + paidFeatures.length === 0) && (!show("style") || paidLooks.length === 0);
+  const nothingInstalled = installedPlugins.length + styles.length === 0;
 
   const addonRow = (a: AddonInfo): ReactNode => (
     <Paper key={a.id} variant="inset" sx={{ p: 2 }}>
@@ -181,27 +179,14 @@ export function ExtensionsSettingsPage() {
   return (
     <Stack spacing={3}>
       <PageHeader title="Manage extensions" />
-      {/* The filter and licence key only while paid parts can be had here (PAID_ON_SALE); otherwise the box only holds messages. */}
+      {/* The licence key only while paid parts can be had here (PAID_ON_SALE); otherwise the box only holds messages. */}
       {paidShown || (plugins && !plugins.host.connected) || notice ? (
       <Card sx={surfaceSx}>
         <CardContent>
           <Stack spacing={2}>
             {paidShown ? (
             <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} alignItems={{ sm: "center" }}>
-              <Box sx={{ flex: 1 }}>
-                {/* A filter, so round pills like Activity and Devices. */}
-                <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap" role="group" aria-label="Show">
-                  {(
-                    [
-                      ["all", "All"],
-                      ["feature", "Features"],
-                      ["style", "Looks"],
-                    ] as [ExtType, string][]
-                  ).map(([v, label]) => (
-                    <Chip key={v} label={label} clickable color={type === v ? "primary" : "default"} variant={type === v ? "filled" : "outlined"} onClick={() => setType(v)} />
-                  ))}
-                </Stack>
-              </Box>
+              <Box sx={{ flex: 1 }} />
               {canManage && addons?.available ? (
                 <Button variant={keyOpen ? "contained" : "outlined"} onClick={() => setKeyOpen((o) => !o)}>
                   Enter licence key
@@ -272,7 +257,7 @@ export function ExtensionsSettingsPage() {
             </Stack>
             {!plugins ? <CircularProgress size={24} /> : null}
             {plugins && nothingInstalled ? <Typography color="text.secondary">Nothing installed.</Typography> : null}
-            {show("feature")
+            {installedPlugins.length
               ? installedPlugins.map((p) => (
                   <InstalledPlugin
                     key={p.id}
@@ -305,8 +290,8 @@ export function ExtensionsSettingsPage() {
                   />
                 ))
               : null}
-            {show("feature") ? paidFeatures.map(addonRow) : null}
-            {show("style") ? paidLooks.map(addonRow) : null}
+            {paidFeatures.map(addonRow)}
+            {paidLooks.map(addonRow)}
             {canManage && addons ? (
               <Typography variant="caption" color="text.secondary">
                 Server ID {addons.serverId.slice(0, 8)}.
@@ -321,41 +306,30 @@ export function ExtensionsSettingsPage() {
           <CardContent>
             <Stack spacing={1.5}>
               <Typography variant="h6">Available</Typography>
-              {show("feature") ? (
-                <>
-                  {catalogError ? <Alert severity="warning">{catalogError}</Alert> : null}
-                  {catalog === null && !catalogError ? <CircularProgress size={24} /> : null}
-                  {available.map((e) => (
-                    <Paper key={e.id} variant="inset" sx={{ p: 2 }}>
-                      <Stack direction={{ xs: "column", sm: "row" }} spacing={2} alignItems={{ sm: "center" }}>
-                        <Box sx={{ flex: 1, minWidth: 0 }}>
-                          <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
-                            <Typography fontWeight="fontWeightBold">{e.name}</Typography>
-                            <Typography variant="body2" color="text.secondary">{e.version}</Typography>
-                            <Badges type="feature" paid={false} />
-                          </Stack>
-                          <Typography variant="body2" color="text.secondary">{e.description}</Typography>
-                          {!e.compatible ? (
-                            <Typography variant="body2" color="warning.main">Needs Nexternel {e.minNexternel} or newer.</Typography>
-                          ) : null}
-                        </Box>
-                        <Button variant="contained" disabled={!e.compatible || busy !== null} onClick={() => setInstalling({ kind: "catalog", entry: e })}>
-                          Install
-                        </Button>
+              {catalogError ? <Alert severity="warning">{catalogError}</Alert> : null}
+              {catalog === null && !catalogError ? <CircularProgress size={24} /> : null}
+              {available.map((e) => (
+                <Paper key={e.id} variant="inset" sx={{ p: 2 }}>
+                  <Stack direction={{ xs: "column", sm: "row" }} spacing={2} alignItems={{ sm: "center" }}>
+                    <Box sx={{ flex: 1, minWidth: 0 }}>
+                      <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
+                        <Typography fontWeight="fontWeightBold">{e.name}</Typography>
+                        <Typography variant="body2" color="text.secondary">{e.version}</Typography>
+                        <Badges type="feature" paid={false} />
                       </Stack>
-                    </Paper>
-                  ))}
-                  {catalog && available.length === 0 ? (
-                    <Typography color="text.secondary">All installed.</Typography>
-                  ) : null}
-                </>
-              ) : null}
-              {show("style") && paidShown ? (
-                !addons?.available ? (
-                  <Typography variant="body2" color="text.secondary">
-                    Paid Looks: coming soon.
-                  </Typography>
-                ) : null
+                      <Typography variant="body2" color="text.secondary">{e.description}</Typography>
+                      {!e.compatible ? (
+                        <Typography variant="body2" color="warning.main">Needs Nexternel {e.minNexternel} or newer.</Typography>
+                      ) : null}
+                    </Box>
+                    <Button variant="contained" disabled={!e.compatible || busy !== null} onClick={() => setInstalling({ kind: "catalog", entry: e })}>
+                      Install
+                    </Button>
+                  </Stack>
+                </Paper>
+              ))}
+              {catalog && available.length === 0 ? (
+                <Typography color="text.secondary">All installed.</Typography>
               ) : null}
               <Box sx={{ pt: 1 }}>
                 <Typography variant="subtitle2" sx={{ mb: 1 }}>Install from a file</Typography>

@@ -1,9 +1,9 @@
 import type { AddonInfo } from "../api";
 
 /**
- * What Settings → Extensions → Check for updates found, in one or two sentences. Paid styles update
- * by themselves during the check (compared before and after); features have a newer version ready
- * that the person installs with its own Update button.
+ * What Settings → Extensions → Check for updates found, in one or two sentences. Paid parts renew
+ * (and downloadable ones update) by themselves during the check (compared before and after); features
+ * have a newer version ready that the person installs with its own Update button.
  */
 export function describeExtensionCheck(
   before: AddonInfo[],
@@ -21,7 +21,7 @@ export function describeExtensionCheck(
     parts.push(`Update ready: ${featureUpdates.map((f) => `${f.name} ${f.version}`).join(", ")}.`);
   }
   if (lost.length) parts.push(`No longer included in your licence: ${lost.map((a) => a.name).join(", ")}.`);
-  if (!shopReached) parts.push("Paid Looks not checked: no answer from the Nexternel shop.");
+  if (!shopReached) parts.push("Licences not checked: no answer from the Nexternel shop.");
   if (!catalogReached) parts.push("Features not checked: no answer.");
   if (parts.length) return { text: parts.join(" "), ok: lost.length === 0 && shopReached && catalogReached };
   return { text: "Everything is up to date.", ok: true };

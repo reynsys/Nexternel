@@ -30,4 +30,8 @@ The exact versions are pinned in `docker-compose.yml` and the `Dockerfile`s.
 | [MQTT.js](https://github.com/mqttjs/MQTT.js) | MIT |
 | [node-postgres](https://node-postgres.com) | MIT |
 
+## Fonts (built into Nexternel)
+
+The HUD Looks use Orbitron and Aldrich (Matt McInerney), Michroma (Vernon Adams), Audiowide (Astigmatic) and Electrolize (Gaslight / Vernon Adams), all under the [SIL Open Font License 1.1](https://openfontlicense.org).
+
 The full list, with versions, is in each `package.json` and in `package-lock.json`.

@@ -1,4 +1,5 @@
-import type { Theme } from "@mui/material/styles";
+import type { Theme, alpha } from "@mui/material/styles";
+import type * as ReactModule from "react";
 import type { ComponentType } from "react";
 
 /**
@@ -223,4 +224,15 @@ export type UiLook = {
   buttonStyles?: LookButtonStyle[];
   /** A Look that only works in one colour mode (e.g. HUD is always dark). */
   forceMode?: "light" | "dark";
+};
+
+/**
+ * What a Look file is given when it runs (the built-in 3D and HUD files in free/, and any Look an
+ * extension brings): React, the colour helper, and the place to register its Looks.
+ */
+export type LookHost = {
+  apiVersion: 1;
+  React: typeof ReactModule;
+  alpha: typeof alpha;
+  registerLook: (look: UiLook) => boolean;
 };

@@ -2,6 +2,7 @@ import { alpha, type Theme } from "@mui/material/styles";
 import { GLASS_LOOK_ID, STANDARD_LOOK_ID } from "../../lib/look-choice";
 import { FLOATING_TINT, GLASS_BLUR } from "../glass";
 import type { LookTokens, UiLook } from "./types";
+import { freeLooks } from "./free";
 
 /** Today's panel shape: the values the dashboard used before Looks existed. */
 function standardTokens(theme: Theme): LookTokens {
@@ -153,4 +154,5 @@ export const glassLook: UiLook = {
 }`,
 };
 
-export const BUILTIN_LOOKS: UiLook[] = [standardLook, glassLook];
+/** Standard and Glass, then 3D and the HUD Looks (free/). */
+export const BUILTIN_LOOKS: UiLook[] = [standardLook, glassLook, ...freeLooks()];

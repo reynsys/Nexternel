@@ -30,6 +30,13 @@ import { localHostName } from "../system/host-ip.js";
 const SERVICE = "service";
 
 /**
+ * Packs that are now part of Nexternel itself (3D and HUD, free since V5.19.7): never downloaded or
+ * kept as paid parts any more. A home that had them installed has them retired at start
+ * (retireBuiltInPacks); its Looks stay chosen, as the built-in ones have the same ids.
+ */
+const BUILT_IN_PACKS = new Set(["look-3d", "look-hud"]);
+
+/**
  * The licence server's public signing keys (licence.nexternel.com). Public on purpose: they can
  * only check licences and packs, never make them.
  */
@@ -257,9 +264,15 @@ export async function installWithKey(rawKey: string): Promise<AddonInfo[]> {
   if (!licence || licenceState(licence, sid, Math.floor(Date.now() / 1000)) !== "active") {
     throw new AddonError("The licence server sent a licence this server cannot use.");
   }
-  const packIds = Array.isArray(activated.packs) ? (activated.packs as unknown[]).filter((p): p is string => typeof p === "string") : [];
+  const packIds = Array.isArray(activated.packs)
+    ? (activated.packs as unknown[]).filter((p): p is string => typeof p === "string" && !BUILT_IN_PACKS.has(p))
+    : [];
   const services = servicesIn(licence);
-  if (packIds.length === 0 && services.length === 0) throw new AddonError("No extensions in this key.");
+  if (packIds.length === 0 && services.length === 0) {
+    // Nothing to keep here (e.g. a key for 3D or HUD, now built in): give the server's place back.
+    await callLicenceServer("/v1/deactivate", { key, serverId: sid }).catch(() => undefined);
+    throw new AddonError("Nothing to unlock with this key. 3D and HUD are now part of Nexternel: Settings → Appearance.");
+  }
 
   for (const service of services) await saveService(service, key, token, licence.lid);
   for (const packId of packIds) {
@@ -380,6 +393,37 @@ export async function removeAddon(id: string): Promise<void> {
   if (!left) {
     await callLicenceServer("/v1/deactivate", { key, serverId: await serverId() }).catch(() => undefined);
   }
+}
+
+/**
+ * At every start: packs that are now built in (BUILT_IN_PACKS) are taken off the list. A paid service
+ * their licence also includes (an everything key with Nexternel Anywhere) is kept first, as its own
+ * row with the same licence, so Anywhere keeps working. A key with nothing left gives its place back.
+ */
+export async function retireBuiltInPacks(): Promise<void> {
+  const pool = getPool();
+  const old = (await rows()).filter((r) => BUILT_IN_PACKS.has(r.id));
+  if (!old.length) return;
+  for (const r of old) {
+    const licence = readLicence(r.licence_token, keys());
+    for (const sv of licence ? servicesIn(licence) : []) {
+      await pool.query(
+        `INSERT INTO addons (id, name, kind, version, description, licence_key, licence_token, licence_id, bundle, bundle_sha, status, status_message, installed_at, checked_at)
+         SELECT $1, $2, $3, '', $4, licence_key, licence_token, licence_id, $5, '', status, status_message, installed_at, checked_at
+           FROM addons WHERE id = $6
+         ON CONFLICT (id) DO NOTHING`,
+        [sv.id, sv.name, SERVICE, sv.description, Buffer.alloc(0), r.id]
+      );
+    }
+  }
+  await pool.query(`DELETE FROM addons WHERE id = ANY($1)`, [old.map((r) => r.id)]);
+  const left = new Set((await rows()).map((r) => decryptSecret(r.licence_key)));
+  const sid = await serverId();
+  for (const key of new Set(old.map((r) => decryptSecret(r.licence_key)))) {
+    // Not waited for: a start never hangs on the internet.
+    if (key && !left.has(key)) void callLicenceServer("/v1/deactivate", { key, serverId: sid }).catch(() => undefined);
+  }
+  publishChange("addons");
 }
 
 let timer: NodeJS.Timeout | null = null;

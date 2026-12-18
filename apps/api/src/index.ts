@@ -72,7 +72,7 @@ import { devicesWifiRoutes } from "./routes/devices-wifi.js";
 import { octopusRoutes } from "./routes/octopus.js";
 import { pluginsRoutes } from "./routes/plugins.js";
 import { addonsRoutes } from "./routes/addons.js";
-import { ensureAddonSchema, startAddonChecks } from "./addons/service.js";
+import { ensureAddonSchema, retireBuiltInPacks, startAddonChecks } from "./addons/service.js";
 import { ensurePluginSchema } from "./plugins/ensure-schema.js";
 import { pluginDoorwayRoutes } from "./plugins/doorway.js";
 import { pluginHostRoutes } from "./plugins/host-routes.js";
@@ -279,6 +279,8 @@ try {
   await ensureDashboardSchema();
   await ensurePluginSchema();
   await ensureAddonSchema();
+  // 3D and HUD are built in now: installed paid copies are retired (Anywhere licences kept).
+  await retireBuiltInPacks().catch((err) => app.log.warn({ err }, "addons: built-in packs not retired"));
   try {
     await ensureHostKey();
   } catch (err) {

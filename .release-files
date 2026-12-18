@@ -855,6 +855,11 @@ apps/ui/src/skins/local/.gitkeep
 apps/ui/src/skins/local/README.md
 apps/ui/src/skins/looks/addon-loader.ts
 apps/ui/src/skins/looks/builtin.ts
+apps/ui/src/skins/looks/free/index.ts
+apps/ui/src/skins/looks/free/look-3d.d.ts
+apps/ui/src/skins/looks/free/look-3d.js
+apps/ui/src/skins/looks/free/look-hud.d.ts
+apps/ui/src/skins/looks/free/look-hud.js
 apps/ui/src/skins/looks/look-css.ts
 apps/ui/src/skins/looks/LookDecor.tsx
 apps/ui/src/skins/looks/registry.ts

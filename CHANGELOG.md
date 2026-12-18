@@ -2,6 +2,12 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.19.7 — 18/12/2026
+
+- **3D and HUD are now free for everyone.** Choose them in Settings → Appearance → Look, next to Standard and Glass. They work without the internet, and no licence key is needed.
+- If you had them before, nothing changes for you: the Look you chose stays, and Nexternel Anywhere keeps working.
+- **Nexternel Anywhere** is now the only paid part of Nexternel.
+
 ## V5.19.6 — 18/12/2026
 
 - **Nexternel Anywhere can have a licence of its own.** A licence key that only holds Nexternel Anywhere is now accepted. Nexternel Anywhere then shows in Manage extensions, like the other paid parts.
