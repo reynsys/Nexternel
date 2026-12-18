@@ -1,15 +1,17 @@
 import { getPool } from "../db.js";
+import { passwordProblem } from "./password-rules.js";
 import { hashPassword } from "./tokens.js";
 
 /**
  * Idempotent first-boot admin from ADMIN_USERNAME / ADMIN_PASSWORD.
  * Skips if unset or if the username already exists (does not reset passwords).
+ * The password must meet the same rules as one chosen on screen; if not, no admin is made and `problem` says why.
  */
-export async function ensureAdminFromEnv(): Promise<"created" | "exists" | "skipped"> {
+export async function ensureAdminFromEnv(): Promise<{ result: "created" | "exists" | "skipped" | "too_simple"; problem?: string }> {
   const username = (process.env.ADMIN_USERNAME || "").trim();
   const password = process.env.ADMIN_PASSWORD || "";
   if (!username || !password) {
-    return "skipped";
+    return { result: "skipped" };
   }
 
   const pool = getPool();
@@ -18,7 +20,11 @@ export async function ensureAdminFromEnv(): Promise<"created" | "exists" | "skip
     [username]
   );
   if ((existing.rowCount ?? 0) > 0) {
-    return "exists";
+    return { result: "exists" };
+  }
+  const problem = passwordProblem(password, username);
+  if (problem) {
+    return { result: "too_simple", problem };
   }
 
   const passwordHash = await hashPassword(password);
@@ -28,5 +34,5 @@ export async function ensureAdminFromEnv(): Promise<"created" | "exists" | "skip
     // No name of its own yet: screens show the username until the owner sets one (role ≠ name).
     [username, passwordHash, null]
   );
-  return "created";
+  return { result: "created" };
 }

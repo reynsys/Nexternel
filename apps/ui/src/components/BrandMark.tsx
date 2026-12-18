@@ -3,17 +3,19 @@ import Box from "@mui/material/Box";
 import { useTheme } from "@mui/material/styles";
 
 /*
- * The Nexternel logo: a hexagon planet (the Reynsys hexagon, its core with an N) with a tilted ring,
- * thick in front and thinning to a hairline where it goes behind. Drawn on a 64×64 grid.
- * The same drawing is in public/favicon.svg and the app icons (fixed colours there).
+ * The Nexternel logo: a hexagon planet (the Reynsys hexagon, its core with an N) with a tilted Saturn ring:
+ * a flat ring seen at a tilt, the same width all round (Rey's pick, 18/12/2026). Drawn on a 64×64 grid.
+ * The same drawing is in public/favicon.svg and the app icons (made by design/logos/make-logos.mjs).
  */
 const RING =
-  "M1 32A31 10.5 0 1 0 63 32A31 10.5 0 1 0 1 32Z M2.2 29.6A29.8 7.8 0 1 0 61.8 29.6A29.8 7.8 0 1 0 2.2 29.6Z";
+  "M1 32A31 10.5 0 1 0 63 32A31 10.5 0 1 0 1 32Z M6.5 32A25.5 8.64 0 1 0 57.5 32A25.5 8.64 0 1 0 6.5 32Z";
 const OUTER = "32,15.5 46.29,23.75 46.29,40.25 32,48.5 17.71,40.25 17.71,23.75";
 /** The planet's body: the ring's back half is hidden inside it. */
 const BODY = "32,11.8 49.49,21.9 49.49,42.1 32,52.2 14.51,42.1 14.51,21.9";
 const CORE = "32,23 39.79,27.5 39.79,36.5 32,41 24.21,36.5 24.21,27.5";
-const N = "M29.1 35.44V28.56L34.9 35.44V28.56";
+/** The "N": the letter of the font Orbitron Black (SIL Open Font License), kept here as a shape. */
+const N = "M56 0V720H216L619 240V720H776V0H616L211 482V0Z";
+const N_PLACE = "translate(26.684 36.6) scale(0.01278 -0.01278)";
 /** Nexternel Anywhere's logo (Rey's pick, 21/11/2026): the ring is a thin orbit with a satellite on it. */
 const ORBIT = "M1.6 30.8A30.4 9.15 0 1 0 62.4 30.8A30.4 9.15 0 1 0 1.6 30.8Z";
 const SATELLITE = { cx: 58.6, cy: 21.2, r: 4.1, gap: 6.4 };
@@ -65,7 +67,7 @@ export function BrandMark({ size = 28, colour, anywhere = false }: { size?: numb
             )}
             <rect x="-10" y="-10" width="84" height="41.99" fill="#fff" />
           </g>
-          <path d={N} fill="none" stroke="#000" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+          <path d={N} transform={N_PLACE} fill="#000" />
           {anywhere ? <circle cx={SATELLITE.cx} cy={SATELLITE.cy} r={SATELLITE.gap} fill="#000" /> : null}
         </mask>
         <mask id={`nx-back-${id}`} maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">

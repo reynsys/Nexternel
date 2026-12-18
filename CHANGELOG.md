@@ -2,6 +2,12 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.19.5 — 18/12/2026
+
+- **New Nexternel logo:** a Saturn ring around the letter N on a white tile. On the menu, the browser tab and the home screen icon.
+- **The emergency administrator** that can be set in Nexternel's settings file now needs a strong password too, the same as every other password: at least 12 characters, not a well-known one. It is only used when a Nexternel has no accounts at all.
+- **Nexternel for Android 1.3.2** on the website: the new logo, and the app's own code is harder to copy.
+
 ## V5.19.4 — 17/12/2026
 
 - **The Energy panel has a chart for each source.** Electricity, gas, solar and others each have their own scale, so a small one is no longer flattened by a big one. They stand side by side, or under each other on a phone.

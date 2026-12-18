@@ -299,13 +299,17 @@ try {
     .catch((err) => app.log.warn({ err }, "secure connection not configured"));
   const installState = await bootstrapInstallationState();
   app.log.info(installState, "installation bootstrap");
-  let adminSeed: "created" | "exists" | "skipped" = "skipped";
+  let adminSeed: Awaited<ReturnType<typeof ensureAdminFromEnv>> = { result: "skipped" };
   // ADMIN_USERNAME / ADMIN_PASSWORD only rescue an installation that has no users at all.
   // Once the setup wizard has created the administrator, never add a second (hidden) admin.
   if (!installState.needsSetup && (await getUserCount()) === 0) {
     adminSeed = await ensureAdminFromEnv();
   }
-  app.log.info({ adminSeed, needsSetup: installState.needsSetup }, "admin bootstrap");
+  if (adminSeed.result === "too_simple") {
+    app.log.warn({ problem: adminSeed.problem }, "admin bootstrap: ADMIN_PASSWORD too simple, no administrator made");
+  } else {
+    app.log.info({ adminSeed: adminSeed.result, needsSetup: installState.needsSetup }, "admin bootstrap");
+  }
   try {
     const { ensureEsphomeSecretsFile } = await import("./esphome/board-wifi.js");
     if (ensureEsphomeSecretsFile()) app.log.info("esphome/secrets.yaml created for a new home (Wi-Fi is set on screen)");
