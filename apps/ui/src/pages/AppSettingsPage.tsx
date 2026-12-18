@@ -36,8 +36,11 @@ export function AppSettingsPage() {
   if (!bridge) return <Navigate to="/" replace />;
 
   const latest = state.latest ?? null;
+  const fromPlay = state.store === "play";
   // One line that is always there and only changes its words, so nothing below jumps while checking.
-  const note = busy
+  const note = fromPlay
+    ? "Updates come from Google Play."
+    : busy
     ? "Checking…"
     : latest
       ? `Version ${latest} is ready.`
@@ -65,7 +68,12 @@ export function AppSettingsPage() {
               Nexternel for Android {state.current ?? ""}
             </Typography>
             <ButtonRow direction="row">
-              {latest ? (
+              {fromPlay ? (
+                // The Google Play version opens Nexternel in Google Play (the app's checkForUpdate does that).
+                <Button variant="outlined" onClick={check}>
+                  Open Google Play
+                </Button>
+              ) : latest ? (
                 <Button variant="contained" onClick={() => bridge.installUpdate()}>
                   Update to {latest}
                 </Button>

@@ -8,6 +8,7 @@ import {
   normalizeLicenceKey,
   packageSigningText,
   readLicence,
+  servicesIn,
   type AddonPackage,
   type LicencePayload,
 } from "./licence.js";
@@ -78,4 +79,12 @@ test("licence keys are read the way people type them", () => {
   assert.equal(normalizeLicenceKey(" nx3d-abcd-1234-efgh "), "NX3D-ABCD-1234-EFGH");
   assert.equal(normalizeLicenceKey("short"), null);
   assert.equal(normalizeLicenceKey("bad;key-1234567890"), null);
+});
+
+test("a licence with only Nexternel Anywhere includes that service and no pack", () => {
+  const anywhere = { ...licence, packs: ["anywhere"] };
+  assert.deepEqual(servicesIn(anywhere).map((s) => s.id), ["anywhere"]);
+  assert.equal(licenceCovers(anywhere, "look-3d"), false);
+  assert.deepEqual(servicesIn({ ...licence, packs: ["*"] }).map((s) => s.id), ["anywhere"]);
+  assert.deepEqual(servicesIn(licence), []);
 });

@@ -11,7 +11,8 @@ import { api } from "../api";
  * window.NexternelPhone; everything the app itself controls lives on one page, App settings
  * (pages/AppSettingsPage.tsx), opened from the bottom of the menu. Nothing here shows on a computer.
  */
-export type AppUpdateState = { current?: string; latest?: string | null; checked?: boolean; failed?: boolean; checking?: boolean };
+/** store "play": the Google Play version (app 1.3.3 or newer), which Google Play updates; it has no updater of its own. */
+export type AppUpdateState = { current?: string; latest?: string | null; checked?: boolean; failed?: boolean; checking?: boolean; store?: "play" };
 export type AppBridge = {
   updateState(): string;
   checkForUpdate(): void;

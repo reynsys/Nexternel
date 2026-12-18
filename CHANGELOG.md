@@ -2,6 +2,11 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.19.6 — 18/12/2026
+
+- **Nexternel Anywhere can have a licence of its own.** A licence key that only holds Nexternel Anywhere is now accepted. Nexternel Anywhere then shows in Manage extensions, like the other paid parts.
+- **For the Google Play version of the app** (coming later): App settings says that updates come from Google Play, and its button opens Google Play.
+
 ## V5.19.5 — 18/12/2026
 
 - **New Nexternel logo:** a Saturn ring around the letter N on a white tile. On the menu, the browser tab and the home screen icon.

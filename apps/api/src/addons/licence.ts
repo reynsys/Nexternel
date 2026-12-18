@@ -87,6 +87,20 @@ export function licenceCovers(p: LicencePayload, packId: string): boolean {
   return p.packs.includes("*") || p.packs.includes(packId);
 }
 
+/**
+ * Paid services: a licence can include these without anything to download (Nexternel Anywhere). Such a
+ * licence is kept like a pack, so it is listed, renewed every day and can be removed. Keep the ids in
+ * step with the licence server.
+ */
+export const PAID_SERVICES: readonly { id: string; name: string; description: string }[] = [
+  { id: "anywhere", name: "Nexternel Anywhere", description: "Use Nexternel away from home, with the padlock." },
+];
+
+/** The paid services a licence includes ("*" includes them all). */
+export function servicesIn(p: LicencePayload): { id: string; name: string; description: string }[] {
+  return PAID_SERVICES.filter((s) => licenceCovers(p, s.id));
+}
+
 /** The text a pack's signature covers. Keep in step with the licence server. */
 export function packageSigningText(pkg: Pick<AddonPackage, "manifest" | "bundle" | "licenceId">): string {
   const sha = createHash("sha256").update(Buffer.from(pkg.bundle, "base64")).digest("hex");

@@ -11,6 +11,7 @@ import {
   normalizeLicenceKey,
   publicKeyFrom,
   readLicence,
+  servicesIn,
   type AddonManifest,
   type LicencePayload,
 } from "./licence.js";
@@ -22,7 +23,11 @@ import { localHostName } from "../system/host-ip.js";
  * licence server, kept here encrypted (never as readable files) and handed to signed-in
  * browsers only while the licence is valid. Re-checked with the licence server once a day;
  * a licence keeps working offline until it ends (the licence server sets ~30 days).
+ * A paid service (Nexternel Anywhere) is kept the same way, as a row of kind SERVICE with no code.
  */
+
+/** The kind of a row that holds a paid service's licence: nothing to download or load. */
+const SERVICE = "service";
 
 /**
  * The licence server's public signing keys (licence.nexternel.com). Public on purpose: they can
@@ -193,7 +198,7 @@ export async function activeAddons(): Promise<{ id: string; kind: string; versio
   const sid = await serverId();
   const out: { id: string; kind: string; version: string; sha: string }[] = [];
   for (const r of await rows()) {
-    if ((await stateOf(r, sid)).status === "active") out.push({ id: r.id, kind: r.kind, version: r.version, sha: r.bundle_sha });
+    if (r.kind !== SERVICE && (await stateOf(r, sid)).status === "active") out.push({ id: r.id, kind: r.kind, version: r.version, sha: r.bundle_sha });
   }
   return out;
 }
@@ -201,7 +206,7 @@ export async function activeAddons(): Promise<{ id: string; kind: string; versio
 /** A pack's code for the browser, only while its licence is valid. */
 export async function addonCode(id: string): Promise<Buffer | null> {
   const r = (await getPool().query<Row>(`SELECT * FROM addons WHERE id = $1`, [id])).rows[0];
-  if (!r) return null;
+  if (!r || r.kind === SERVICE) return null;
   if ((await stateOf(r, await serverId())).status !== "active") return null;
   return openCode(r.bundle);
 }
@@ -234,7 +239,7 @@ function packFromServer(json: Record<string, unknown>) {
   return json.package;
 }
 
-/** Install every pack a licence key unlocks (or update them when already installed). */
+/** Install every pack and paid service a licence key unlocks (or update them when already installed). */
 export async function installWithKey(rawKey: string): Promise<AddonInfo[]> {
   if (!addonsAvailable()) throw new AddonError("Paid extensions are not available on this version of Nexternel yet.");
   const key = normalizeLicenceKey(rawKey);
@@ -253,8 +258,10 @@ export async function installWithKey(rawKey: string): Promise<AddonInfo[]> {
     throw new AddonError("The licence server sent a licence this server cannot use.");
   }
   const packIds = Array.isArray(activated.packs) ? (activated.packs as unknown[]).filter((p): p is string => typeof p === "string") : [];
-  if (packIds.length === 0) throw new AddonError("No extensions in this key.");
+  const services = servicesIn(licence);
+  if (packIds.length === 0 && services.length === 0) throw new AddonError("No extensions in this key.");
 
+  for (const service of services) await saveService(service, key, token, licence.lid);
   for (const packId of packIds) {
     if (!licenceCovers(licence, packId)) continue;
     const got = await callLicenceServer("/v1/download", { licence: token, pack: packId });
@@ -278,6 +285,19 @@ async function savePack(m: AddonManifest, code: Buffer, key: string, token: stri
        licence_id = EXCLUDED.licence_id, bundle = EXCLUDED.bundle, bundle_sha = EXCLUDED.bundle_sha,
        status = 'active', status_message = NULL, checked_at = NOW()`,
     [m.id, m.name, m.kind, m.version, m.description ?? null, encryptSecret(key), token, lid, sealCode(code), sha]
+  );
+}
+
+/** Keep a paid service's licence (no code: the service checks the licence itself). */
+async function saveService(sv: { id: string; name: string; description: string }, key: string, token: string, lid: string): Promise<void> {
+  await getPool().query(
+    `INSERT INTO addons (id, name, kind, version, description, licence_key, licence_token, licence_id, bundle, bundle_sha, status, status_message, installed_at, checked_at)
+     VALUES ($1,$2,$3,'',$4,$5,$6,$7,$8,'','active',NULL,NOW(),NOW())
+     ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, kind = EXCLUDED.kind, version = EXCLUDED.version,
+       description = EXCLUDED.description, licence_key = EXCLUDED.licence_key, licence_token = EXCLUDED.licence_token,
+       licence_id = EXCLUDED.licence_id, bundle = EXCLUDED.bundle, bundle_sha = EXCLUDED.bundle_sha,
+       status = 'active', status_message = NULL, checked_at = NOW()`,
+    [sv.id, sv.name, SERVICE, sv.description, encryptSecret(key), token, lid, Buffer.alloc(0)]
   );
 }
 
@@ -309,6 +329,10 @@ export async function checkAddons(): Promise<AddonInfo[]> {
       const licence = readLicence(token, keys());
       if (!licence || licenceState(licence, sid, Math.floor(Date.now() / 1000)) !== "active") continue;
       const versions = (res.versions && typeof res.versions === "object" ? res.versions : {}) as Record<string, string>;
+      // A paid service this licence includes but which is not kept yet (a key entered before services
+      // were kept on their own) gets its row, so it is listed and stays when the packs go.
+      const have = new Set(all.map((r) => r.id));
+      for (const sv of servicesIn(licence)) if (!have.has(sv.id)) await saveService(sv, key, token, licence.lid);
       for (const p of packs) {
         if (!licenceCovers(licence, p.id)) {
           await getPool().query(`UPDATE addons SET status = 'revoked', status_message = $2, checked_at = NOW() WHERE id = $1`, [

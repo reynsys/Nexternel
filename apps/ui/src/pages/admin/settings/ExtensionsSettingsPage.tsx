@@ -123,17 +123,21 @@ export function ExtensionsSettingsPage() {
   const installedIds = new Set(installedPlugins.map((p) => p.id));
   const available = (catalog ?? []).filter((e) => !installedIds.has(e.id));
   const updates = new Map((catalog ?? []).filter((e) => e.updateAvailable).map((e) => [e.id, e]));
+  // Everything with a licence: paid Looks, and paid services such as Nexternel Anywhere (a Feature).
   const styles = addons?.addons ?? [];
+  const paidFeatures = styles.filter((a) => a.kind === "service");
+  const paidLooks = styles.filter((a) => a.kind !== "service");
   // Until paid parts are on sale, the Looks filter and licence key show only where something paid is installed.
   const paidShown = PAID_ON_SALE || styles.length > 0;
-  const nothingInstalled = (!show("feature") || installedPlugins.length === 0) && (!show("style") || styles.length === 0);
+  const nothingInstalled =
+    (!show("feature") || installedPlugins.length + paidFeatures.length === 0) && (!show("style") || paidLooks.length === 0);
 
   const addonRow = (a: AddonInfo): ReactNode => (
     <Paper key={a.id} variant="inset" sx={{ p: 2 }}>
       <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
         <Typography fontWeight="fontWeightBold">{a.name}</Typography>
-        <Typography variant="body2" color="text.secondary">{a.version}</Typography>
-        <Badges type="style" paid />
+        {a.version ? <Typography variant="body2" color="text.secondary">{a.version}</Typography> : null}
+        <Badges type={a.kind === "service" ? "feature" : "style"} paid />
         <Chip size="small" color={ADDON_STATUS[a.status].color} label={ADDON_STATUS[a.status].label} />
         <Box sx={{ flex: 1 }} />
         {canManage ? (
@@ -144,7 +148,10 @@ export function ExtensionsSettingsPage() {
             onClick={async () => {
               const ok = await confirm({
                 title: `Remove ${a.name}?`,
-                message: "Its licence becomes free for another server.",
+                message:
+                  a.kind === "service"
+                    ? `${a.name} stops on this server. Its licence becomes free for another server.`
+                    : "Its licence becomes free for another server.",
                 confirmLabel: "Remove",
               });
               if (ok) await run(`remove-${a.id}`, async () => void (await api.removeAddon(a.id), await loadAddons()));
@@ -298,7 +305,8 @@ export function ExtensionsSettingsPage() {
                   />
                 ))
               : null}
-            {show("style") ? styles.map(addonRow) : null}
+            {show("feature") ? paidFeatures.map(addonRow) : null}
+            {show("style") ? paidLooks.map(addonRow) : null}
             {canManage && addons ? (
               <Typography variant="caption" color="text.secondary">
                 Server ID {addons.serverId.slice(0, 8)}.
