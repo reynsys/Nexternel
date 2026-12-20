@@ -1,25 +1,14 @@
 /* Nexternel website look (01/12/2026, Rey's choice C): plain greys; the only colour is the logo's rainbow
-   (the headline's coloured words and the line under the top bar). Light or dark follows the visitor's device.
+   (the headline's coloured words and the line under the top bar). Always light, also on a dark device (Rey, 20/12/2026).
    Every page uses this one file. */
 :root {
-  color-scheme: dark;
-  --page: #141414; --card: #1d1d1d; --raised: #262626; --line: #363636; --code: #0c0c0c;
-  --ink: #eef0f0; --soft: #a3a9aa;
-  --main: #e4e4e7; --on-main: #141414;
-  --second: #a1a1aa; --on-second: #141414;
-  --link: #e4e4e7; --glow: rgba(255,255,255,.04); --glow2: rgba(255,255,255,.02);
-  --rainbow: linear-gradient(90deg, hsl(0 95% 58%), hsl(23.3 95% 58%), hsl(46.7 95% 58%), hsl(70 95% 58%), hsl(93.3 95% 58%), hsl(116.7 95% 58%), hsl(140 95% 58%), hsl(163.3 95% 58%), hsl(186.7 95% 58%), hsl(210 95% 58%), hsl(233.3 95% 58%), hsl(256.7 95% 58%), hsl(280 95% 58%));
-}
-@media (prefers-color-scheme: light) {
-  :root {
-    color-scheme: light;
-    --page: #f6f7f7; --card: #ffffff; --raised: #eef0f0; --line: #dfe3e3; --code: #151818;
-    --ink: #151818; --soft: #525a5b;
-    --main: #27272a; --on-main: #ffffff;
-    --second: #52525b; --on-second: #ffffff;
-    --link: #27272a; --glow: rgba(0,0,0,.03); --glow2: rgba(0,0,0,.02);
-    --rainbow: linear-gradient(90deg, hsl(0 90% 42%), hsl(23.3 90% 42%), hsl(46.7 90% 42%), hsl(70 90% 42%), hsl(93.3 90% 42%), hsl(116.7 90% 42%), hsl(140 90% 42%), hsl(163.3 90% 42%), hsl(186.7 90% 42%), hsl(210 90% 42%), hsl(233.3 90% 42%), hsl(256.7 90% 42%), hsl(280 90% 42%));
-  }
+  color-scheme: light;
+  --page: #f6f7f7; --card: #ffffff; --raised: #eef0f0; --line: #dfe3e3; --code: #151818;
+  --ink: #151818; --soft: #525a5b;
+  --main: #27272a; --on-main: #ffffff;
+  --second: #52525b; --on-second: #ffffff;
+  --link: #27272a; --glow: rgba(0,0,0,.03); --glow2: rgba(0,0,0,.02);
+  --rainbow: linear-gradient(90deg, hsl(0 90% 42%), hsl(23.3 90% 42%), hsl(46.7 90% 42%), hsl(70 90% 42%), hsl(93.3 90% 42%), hsl(116.7 90% 42%), hsl(140 90% 42%), hsl(163.3 90% 42%), hsl(186.7 90% 42%), hsl(210 90% 42%), hsl(233.3 90% 42%), hsl(256.7 90% 42%), hsl(280 90% 42%));
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--page); color: var(--ink); }

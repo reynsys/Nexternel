@@ -18,10 +18,14 @@ import {
 } from "@mui/material";
 import HomeOutlinedIcon from "@mui/icons-material/HomeOutlined";
 import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
+import OpenInNewRoundedIcon from "@mui/icons-material/OpenInNewRounded";
 import { PageHeader } from "../components/PageHeader";
 import { ButtonRow } from "../components/ButtonRow";
 import { startPhoneMessages, useAppUpdate, usePhoneMessages, type AppBridge } from "../components/AppFrame";
 import { useContentSurfaceSx } from "../skins/useSurfaceStyles";
+
+/** The privacy policy on the website (release/public/docs/privacy.html). Google Play requires a link to it inside the app. */
+const PRIVACY_PAGE = "https://www.nexternel.com/privacy";
 
 /**
  * App settings: everything the App on this phone or tablet controls (Nexternel's own settings are
@@ -93,6 +97,19 @@ export function AppSettingsPage() {
       <Messages surfaceSx={surfaceSx} />
 
       <KeepScreenOn bridge={bridge} surfaceSx={surfaceSx} />
+
+      <Card sx={surfaceSx}>
+        <CardContent>
+          <Stack spacing={1.5}>
+            <Typography variant="h6">Privacy policy</Typography>
+            <ButtonRow direction="row">
+              <Button variant="outlined" href={PRIVACY_PAGE} target="_blank" rel="noopener noreferrer" endIcon={<OpenInNewRoundedIcon />}>
+                Open
+              </Button>
+            </ButtonRow>
+          </Stack>
+        </CardContent>
+      </Card>
 
       {typeof bridge.changeHome === "function" ? <HomeCard bridge={bridge} surfaceSx={surfaceSx} /> : null}
     </Stack>

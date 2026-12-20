@@ -2,6 +2,12 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.19.8 — 20/12/2026
+
+- **Privacy policy in App settings,** in Nexternel for Android: press Open to read it on the website.
+- **The privacy policy says more:** what the app keeps on your device, how the connection is protected, and what the radio contacts on the internet.
+- **www.nexternel.com is now always light.**
+
 ## V5.19.7 — 18/12/2026
 
 - **3D and HUD are now free for everyone.** Choose them in Settings → Appearance → Look, next to Standard and Glass. They work without the internet, and no licence key is needed.
