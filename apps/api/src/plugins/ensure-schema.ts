@@ -69,6 +69,8 @@ CREATE TABLE IF NOT EXISTS notifications (
     created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS idx_notifications_created ON notifications(created_at DESC);
+-- Only for people who manage users (sign-in warnings: they are the ones who can unlock or change passwords).
+ALTER TABLE notifications ADD COLUMN IF NOT EXISTS for_admins BOOLEAN NOT NULL DEFAULT false;
 
 -- Which of Nexternel's own kinds of message reach the bell (Settings → Notifications); missing = on.
 CREATE TABLE IF NOT EXISTS notification_topics (

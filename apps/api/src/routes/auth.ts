@@ -57,6 +57,7 @@ async function warnOutsideFail(userId: string, username: string, ip: string) {
         `Someone outside Nexternel's network typed ${OUTSIDE_LOCK_AFTER} wrong passwords for this account. ` +
         "Nobody can sign in with it from outside until it is unlocked in Users (or with the email link). " +
         `At home it still works. Last try came from ${ip}.`,
+      forAdmins: true,
     }).catch(() => undefined);
   } else if (fails === OUTSIDE_WARN_AT) {
     await addNotification({
@@ -67,6 +68,7 @@ async function warnOutsideFail(userId: string, username: string, ip: string) {
       body:
         `${fails} wrong passwords from outside Nexternel's network. After ${OUTSIDE_LOCK_AFTER}, the account is locked for ` +
         `signing in from outside. Last try came from ${ip}. If this was not you, change the password.`,
+      forAdmins: true,
     }).catch(() => undefined);
   }
 }

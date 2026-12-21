@@ -3,6 +3,17 @@ import { getRoleBySlug, normalizeRoleSlug } from "./roles.js";
 import type { PermissionKey } from "./permissions.js";
 import { VIEWER_PERMISSIONS } from "./permissions.js";
 
+/** Whether this signed-in person has the permission (no reply sent). */
+export function hasPermission(
+  user: { isAdmin?: boolean; role?: string; permissions?: Partial<Record<PermissionKey, boolean>> },
+  key: PermissionKey
+): boolean {
+  // Full admin (JWT or role slug) always allowed — avoids blank UI if token perms are stale
+  if (user.isAdmin || user.role === "admin") return true;
+  const fromToken = user.permissions?.[key];
+  return typeof fromToken === "boolean" ? fromToken : VIEWER_PERMISSIONS[key];
+}
+
 export function requireAdmin(request: FastifyRequest, reply: FastifyReply): boolean {
   return requirePermission(request, reply, "manageUsers");
 }
@@ -18,16 +29,7 @@ export function requirePermission(
     });
     return false;
   }
-  // Full admin (JWT or role slug) always allowed — avoids blank UI if token perms are stale
-  if (request.user.isAdmin || request.user.role === "admin") {
-    return true;
-  }
-  const fromToken = request.user.permissions?.[key];
-  const allowed =
-    typeof fromToken === "boolean"
-      ? fromToken
-      : VIEWER_PERMISSIONS[key];
-  if (!allowed) {
+  if (!hasPermission(request.user, key)) {
     reply.code(403).send({
       error: {
         code: "forbidden",

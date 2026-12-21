@@ -1,13 +1,13 @@
 import type { FastifyPluginAsync } from "fastify";
 import { requireUser } from "../auth/plugin.js";
-import { requirePermission } from "../auth/rbac.js";
+import { hasPermission, requirePermission } from "../auth/rbac.js";
 import { clearNotifications, listNotifications, markAllNotificationsRead } from "./service.js";
 import { getBellTopics, getOfflineMinutes, setBellTopics, setOfflineMinutes } from "./topics.js";
 
 export const notificationsRoutes: FastifyPluginAsync = async (app) => {
   app.get<{ Querystring: { limit?: string } }>("/api/v1/notifications", async (request, reply) => {
     if (!requireUser(request, reply)) return;
-    return listNotifications(request.user!.id, Number(request.query.limit ?? 30) || 30);
+    return listNotifications(request.user!.id, Number(request.query.limit ?? 30) || 30, hasPermission(request.user!, "manageUsers"));
   });
 
   app.post("/api/v1/notifications/read", async (request, reply) => {

@@ -2,6 +2,10 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.19.10 — 21/12/2026
+
+- **Sign-in warnings only for administrators:** the warning about wrong passwords typed from outside, and the alarm when an account is locked, now go only to people who can manage users, in the bell and on phones. They are the ones who can unlock the account or change the password. Everything else in the bell is unchanged.
+
 ## V5.19.9 — 21/12/2026
 
 - **The dashboard bar slides away while you scroll down** and comes back as soon as you scroll up or stop, so it no longer covers panels while you read. It stays put while you arrange dashboards.

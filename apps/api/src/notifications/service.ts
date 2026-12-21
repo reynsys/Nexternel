@@ -50,15 +50,17 @@ export async function addNotification(
     level: NotificationLevel;
     title: string;
     body?: string;
+    /** Only for people who manage users: shown in their bell and sent to their phones only. */
+    forAdmins?: boolean;
   },
   /** `phones: false`: the sender puts it on phones itself (automations choose the people). */
   opts: { phones?: boolean } = {}
 ): Promise<NotificationRecord> {
   const pool = getPool();
   const res = await pool.query<{ id: string; created_at: Date }>(
-    `INSERT INTO notifications (source, source_name, level, title, body)
-     VALUES ($1, $2, $3, $4, $5) RETURNING id, created_at`,
-    [input.source, input.sourceName.slice(0, 120), input.level, input.title.slice(0, 200), (input.body ?? "").slice(0, 4000)]
+    `INSERT INTO notifications (source, source_name, level, title, body, for_admins)
+     VALUES ($1, $2, $3, $4, $5, $6) RETURNING id, created_at`,
+    [input.source, input.sourceName.slice(0, 120), input.level, input.title.slice(0, 200), (input.body ?? "").slice(0, 4000), Boolean(input.forAdmins)]
   );
   // Keep the list bounded.
   await pool.query(
@@ -72,7 +74,8 @@ export async function addNotification(
   // Also on everyone's phone, for those who want this kind (warnings and alarms, extensions).
   const kind = opts.phones === false ? null : phoneKindOfBell(input.source, input.level);
   if (kind) {
-    void sendToPhones({ to: "everyone", kind, level: input.level, sourceName: input.sourceName, title: input.title, body: input.body }).catch(() => undefined);
+    const to = input.forAdmins ? await userIdsWhoManageUsers() : "everyone";
+    void sendToPhones({ to, kind, level: input.level, sourceName: input.sourceName, title: input.title, body: input.body }).catch(() => undefined);
   }
   return {
     id: row.id,
@@ -85,9 +88,20 @@ export async function addNotification(
   };
 }
 
+/** Active people whose role may manage users (the same rule as the Users page). */
+async function userIdsWhoManageUsers(): Promise<string[]> {
+  const r = await getPool().query<{ id: string }>(
+    `SELECT u.id FROM users u JOIN roles r ON r.slug = u.role
+      WHERE u.is_active AND (r.is_admin OR r.slug = 'admin' OR (r.permissions->>'manageUsers') = 'true')`
+  );
+  return r.rows.map((row) => row.id);
+}
+
 export async function listNotifications(
   userId: string,
-  limit: number
+  limit: number,
+  /** Whether this person manages users: only they see messages meant for administrators. */
+  managesUsers: boolean
 ): Promise<{ items: NotificationRecord[]; unreadCount: number; unreadLevel: NotificationLevel | null; lastReadAt: string | null }> {
   const pool = getPool();
   const read = await pool.query<{ last_read_at: Date }>(
@@ -99,13 +113,13 @@ export async function listNotifications(
     id: string; source: string; source_name: string; level: string; title: string; body: string; created_at: Date;
   }>(
     `SELECT id, source, source_name, level, title, body, created_at
-     FROM notifications ORDER BY created_at DESC LIMIT $1`,
-    [Math.min(Math.max(limit, 1), 100)]
+     FROM notifications WHERE ($2 OR NOT for_admins) ORDER BY created_at DESC LIMIT $1`,
+    [Math.min(Math.max(limit, 1), 100), managesUsers]
   );
   const unread = await pool.query<{ n: string; level: string }>(
     `SELECT COUNT(*)::text AS n, level FROM notifications
-     WHERE created_at > COALESCE($1::timestamptz, '-infinity') GROUP BY level`,
-    [lastReadAt]
+     WHERE created_at > COALESCE($1::timestamptz, '-infinity') AND ($2 OR NOT for_admins) GROUP BY level`,
+    [lastReadAt, managesUsers]
   );
   let unreadCount = 0;
   let unreadLevel: NotificationLevel | null = null;
