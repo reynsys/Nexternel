@@ -27,6 +27,8 @@ function useLookVars(theme: Theme, look: UiLook): Record<string, string> {
           "--nx-frame": R.surface.frame,
           "--nx-panel": R.surface.panel,
           "--nx-popup": R.surface.popup,
+          // The same, never see-through: under bars that stay on screen while the page scrolls beneath.
+          "--nx-frame-solid": R.surfaceSolid.frame,
           "--nx-control": R.surface.control,
           "--nx-control-hover": R.surface.controlHover,
           "--nx-text": R.text.main,

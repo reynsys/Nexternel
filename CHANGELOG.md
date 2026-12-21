@@ -2,6 +2,12 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.19.9 — 21/12/2026
+
+- **The dashboard bar slides away while you scroll down** and comes back as soon as you scroll up or stop, so it no longer covers panels while you read. It stays put while you arrange dashboards.
+- **Radio panel:** a tall, narrow panel (on a tablet) now has the whole player: volume, Play here, Sound and Sleep timer. A wide, low panel (on a phone) shows the buttons and the volume.
+- **HUD Glass:** the top bar, and Cancel and Apply in Settings → Appearance, no longer let the page show through while scrolling.
+
 ## V5.19.8 — 20/12/2026
 
 - **Privacy policy in App settings,** in Nexternel for Android: press Open to read it on the website.

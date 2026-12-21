@@ -137,6 +137,43 @@ const islandFrame = (t: Theme) => ({
   boxShadow: t.nx.popupShadow,
 });
 
+/**
+ * The dock is away while the page scrolls down (so it covers nothing while reading), and back as soon
+ * as the page scrolls up or stops for a moment (Rey 21/12/2026). Never away while arranging dashboards.
+ */
+function useAwayWhileScrollingDown(dock: RefObject<HTMLElement | null>, keep: boolean): boolean {
+  const [away, setAway] = useState(false);
+  useEffect(() => {
+    if (keep) {
+      setAway(false);
+      return undefined;
+    }
+    const last = new WeakMap<object, number>();
+    let rest = 0;
+    const onScroll = (e: Event) => {
+      const target = e.target;
+      if (target instanceof Node && dock.current?.contains(target)) return;
+      const el = target instanceof Element ? target : document.scrollingElement;
+      if (!el) return;
+      const y = el.scrollTop;
+      const before = last.get(el);
+      // Small steps (smooth scrolling) add up until the page has moved a few pixels.
+      if (before !== undefined && Math.abs(y - before) < 4) return;
+      last.set(el, y);
+      if (before === undefined) return;
+      setAway(y > before && y > 40);
+      window.clearTimeout(rest);
+      rest = window.setTimeout(() => setAway(false), 900);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true, capture: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll, { capture: true });
+      window.clearTimeout(rest);
+    };
+  }, [dock, keep]);
+  return away;
+}
+
 /** Centred under the dashboard at the bottom of the screen. */
 function Dock({ dashboards, activeId, onGo, tools, loading, error, arrange, scroll = false }: Props) {
   const dock = useRef<HTMLDivElement>(null);
@@ -173,6 +210,7 @@ function Dock({ dashboards, activeId, onGo, tools, loading, error, arrange, scro
       document.documentElement.style.removeProperty("--nx-dock-space");
     };
   }, []);
+  const away = useAwayWhileScrollingDown(dock, arrange.enabled);
   const magnify = useMagnify(rooms, "row");
   const toolsBox = useRef<HTMLDivElement>(null);
   const [fit, setFit] = useState({ size: TILE, columns: dashboards.length });
@@ -244,6 +282,11 @@ function Dock({ dashboards, activeId, onGo, tools, loading, error, arrange, scro
         px: 1,
         pb: "10px",
         ...islandFrame(t),
+        // Slides away below the screen while the page scrolls down, back on scrolling up or stopping.
+        translate: away ? "0 calc(100% + 32px)" : "0 0",
+        transition: "translate .25s ease",
+        pointerEvents: away ? "none" : undefined,
+        "@media (prefers-reduced-motion: reduce)": { transition: "none" },
         "& [data-nx-room]": { transition: "transform .18s cubic-bezier(.2,.7,.3,1)", transformOrigin: "bottom center", willChange: "transform" },
       })}
     >

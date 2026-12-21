@@ -193,12 +193,15 @@ export function RadioWidget({ widget }: { widget: WidgetInstance }) {
     }
   }
 
-  // Panel size decides how much fits. Under 200 high or 250 wide: only logo, name and buttons.
+  // Panel size decides how much fits. Under 200 high or 200 wide: only logo, name and buttons
+  // (a narrow but tall panel, as on a tablet, keeps the whole player: Rey 20/12).
   // Wide and not too low (a tablet lying down): the player on the left, the list on the right.
   // Otherwise the whole player above the list; all details from 230 high, Sound and Sleep timer as
   // words from 310 high (icons below that), the list from 420 high. When the player would leave
   // the list less than three stations, it gets smaller (small logo, fewer lines, icons).
-  const compact = box.w > 0 && (box.w < 250 || box.h < 200);
+  const compact = box.w > 0 && (box.w < 200 || box.h < 200);
+  /** Under 250 wide: a smaller logo and Play here as an icon, so the rows fit. */
+  const slim = !compact && box.w > 0 && box.w < 250;
   const wide = !compact && box.w >= 600 && box.w >= box.h * 1.25 && box.h >= 260;
   const big = !compact && (wide || box.h >= 420);
   const lean = !compact && box.h < 230;
@@ -319,13 +322,14 @@ export function RadioWidget({ widget }: { widget: WidgetInstance }) {
     // Narrow and tall: logo, name and buttons one under the other. Wide enough and tall enough:
     // logo and name, then the buttons and sound bars under them. Otherwise one row.
     const column = box.w < 250 && box.h >= 130;
-    const stack = !column && box.w >= 250 && box.h >= 150;
+    // From 96 high (a wide, low panel on a phone) there is room for two rows.
+    const stack = !column && box.w >= 250 && box.h >= 96;
     const steps = column ? box.w >= 150 : stack || box.w >= 360;
-    const buttons = column && box.h < 240 ? 40 : 48;
+    const buttons = (column && box.h < 240) || (stack && box.h < 150) ? 40 : 48;
     const logo = column
       ? Math.max(36, Math.min(120, box.h - buttons - 80, box.w - 24))
       : stack
-        ? Math.max(40, Math.min(96, box.h - buttons - 24))
+        ? Math.max(36, Math.min(96, box.h - buttons - 16))
         : Math.max(36, Math.min(96, box.h - 8, box.w * 0.25));
     const name = (
       <Box sx={{ minWidth: 0, flex: column ? "0 0 auto" : 1, textAlign: column ? "center" : "left", maxWidth: "100%" }}>
@@ -351,13 +355,17 @@ export function RadioWidget({ widget }: { widget: WidgetInstance }) {
       </Box>
     );
     const controls = (
-      <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexShrink: 0, alignSelf: stack ? "stretch" : "auto" }}>
+      <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexShrink: 0, alignSelf: stack ? "stretch" : "auto", ...(!column && !stack && box.w >= 480 ? { flex: 1, minWidth: 0 } : {}) }}>
         {steps ? stepButton(-1, buttons) : null}
-        {playButton(column ? buttons + 8 : 56)}
+        {playButton(column || (stack && box.h < 150) ? buttons + 8 : 56)}
         {steps ? stepButton(1, buttons) : null}
-        {stack && show.bars ? (
-          <Box sx={{ flex: 1, minWidth: 0, display: "flex", ml: 1 }}>
-            <SoundBars height={40} active={on} grow />
+        {/* A wide, low panel (a phone): the volume beside the buttons, where a bigger panel has the sound bars. */}
+        {stack || (!column && box.w >= 480) ? (
+          <Box sx={{ flex: 1, minWidth: 80, display: "flex", alignItems: "center", gap: 0.5, ml: 0.5 }}>
+            <IconButton aria-label={volume ? "Sound off" : "Sound on"} onClick={() => setVolume(volume ? 0 : 60)} sx={{ color: "primary.main" }}>
+              {volume ? <VolumeUpRoundedIcon /> : <VolumeOffRoundedIcon />}
+            </IconButton>
+            <Slider size="small" value={volume} min={0} max={100} onChange={(_, v) => setVolume(v as number)} aria-label="Volume" sx={{ flex: 1, minWidth: 40, mr: 1 }} />
           </Box>
         ) : null}
       </Box>
@@ -404,7 +412,7 @@ export function RadioWidget({ widget }: { widget: WidgetInstance }) {
           {arranging ? "Done" : "Change"}
         </Button>
       ) : null}
-      <Button size="small" variant="outlined" onClick={() => setFinding(true)} sx={{ ...half, minHeight: 0, height: narrow ? 36 : 30, py: 0 }}>
+      <Button size="small" variant="outlined" onClick={() => setFinding(true)} sx={{ ...half, minHeight: 0, height: narrow ? 36 : 30, py: 0, whiteSpace: "nowrap", ...(slim ? { px: 1 } : {}) }}>
         Find stations
       </Button>
     </Box>
@@ -422,7 +430,7 @@ export function RadioWidget({ widget }: { widget: WidgetInstance }) {
       >
       {shown ? (
         <Box sx={{ display: "flex", gap: 2, alignItems: "flex-start", flexShrink: 0 }}>
-          <StationLogo station={shown} size={small ? 64 : box.w >= 420 && box.h >= 300 ? 112 : 84} dim={problem} />
+          <StationLogo station={shown} size={small || slim ? 64 : box.w >= 420 && box.h >= 300 ? 112 : 84} dim={problem} />
           <Box sx={{ minWidth: 0, flex: 1, display: "flex", flexDirection: "column", gap: 0.5 }}>
             <Typography variant="h5" sx={{ fontWeight: "fontWeightBold", lineHeight: 1.2 }} noWrap>
               {shown.name}
@@ -518,7 +526,7 @@ export function RadioWidget({ widget }: { widget: WidgetInstance }) {
 
       {/* One row: Play here, Sound and Sleep timer (as icons when the row is short of room). */}
       <Box sx={{ display: tight ? "none" : "flex", alignItems: "center", gap: 1, flexShrink: 0, minWidth: 0 }}>
-        <PlayHereButton />
+        <PlayHereButton iconOnly={slim} />
         {words ? (
           <>
             <Pill icon={<TuneRoundedIcon />} label="Sound" onClick={() => setSounding(true)} />

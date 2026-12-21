@@ -388,12 +388,17 @@ ${on("fill-wipe", OTHER, ":not(.Mui-disabled):hover")}, ${on("fill-wipe", OTHER,
 :scope[data-nx-look^="hud-"] .MuiTableCell-head { text-transform: uppercase; letter-spacing: .08em; color: var(--nx-accent); border-bottom: 1px solid color-mix(in srgb, var(--nx-accent) 55%, transparent); }
 :scope[data-nx-look^="hud-"] .MuiTableCell-body { border-bottom: 1px solid color-mix(in srgb, var(--nx-accent) 16%, transparent); }
 :scope[data-nx-look^="hud-"] .MuiTableRow-root:hover > .MuiTableCell-body { background: color-mix(in srgb, var(--nx-accent) 7%, transparent); }
-/* HUD Glass: frosted see-through cards, pop-ups, menu, fields and buttons, with a light top edge */
+/* HUD Glass: frosted see-through cards, pop-ups, menu, fields and buttons, with a light top edge.
+   Bars that stay on screen while the page scrolls under them (top bar, page bar) keep the glass sheen
+   over a solid layer, so the page never shows through them. */
 :scope[data-nx-look="hud-glass"] [data-nx-role="card"],
 :scope[data-nx-look="hud-glass"] [data-nx-role="popup"],
 :scope[data-nx-look="hud-glass"] [data-nx-role="chrome"] {
   background: linear-gradient(160deg, rgba(255,255,255,.10), rgba(255,255,255,.025) 55%, color-mix(in srgb, var(--nx-accent) 4%, transparent)) !important;
   backdrop-filter: blur(12px) saturate(1.3); box-shadow: inset 0 1px 0 rgba(255,255,255,.28), inset 0 0 0 1px rgba(255,255,255,.07);
+}
+:scope[data-nx-look="hud-glass"] [data-nx-floating-bar] {
+  background: linear-gradient(160deg, rgba(255,255,255,.10), rgba(255,255,255,.025) 55%, color-mix(in srgb, var(--nx-accent) 4%, transparent)), color-mix(in srgb, var(--nx-accent) 14%, var(--nx-frame-solid)) !important;
 }
 :scope[data-nx-look="hud-glass"] .MuiOutlinedInput-root { background-color: rgba(255,255,255,0.05); }
 /* On glass over a bright background, light text reads better than accent text. */

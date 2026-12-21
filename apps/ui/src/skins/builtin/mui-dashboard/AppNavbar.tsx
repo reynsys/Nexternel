@@ -54,6 +54,7 @@ export function AppNavbar({
   return (
     <AppBar
       position="fixed"
+      data-nx-floating-bar
       sx={{
         display: { xs: "auto", md: "none" },
         boxShadow: 0,

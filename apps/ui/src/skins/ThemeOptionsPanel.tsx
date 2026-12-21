@@ -42,11 +42,13 @@ export function ThemeOptionsPanel() {
             wide as the buttons, so it never draws a band across the page). */}
         {/* On a wide screen it takes no row of its own: it sits level with the tabs, at the right. */}
         <Box sx={(t) => ({ position: "sticky", top: "var(--nx-top-bar, 0px)", zIndex: t.zIndex.appBar, display: "flex", justifyContent: "flex-end", alignItems: "flex-start", mb: 1, pointerEvents: "none", [t.breakpoints.up("lg")]: { height: 0, mb: 0, overflow: "visible" } })}>
+          {/* A solid layer under the strip: in see-through Looks (Glass, HUD Glass) the page scrolling
+              under it must never show through. */}
+          <Box sx={(t) => ({ pointerEvents: "auto", width: { xs: "100%", sm: 260 }, borderRadius: `${t.nx.radiusUnit}px`, bgcolor: t.nxScheme.surfaceSolid.popup })}>
           <Box
             data-nx-role="popup"
             sx={(t) => ({
-              pointerEvents: "auto",
-              width: { xs: "100%", sm: 260 },
+              width: "100%",
               // One outer size in every Look (its edge counts inside it), so switching Look never moves what is below.
               boxSizing: "border-box",
               height: 58,
@@ -61,6 +63,7 @@ export function ThemeOptionsPanel() {
             })}
           >
             <SidePanelButtons onCancel={cancelTrial} onApply={applyTrial} applyDisabled={!trying} cancelDisabled={!trying} />
+          </Box>
           </Box>
         </Box>
         {onPhone ? (
