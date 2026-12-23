@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Box } from "@mui/material";
 import { DashboardPage } from "./DashboardPage";
+import { MaintenanceBanner } from "../components/MaintenanceBanner";
 import { api } from "../api";
 import { dashboardPaths } from "../lib/dashboard-path";
 import { NOT_DISPLAY, displayPath, normalizeWallPrefs, parseDisplayOptions, setDisplayMode, useDisplayMode } from "../lib/display-mode";
@@ -86,6 +87,10 @@ export function DisplayPage() {
       component="main"
       sx={{ minHeight: "100vh", boxSizing: "border-box", p: { xs: 1.5, md: 2.5 }, cursor: idle ? "none" : "auto" }}
     >
+      {/* The same top message as every other page (updating, can't reach Nexternel). */}
+      <Box sx={{ "&:not(:empty)": { mb: 1.5 } }}>
+        <MaintenanceBanner />
+      </Box>
       {display.active ? <DashboardPage /> : null}
     </Box>
   );

@@ -2,6 +2,11 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.20.4 — 23/12/2026
+
+- **Screens no longer get stuck after a network drop:** a screen that briefly loses its connection (Wi-Fi drop, sleep, router restart) now notices within about half a minute, connects again by itself and catches up, instead of showing old values until the page is reloaded. Every screen, including wall screens and the app.
+- **"Can’t reach Nexternel right now."** shows at the top of the page while a screen cannot reach Nexternel, and goes away by itself when it is back. Wall screens (Display mode) now show the top messages too, such as "Updating".
+
 ## V5.20.3 — 23/12/2026
 
 - **Floor plan panel on phones:** names, lights and readings no longer sit on top of each other. An Area's name shows only where it fits inside the Area; press the Area to see its name and tiles. On larger screens every name shows as before.

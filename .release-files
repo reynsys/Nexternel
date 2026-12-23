@@ -593,6 +593,8 @@ apps/ui/src/lib/icons/catalog.ts
 apps/ui/src/lib/icons/ItemIcon.tsx
 apps/ui/src/lib/leave-guard.ts
 apps/ui/src/lib/live-changes.ts
+apps/ui/src/lib/live-line.test.ts
+apps/ui/src/lib/live-line.ts
 apps/ui/src/lib/look-choice.test.ts
 apps/ui/src/lib/look-choice.ts
 apps/ui/src/lib/look-css.test.ts

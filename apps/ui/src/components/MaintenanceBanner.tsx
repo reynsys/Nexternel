@@ -1,18 +1,38 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useLocation } from "react-router-dom";
 import { Alert, Button, CircularProgress } from "@mui/material";
 import { api, type Maintenance } from "../api";
 import { APP_VERSION } from "../version";
+import { linesDownSince, onLineChange } from "../lib/live-line";
 
 const POLL_MS = 10_000;
 const POLL_ACTIVE_MS = 5_000;
+/** A line that comes straight back (a short blip, a reconnect) shows no message. */
+export const LINE_GRACE_MS = 5_000;
+
+/** True once this screen's live lines have not heard Nexternel for LINE_GRACE_MS. */
+function useCannotReach(): boolean {
+  const since = useSyncExternalStore(onLineChange, linesDownSince, linesDownSince);
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    if (since === null) return undefined;
+    const left = since + LINE_GRACE_MS - Date.now();
+    if (left <= 0) return undefined;
+    const timer = window.setTimeout(() => setTick((n) => n + 1), left);
+    return () => window.clearTimeout(timer);
+  }, [since]);
+  return since !== null && Date.now() - since >= LINE_GRACE_MS;
+}
 
 /**
  * Shown to everyone while Nexternel is in maintenance mode (updating or restoring a backup):
  * changes are paused. When an update finishes, offers to reload the page on the new version.
+ * Also shown on every screen that has lost its line to Nexternel (Wi-Fi gone, server off): it
+ * keeps trying, and the message goes as soon as the screen is up to date again.
  */
 export function MaintenanceBanner() {
   const [state, setState] = useState<Maintenance | null>(null);
+  const cannotReach = useCannotReach();
   const [unreachable, setUnreachable] = useState(false);
   const [newVersion, setNewVersion] = useState<string | null>(null);
   const wasActive = useRef(false);
@@ -52,8 +72,9 @@ export function MaintenanceBanner() {
     return () => clearInterval(timer);
   }, [load, active]);
 
-  if (onUpdatesPage && state?.reason !== "restore") return null;
-  if (newVersion) {
+  // Settings → System → Overview shows updates in its own row (but not a restore).
+  const hideHere = onUpdatesPage && state?.reason !== "restore";
+  if (newVersion && !hideHere) {
     return (
       <Alert severity="success">
         Nexternel was updated to {newVersion}.{" "}
@@ -64,7 +85,15 @@ export function MaintenanceBanner() {
       </Alert>
     );
   }
-  if (!active) return null;
+  if (!active) {
+    if (!cannotReach) return null;
+    return (
+      <Alert severity="warning" icon={<CircularProgress size={18} color="inherit" />}>
+        Can’t reach Nexternel right now.
+      </Alert>
+    );
+  }
+  if (hideHere) return null;
   const what = unreachable
     ? "Updating: Nexternel is restarting."
     : state?.reason === "restore"
