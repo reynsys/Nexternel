@@ -19,6 +19,6 @@ test("add panel groups: readings, switches and cameras, information", () => {
   );
 
   const switches = groups.find((group) => group.section === "switches");
-  assert.deepEqual(switches?.items.map((item) => item.label), ["Controls", "Cameras"]);
+  assert.deepEqual(switches?.items.map((item) => item.label), ["Controls", "Cameras", "Floor plan"]);
   assert.equal(switches?.items[0]?.description, "Switches you can turn on and off.");
 });

@@ -20,7 +20,7 @@ import {
 import type { DomainExport } from "./domain-export.js";
 import { sanitizeDomainForRestore } from "./domain-sanitize.js";
 import { readAnywhereSettings, validAnywhereName, writeAnywhereSettings } from "../system/anywhere.js";
-import { parseAutomation } from "@nexternel/domain";
+import { parseAutomation, readFloorPlan } from "@nexternel/domain";
 import { keepGeneral, readChoices } from "../system/general.js";
 import { getTermsRecord, parsePlace, setHome, setPlace, writeTermsRecord } from "../system/home.js";
 import { applyHttps } from "../system/https.js";
@@ -442,6 +442,17 @@ async function restoreAutomations(client: PoolClient, domain: DomainExport) {
   }
 }
 
+/** A restore replaces the floor plan. A backup from before it existed has none: the server keeps its own. */
+async function restoreFloorPlan(client: PoolClient, domain: DomainExport) {
+  if (domain.floorPlan === undefined) return;
+  const plan = readFloorPlan(domain.floorPlan);
+  await client.query(
+    `INSERT INTO floor_plan (id, plan, updated_at) VALUES (1, $1::jsonb, NOW())
+     ON CONFLICT (id) DO UPDATE SET plan = EXCLUDED.plan, updated_at = NOW()`,
+    [JSON.stringify(plan)]
+  );
+}
+
 /** A restore replaces the lists. A backup from before they existed has none to say: the server keeps its own. */
 async function restoreLists(client: PoolClient, domain: DomainExport) {
   if (!Array.isArray(domain.lists)) return;
@@ -567,6 +578,7 @@ export async function restoreDomain(
     }
     await restoreAutomations(client, clean);
     await restoreLists(client, clean);
+    await restoreFloorPlan(client, clean);
     await restoreRadio(client, clean);
     await restoreCalculated(client, clean);
     await restoreEnergy(client, clean.energy);

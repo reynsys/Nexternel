@@ -101,6 +101,8 @@ import { automationRoutes } from "./automations/routes.js";
 import { ensureAutomationSchema } from "./automations/store.js";
 import { listRoutes } from "./lists/routes.js";
 import { ensureListSchema } from "./lists/store.js";
+import { ensureFloorPlanSchema } from "./floor-plan/store.js";
+import { floorPlanRoutes } from "./floor-plan/routes.js";
 import { radioRoutes } from "./radio/routes.js";
 import { ensureRadioSchema } from "./radio/store.js";
 import { ensureRadioStateSchema } from "./radio/shared.js";
@@ -188,6 +190,7 @@ await app.register(async (api) => {
   await api.register(authRoutes);
   await api.register(secondCheckRoutes);
   await api.register(roomsRoutes);
+  await api.register(floorPlanRoutes);
   await api.register(devicesRoutes);
   await api.register(mqttDeviceRoutes);
   await api.register(camerasRoutes);
@@ -257,6 +260,7 @@ try {
   await ensureActivitySchema();
   await ensureAutomationSchema();
   await ensureListSchema();
+  await ensureFloorPlanSchema();
   await ensureRadioSchema();
   await ensureRadioStateSchema();
   await ensurePhoneSchema();

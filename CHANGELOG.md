@@ -2,6 +2,11 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.20.1 — 23/12/2026
+
+- **Floor plan:** draw your home once in Areas → Floor plan. Each Area is a rectangle, an L shape or any shape you draw corner by corner; add doors, windows, furniture, more floors, and readings such as the temperature with their value. 2D is for drawing, 3D shows how it will look.
+- **Floor plan panel** for dashboards: your home in 3D or from above, its rooms lit by the real lights. Press a light to turn it on or off, press an Area to see its tiles. Choose the View, the Time of day and whether to show furniture.
+
 ## V5.19.11 — 22/12/2026
 
 - **Security updates** to parts Nexternel is built with. Nothing changes on screen.

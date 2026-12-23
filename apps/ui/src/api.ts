@@ -1,4 +1,4 @@
-import type { AutomationDefinition, AutomationWords } from "@nexternel/domain";
+import type { AutomationDefinition, AutomationWords, FloorPlan } from "@nexternel/domain";
 import { pushDiagnosticError } from "./diagnostics/errorRing";
 import type { CameraPlay } from "./lib/camera-player";
 import { dashboardHistoryScheduler } from "./lib/dashboard-data-runtime/history-scheduler";
@@ -860,6 +860,12 @@ export const api = {
 
   deleteRoom: (id: string) =>
     apiFetch<{ ok: boolean }>(`/api/v1/rooms/${id}`, { method: "DELETE" }),
+
+  /** The home's floor plan (drawn on the Areas page). */
+  /** The plan, the names of the Areas drawn on it, and today's sunrise and sunset where the home is (null: place not set). */
+  floorPlan: () =>
+    apiFetch<{ plan: FloorPlan; areas: { id: string; name: string }[]; sun: { sunrise: number; sunset: number } | null }>("/api/v1/floor-plan"),
+  saveFloorPlan: (plan: FloorPlan) => apiFetch<{ plan: FloorPlan }>("/api/v1/floor-plan", { method: "PUT", body: JSON.stringify({ plan }) }),
 
   devices: () =>
     apiFetch<{ devices: DeviceRecord[] }>("/api/v1/devices"),

@@ -57,6 +57,8 @@ import {
 import { ReadingList } from "../components/ReadingList";
 import { AddPanelSteps } from "../components/AddPanelSteps";
 import { EnergyPanelFields } from "../components/energy/EnergyPanelFields";
+import { FloorPlanPanelFields } from "../components/floor-plan/FloorPlanPanelFields";
+import { readFloorPlanPanel, type FloorPlanPanelChoice } from "../lib/floor-plan-panel";
 import { readEnergyPanel, type EnergyPanelChoice } from "../lib/energy";
 import { PanelListFields } from "../components/PanelListFields";
 import { capabilitiesForSlot } from "../lib/slot-bindings";
@@ -163,6 +165,7 @@ function DashboardPageContent() {
   const [addPanelCameraIds, setAddPanelCameraIds] = useState<string[]>([]);
   const [addPanelListId, setAddPanelListId] = useState("");
   const [addPanelEnergy, setAddPanelEnergy] = useState<EnergyPanelChoice>(() => readEnergyPanel(undefined));
+  const [addPanelFloorPlan, setAddPanelFloorPlan] = useState<FloorPlanPanelChoice>(() => readFloorPlanPanel(undefined));
   const [addPanelCameras, setAddPanelCameras] = useState<CameraRecord[]>([]);
   const [addPanelContentMode, setAddPanelContentMode] = useState<PanelContentMode>("manual");
   const [addPanelScopeCapabilities, setAddPanelScopeCapabilities] = useState<
@@ -656,6 +659,7 @@ function DashboardPageContent() {
     setAddPanelCameraIds([]);
     setAddPanelListId("");
     setAddPanelEnergy(readEnergyPanel(undefined));
+    setAddPanelFloorPlan(readFloorPlanPanel(undefined));
     setAddPanelCameras([]);
     setAddPanelScopeCapabilities([]);
     setAddPanelSlotValues({});
@@ -794,6 +798,7 @@ function DashboardPageContent() {
                 : {}),
               ...(addPanelType === "panel.list" ? { listId: addPanelListId } : {}),
               ...(addPanelType === "panel.energy-use" ? { energyShow: addPanelEnergy.show, energyPeriod: addPanelEnergy.period } : {}),
+              ...(addPanelType === "panel.floor-plan" ? { floorPlanView: addPanelFloorPlan.view, floorPlanLight: addPanelFloorPlan.light, floorPlanFurniture: addPanelFloorPlan.furniture } : {}),
               appearance: { layout: "card" },
               ...statusLightConfig(addPanelStatusLight),
             },
@@ -1465,6 +1470,8 @@ function DashboardPageContent() {
                 value={addPanelTitle}
                 onChange={(e) => setAddPanelTitle(e.target.value)}
               />
+
+              {addPanelIsCore && addPanelType === "panel.floor-plan" ? <FloorPlanPanelFields value={addPanelFloorPlan} onChange={setAddPanelFloorPlan} /> : null}
 
               {/* Every panel that shows readings gets a status light; readings without limits can be given them here. */}
               <StatusLightEditorSection value={addPanelStatusLight} onChange={setAddPanelStatusLight} readings={addPanelReadings} />

@@ -11,6 +11,7 @@ const GENERAL_PLACEHOLDERS: Record<string, string[]> = {
   calendar: ["Calendar", "calendar"],
   list: ["To-do list", "List", "list"],
   radio: ["Radio", "radio"],
+  floor_plan: ["Floor plan", "floor_plan"],
   energy_use: ["Energy", "energy_use"],
   weather: ["Weather", "weather"],
   system_info: ["System information", "System", "system_info"],

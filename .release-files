@@ -173,6 +173,8 @@ apps/api/src/esphome/shared-settings.test.ts
 apps/api/src/esphome/shared-settings.ts
 apps/api/src/esphome/yaml.test.ts
 apps/api/src/esphome/yaml.ts
+apps/api/src/floor-plan/routes.ts
+apps/api/src/floor-plan/store.ts
 apps/api/src/history/backfill-entity-ids.ts
 apps/api/src/history/entity-id.test.ts
 apps/api/src/history/entity-id.ts
@@ -397,6 +399,7 @@ apps/ui/camera-proxy.inc
 apps/ui/Dockerfile
 apps/ui/.dockerignore
 apps/ui/echarts-lab.html
+apps/ui/floor-plan-test.html
 apps/ui/index.html
 apps/ui/nginx.conf
 apps/ui/package.json
@@ -447,6 +450,10 @@ apps/ui/src/components/energy/LivePower.tsx
 apps/ui/src/components/energy/NoMeters.tsx
 apps/ui/src/components/energy/UseAndCost.tsx
 apps/ui/src/components/FactGrid.tsx
+apps/ui/src/components/floor-plan/FloorPlanEditor.tsx
+apps/ui/src/components/floor-plan/FloorPlanPanelFields.tsx
+apps/ui/src/components/floor-plan/FloorPlanPicture.tsx
+apps/ui/src/components/floor-plan/floor-plan-scene.ts
 apps/ui/src/components/FullDateTime.tsx
 apps/ui/src/components/IconPicker.tsx
 apps/ui/src/components/ItemOverrideFields.tsx
@@ -500,6 +507,7 @@ apps/ui/src/diagnostics/buildClientSnapshot.ts
 apps/ui/src/diagnostics/errorRing.ts
 apps/ui/src/diagnostics/formatReport.ts
 apps/ui/src/echarts-lab.tsx
+apps/ui/src/floor-plan-test.ts
 apps/ui/src/layout/AppLayout.tsx
 apps/ui/src/lib/addon-check.test.ts
 apps/ui/src/lib/addon-check.ts
@@ -568,6 +576,11 @@ apps/ui/src/lib/energy.test.ts
 apps/ui/src/lib/energy.ts
 apps/ui/src/lib/esphome-install-guide.ts
 apps/ui/src/lib/esphome-open.ts
+apps/ui/src/lib/floor-plan-edit.test.ts
+apps/ui/src/lib/floor-plan-edit.ts
+apps/ui/src/lib/floor-plan-panel.test.ts
+apps/ui/src/lib/floor-plan-panel.ts
+apps/ui/src/lib/floor-plan-view.ts
 apps/ui/src/lib/full-date.test.ts
 apps/ui/src/lib/full-date.ts
 apps/ui/src/lib/group-by-area.ts
@@ -760,6 +773,8 @@ apps/ui/src/panels/ControlsPanel.tsx
 apps/ui/src/panels/CorePanelHost.tsx
 apps/ui/src/panels/DevicesPanel.tsx
 apps/ui/src/panels/EnergyPanel.tsx
+apps/ui/src/panels/FloorPlanAreaTiles.tsx
+apps/ui/src/panels/FloorPlanPanel.tsx
 apps/ui/src/panels/flow-layout.test.ts
 apps/ui/src/panels/flow-layout.ts
 apps/ui/src/panels/grid-geometry.test.ts
@@ -942,6 +957,7 @@ apps/ui/src/widgets/switch/useSwitchControl.ts
 apps/ui/tsconfig.json
 apps/ui/tsconfig.node.json
 apps/ui/vite.config.ts
+apps/ui/vite.floor-plan-test.config.ts
 caddy/Caddyfile
 CHANGELOG.md
 COPYRIGHT.md
@@ -1018,6 +1034,10 @@ packages/domain/src/energy.ts
 packages/domain/src/esphome-builder-catalog.ts
 packages/domain/src/esphome-builder.ts
 packages/domain/src/esphome-builder-types.ts
+packages/domain/src/floor-plan-furniture.test.ts
+packages/domain/src/floor-plan-furniture.ts
+packages/domain/src/floor-plan.test.ts
+packages/domain/src/floor-plan.ts
 packages/domain/src/group.ts
 packages/domain/src/history.ts
 packages/domain/src/home-format.test.ts

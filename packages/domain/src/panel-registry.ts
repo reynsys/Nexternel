@@ -160,6 +160,16 @@ export const CORE_PANEL_REGISTRY: readonly PanelDefinition[] = [
     defaultSize: { w: 4, h: 4, minW: 2, minH: 2 },
   },
   {
+    kind: "panel.floor-plan",
+    label: "Floor plan",
+    description: "Your home drawn from its Areas, with its lamps.",
+    scopeMode: "integration",
+    supportedKinds: [],
+    userSelectable: true,
+    sortOrder: 41,
+    defaultSize: { w: 6, h: 5, minW: 2, minH: 2 },
+  },
+  {
     kind: "panel.clock",
     label: "Clock",
     description: "The time and today’s date.",

@@ -34,6 +34,8 @@ import { readListId } from "./general/list-config";
 import { energyPanelTitle, readEnergyPanel, type EnergyPanelChoice } from "../lib/energy";
 import { EnergyPanelFields } from "../components/energy/EnergyPanelFields";
 import { RADIO_SHOW_LABELS, readRadioShow, type RadioShow } from "./general/radio-config";
+import { readFloorPlanPanel, type FloorPlanPanelChoice } from "../lib/floor-plan-panel";
+import { FloorPlanPanelFields } from "../components/floor-plan/FloorPlanPanelFields";
 
 /** A weather panel that has never had a place chosen shows London (as before). */
 const DEFAULT_PLACE: ChosenPlace = { name: "London", latitude: 51.5074, longitude: -0.1278 };
@@ -53,6 +55,7 @@ const TYPE_LABELS: Record<GeneralWidgetType, string> = {
   calendar: "Calendar",
   list: "To-do list",
   radio: "Radio",
+  floor_plan: "Floor plan",
   energy_use: "Energy",
   clock: "Clock",
   weather: "Weather",
@@ -72,6 +75,7 @@ export function GeneralWidgetEditor({ open, widget, onClose, onSave, automatic, 
   const [listName, setListName] = useState<string | null>(null);
   const [radioShow, setRadioShow] = useState<RadioShow>(() => readRadioShow(undefined));
   const [energy, setEnergy] = useState<EnergyPanelChoice>(() => readEnergyPanel(undefined));
+  const [floorPlan, setFloorPlan] = useState<FloorPlanPanelChoice>(() => readFloorPlanPanel(undefined));
   const [cameras, setCameras] = useState<CameraRecord[]>([]);
   const [clockFace, setClockFace] = useState<ClockFace>("digital");
   const [clockDial, setClockDial] = useState<ClockDial>("classic");
@@ -97,6 +101,7 @@ export function GeneralWidgetEditor({ open, widget, onClose, onSave, automatic, 
     setListId(readListId(widget.config));
     setRadioShow(readRadioShow(widget.config));
     setEnergy(readEnergyPanel(widget.config));
+    setFloorPlan(readFloorPlanPanel(widget.config));
     if (type === "clock") {
       const clock = parseClockConfig(widget.config);
       setClockFace(clock.face);
@@ -141,6 +146,11 @@ export function GeneralWidgetEditor({ open, widget, onClose, onSave, automatic, 
     if (type === "energy_use") {
       config.energyShow = energy.show;
       config.energyPeriod = energy.period;
+    }
+    if (type === "floor_plan") {
+      config.floorPlanView = floorPlan.view;
+      config.floorPlanLight = floorPlan.light;
+      config.floorPlanFurniture = floorPlan.furniture;
     }
     if (type === "list") {
       config.listId = listId;
@@ -260,6 +270,8 @@ export function GeneralWidgetEditor({ open, widget, onClose, onSave, automatic, 
           }
         />
         <PanelMotionField value={motion} onChange={setMotion} moves={type === "energy_use" && energy.show === "live"} />
+
+        {type === "floor_plan" && <FloorPlanPanelFields value={floorPlan} onChange={setFloorPlan} />}
 
         {type === "clock" && (
           <>

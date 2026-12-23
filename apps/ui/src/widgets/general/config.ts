@@ -4,6 +4,7 @@ export const GENERAL_WIDGET_TYPES = [
   "calendar",
   "list",
   "radio",
+  "floor_plan",
   "energy_use",
   "clock",
   "weather",
@@ -90,6 +91,8 @@ export function generalDefaultSize(type: GeneralWidgetType): { w: number; h: num
       return { w: 4, h: 4 };
     case "radio":
       return { w: 3, h: 4 };
+    case "floor_plan":
+      return { w: 6, h: 5 };
     case "energy_use":
       return { w: 4, h: 4 };
     case "weather":
@@ -134,6 +137,7 @@ export function widgetTitleOr(
     t === "List" ||
     t === "To-do list" ||
     t === "Radio" ||
+    t === "Floor plan" ||
     t === "Energy" ||
     t === "Weather" ||
     t === "System information" ||

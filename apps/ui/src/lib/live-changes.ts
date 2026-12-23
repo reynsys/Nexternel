@@ -18,6 +18,7 @@ export type ChangeTopic =
   | "capabilities"
   | "cameras"
   | "rooms"
+  | "floor-plan"
   | "addons"
   | "plugins"
   | "notifications"

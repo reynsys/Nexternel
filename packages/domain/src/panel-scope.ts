@@ -16,6 +16,7 @@ export const PANEL_KINDS = [
   "panel.devices",
   "panel.system",
   "panel.rooms",
+  "panel.floor-plan",
 ] as const;
 
 export type PanelKind = (typeof PANEL_KINDS)[number];

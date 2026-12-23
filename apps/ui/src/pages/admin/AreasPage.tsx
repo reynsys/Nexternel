@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { PageHeader } from "../../components/PageHeader";
-import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Paper, Stack, TextField, Tooltip, Typography } from "@mui/material";
+import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Paper, Stack, Tab, Tabs, TextField, Tooltip, Typography } from "@mui/material";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import DragIndicatorIcon from "@mui/icons-material/DragIndicator";
 import AddIcon from "@mui/icons-material/Add";
@@ -14,6 +15,9 @@ import { DashboardIconPicker } from "../../components/DashboardIconPicker";
 import { PanelTile } from "../../components/PanelTile";
 import { contentSurfaceSx } from "../../skins/surfaceStyles";
 import { ICON_SIZE } from "../../lib/appearance/type";
+import { FloorPlanEditor } from "../../components/floor-plan/FloorPlanEditor";
+import type { PlanItem } from "../../lib/floor-plan-view";
+import { leaveThen } from "../../lib/leave-guard";
 
 /** The standard icon of an area without its own. */
 const AREA_ICON = "place";
@@ -34,17 +38,26 @@ export function AreasPage() {
   const [askDelete, setAskDelete] = useState(false);
   const [busy, setBusy] = useState(false);
   const [dragId, setDragId] = useState<string | null>(null);
+  const [items, setItems] = useState<PlanItem[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  /** An Area made with Add → Area on the Floor plan tab, still to be put on the drawing. */
+  const [newOnPlan, setNewOnPlan] = useState<string | null>(null);
+  const [params, setParams] = useSearchParams();
+  const tab = params.get("tab") === "plan" ? "plan" : "list";
 
   // Changes made on another screen show here straight away.
-  useLiveChanges(["rooms", "devices", "cameras"], () => void load());
+  useLiveChanges(["rooms", "devices", "cameras", "capabilities"], () => void load());
   async function load() {
     try {
-      const [rooms, devices, cameras, me] = await Promise.all([
+      const [rooms, devices, cameras, me, capabilities] = await Promise.all([
         api.rooms(),
         api.devices().catch(() => ({ devices: [] })),
         api.cameras().catch(() => ({ cameras: [] })),
         api.me(),
+        api.capabilities().catch(() => ({ capabilities: [] })),
       ]);
+      setItems(capabilities.capabilities);
+      setLoaded(true);
       setAreas(rooms.rooms);
       const map = new Map<string, string[]>();
       const add = (areaId: string | null, name: string) => {
@@ -76,7 +89,10 @@ export function AreasPage() {
     try {
       const body = { name, description: editing.description.trim() || null, icon: editing.icon === AREA_ICON ? null : editing.icon };
       if (editing.id) await api.updateRoom(editing.id, body);
-      else await api.createRoom({ ...body, description: body.description ?? undefined });
+      else {
+        const { room } = await api.createRoom({ ...body, description: body.description ?? undefined });
+        if (tab === "plan") setNewOnPlan(room.id);
+      }
       setEditing(null);
       await load();
     } catch (err) {
@@ -122,15 +138,26 @@ export function AreasPage() {
   const editingArea = editing?.id ? areas.find((a) => a.id === editing.id) : null;
   const editingDevices = editing?.id ? devicesByArea.get(editing.id) ?? [] : [];
 
+  // List / Floor plan: on the Floor plan tab they sit at the top of its left column, in the same place
+  const tabs = (
+    <Tabs value={tab} onChange={(_, v: string) => leaveThen(() => setParams(v === "plan" ? { tab: "plan" } : {}, { replace: true }))} aria-label={AREA.plural} sx={{ alignSelf: "flex-start" }}>
+      <Tab value="list" label="List" />
+      <Tab value="plan" label="Floor plan" />
+    </Tabs>
+  );
+
   return (
     <Stack spacing={2}>
       <PageHeader
         title={AREA.plural}
         actions={
-          canEdit ? (
+          canEdit && tab === "list" ? (
             <Button variant="contained" startIcon={<AddIcon />} onClick={() => open(null)}>
               {AREA.add}
             </Button>
+          ) : canEdit ? (
+            // keeps the top bar as tall as on the List tab, so the tabs do not jump when switching
+            <Box aria-hidden sx={{ height: 40 }} />
           ) : null
         }
       />
@@ -145,6 +172,11 @@ export function AreasPage() {
         </Typography>
       ) : null}
 
+      {tab === "plan" ? (
+        loaded ? <FloorPlanEditor areas={areas} items={items} canEdit={canEdit} onAddArea={() => open(null)} placeNew={newOnPlan} onPlaced={() => setNewOnPlan(null)} tabs={tabs} /> : null
+      ) : (
+      <>
+      {tabs}
       <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: 2 }}>
         {areas.map((a) => {
           const Icon = getDashboardIcon(a.icon ?? AREA_ICON);
@@ -223,6 +255,8 @@ export function AreasPage() {
           );
         })}
       </Box>
+      </>
+      )}
 
       {/* A pop-up in the middle, like Device settings (side panels are only for editing a dashboard). */}
       <Dialog open={Boolean(editing)} onClose={() => setEditing(null)} fullWidth maxWidth="sm">

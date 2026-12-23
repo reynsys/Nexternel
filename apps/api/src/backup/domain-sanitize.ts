@@ -65,12 +65,18 @@ export function sanitizeDomainForRestore(
     return [{ ...group, areaId }];
   });
 
+  // The floor plan follows Areas that were matched to ones already on this server.
+  const floorPlan = domain.floorPlan
+    ? { ...domain.floorPlan, areas: (domain.floorPlan.areas ?? []).map((a) => ({ ...a, areaId: roomRemap?.get(a.areaId) ?? a.areaId })) }
+    : undefined;
+
   return {
     domain: {
       ...domain,
       capabilities,
       capabilityBindings,
       groups,
+      ...(floorPlan ? { floorPlan } : {}),
     },
     skippedCapabilities,
     skippedGroups,

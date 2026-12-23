@@ -68,3 +68,18 @@ test("sanitize drops orphan capabilities and clears invalid area_id", () => {
   assert.equal(result.domain.capabilities[0]?.areaId, null);
   assert.deepEqual(result.skippedCapabilities, ["Ghost Relay"]);
 });
+
+test("the floor plan follows Areas matched to ones already on this server", () => {
+  const domain = {
+    ...baseDomain(),
+    floorPlan: {
+      floors: [{ id: "ground", name: "Ground floor" }],
+      areas: [{ areaId: "area-1", floorId: "ground", corners: [[0, 0], [4, 0], [4, 3]] as [number, number][], outside: false }],
+      openings: [],
+      lamps: [],
+    },
+  };
+  const out = sanitizeDomainForRestore(domain, new Map([["area-1", "area-here"]]));
+  assert.equal(out.domain.floorPlan?.areas[0]?.areaId, "area-here");
+  assert.equal(sanitizeDomainForRestore(baseDomain()).domain.floorPlan, undefined);
+});

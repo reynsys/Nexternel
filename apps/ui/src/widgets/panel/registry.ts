@@ -40,6 +40,7 @@ export function panelLabel(type: string): string {
     "panel.calendar": "Calendar",
     "panel.list": "To-do list",
     "panel.radio": "Radio",
+    "panel.floor-plan": "Floor plan",
     "panel.energy-use": "Energy",
     "panel.clock": "Clock",
     "panel.devices": "Devices",

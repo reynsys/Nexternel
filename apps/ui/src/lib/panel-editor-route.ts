@@ -20,6 +20,7 @@ const INTEGRATION_GENERAL_TYPE: Partial<Record<string, GeneralWidgetType>> = {
   "panel.calendar": "calendar",
   "panel.list": "list",
   "panel.radio": "radio",
+  "panel.floor-plan": "floor_plan",
   "panel.energy-use": "energy_use",
   "panel.clock": "clock",
   "panel.devices": "device_status",

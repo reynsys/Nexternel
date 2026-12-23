@@ -7,6 +7,8 @@ import { decryptSecret, isEncryptedSecret } from "../plugins/secrets.js";
 import { getBellTopics, getOfflineMinutes } from "../notifications/topics.js";
 import { listAutomations } from "../automations/store.js";
 import { exportLists, type ExportedList } from "../lists/store.js";
+import { exportFloorPlan } from "../floor-plan/store.js";
+import type { FloorPlan } from "@nexternel/domain";
 import { exportEnergy, type ExportedEnergy } from "../energy/backup.js";
 import { exportRadio, type ExportedRadio } from "../radio/store.js";
 import { getHome, getPlace, getTermsRecord, type HomePlace } from "../system/home.js";
@@ -119,6 +121,8 @@ export type DomainExport = {
   general?: GeneralChoices;
   /** Lists for List panels, with everything on them (versions after V5.10.1). */
   lists?: ExportedList[];
+  /** The floor plan of the home (versions after V5.19.11); missing in older backups. */
+  floorPlan?: FloorPlan;
   /** My stations and saved equaliser settings for Radio panels (versions after V5.11.1). */
   radio?: ExportedRadio;
   /** Calculated readings: what each is made from (versions after V5.14.1). Their devices are with the others. */
@@ -365,6 +369,7 @@ export async function exportDomain(): Promise<DomainExport> {
     place: await getPlace(),
     general: generalChoices(),
     lists: await exportLists(),
+    floorPlan: await exportFloorPlan(),
     radio: await exportRadio(),
     calculated: (await listCalculated()).map(({ deviceId, op, whenMissing, sources }) => ({ deviceId, op, whenMissing, sources })),
     energy: await exportEnergy(),

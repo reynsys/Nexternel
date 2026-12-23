@@ -53,6 +53,7 @@ function rendererForCoreKind(kind: string): {
     kind === "panel.calendar" ||
     kind === "panel.list" ||
     kind === "panel.radio" ||
+    kind === "panel.floor-plan" ||
     kind === "panel.energy-use" ||
     kind === "panel.clock" ||
     kind === "panel.devices" ||
@@ -86,6 +87,7 @@ function discoveryCategoryForCoreKind(kind: string): PanelCategoryId {
       return "history";
 
     case "panel.camera":
+    case "panel.floor-plan":
 
       return "media";
 
