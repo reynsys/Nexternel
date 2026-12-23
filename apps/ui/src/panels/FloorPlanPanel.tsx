@@ -10,7 +10,7 @@ import { api, type Capability } from "../api";
 import { FloorPlanPicture } from "../components/floor-plan/FloorPlanPicture";
 import { Segmented } from "../components/Segmented";
 import { useLiveChanges } from "../lib/live-changes";
-import { useNarrowScreen } from "../lib/panel-items-context";
+import { useNarrowScreen, useReportPanelItems } from "../lib/panel-items-context";
 import { eveningNow, readFloorPlanPanel, type SunTimes } from "../lib/floor-plan-panel";
 import { lampLight, lampsOfArea, sceneFloor, type PlanItem } from "../lib/floor-plan-view";
 import { useOptionalDashboardDataRuntime } from "../lib/dashboard-data-runtime/DashboardDataRuntimeContext";
@@ -109,6 +109,8 @@ export function FloorPlanPanel({ config }: { title?: string; config?: Record<str
     const ratio = (b.x1 - b.x0 + 1) / (b.y1 - b.y0 + 1);
     return style.view === "above" ? Math.min(2, Math.max(0.7, ratio)) : 1.4;
   }, [floor, style.view]);
+  // A phone gives the panel the height of the picture (like a camera), also when it was arranged wider than the phone
+  useReportPanelItems(floor ? { count: 1, across: 1, minPx: 260, aspect: shape, extraPx: floors.length > 1 ? 56 : 0 } : null);
 
   async function pressLamp(id: string) {
     const item = liveItems.find((i) => i.id === id);

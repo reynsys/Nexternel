@@ -2,6 +2,10 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.20.2 — 23/12/2026
+
+- **Floor plan panel on phones:** a panel arranged wider than the phone is now as tall as the drawing of the home, instead of a thin strip.
+
 ## V5.20.1 — 23/12/2026
 
 - **Floor plan:** draw your home once in Areas → Floor plan. Each Area is a rectangle, an L shape or any shape you draw corner by corner; add doors, windows, furniture, more floors, and readings such as the temperature with their value. 2D is for drawing, 3D shows how it will look.
