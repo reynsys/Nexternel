@@ -578,6 +578,8 @@ apps/ui/src/lib/esphome-install-guide.ts
 apps/ui/src/lib/esphome-open.ts
 apps/ui/src/lib/floor-plan-edit.test.ts
 apps/ui/src/lib/floor-plan-edit.ts
+apps/ui/src/lib/floor-plan-labels.test.ts
+apps/ui/src/lib/floor-plan-labels.ts
 apps/ui/src/lib/floor-plan-panel.test.ts
 apps/ui/src/lib/floor-plan-panel.ts
 apps/ui/src/lib/floor-plan-view.ts

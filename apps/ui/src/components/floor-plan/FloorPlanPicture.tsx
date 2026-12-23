@@ -10,6 +10,7 @@ import LightbulbIcon from "@mui/icons-material/Lightbulb";
 import { insideShape, shapeMiddle } from "@nexternel/domain";
 import { ICON_SIZE } from "../../lib/appearance/type";
 import type { FloorPlanView, PlanFloor, PlanStyle } from "./floor-plan-scene";
+import { placeFloorPlanMarks, type MarkWant, type NameWant } from "../../lib/floor-plan-labels";
 
 /** How round a light mark's corners are (share of its size): a rounded square, like buttons and tiles, on every screen. */
 export const LAMP_ROUND = 0.28;
@@ -45,8 +46,7 @@ export function FloorPlanPicture({ floor, style, readings, onLamp, onArea, child
     if (!view) return;
     const up = style.view === "above" ? 0 : view.wallHeight() + 0.2;
     const next: Mark[] = [];
-    const bulbs: [number, number][] = [];
-    // small rooms on the screen (a phone): smaller bulbs and names, so they stay inside their Area
+        // small rooms on the screen (a phone): smaller bulbs and names, so they stay inside their Area
     const across = floor.areas.map((a) => {
       const xs = a.corners.map((c) => view.toScreen(c, 0)[0]);
       return Math.max(...xs) - Math.min(...xs);
@@ -54,39 +54,37 @@ export function FloorPlanPicture({ floor, style, readings, onLamp, onArea, child
     const small = across.length > 0 && across.reduce((t, v) => t + v, 0) / across.length < 110;
     const bulbHalf = small ? 12 : 17;
     const box = boxRef.current;
-    const boxW = box?.clientWidth ?? 0, boxH = box?.clientHeight ?? 0;
-    for (const l of floor.lamps) {
+    const picture = { w: box?.clientWidth ?? 0, h: box?.clientHeight ?? 0 };
+    // lights and readings where they belong, moved just aside when they would sit on each other
+    const lampWants: MarkWant[] = floor.lamps.map((l) => {
       const out = floor.areas.find((a) => a.id === l.areaId)?.outside;
       const [x, y] = view.toScreen(l.at, out ? 0.3 : style.view === "above" ? 0 : view.wallHeight() + 0.15);
-      bulbs.push([x, y]);
-      next.push({ kind: "lamp", id: l.id, on: l.level > 0, x, y, small });
-    }
-    // readings sit on the floor where the owner put them; names keep off them like off bulbs
-    for (const r of floor.readings ?? []) {
+      return { id: `l:${l.id}`, x, y, halfW: bulbHalf, halfH: bulbHalf };
+    });
+    const readingWants: MarkWant[] = (floor.readings ?? []).map((r) => {
       const [x, y] = view.toScreen(r.at, 0);
-      bulbs.push([x, y]);
-      next.push({ kind: "reading", id: r.id, x, y, small });
+      return { id: `r:${r.id}`, x, y, halfW: r.text.length * (small ? 3.1 : 3.6) + (small ? 5 : 7), halfH: small ? 9 : 11 };
+    });
+    // each name in the middle of its Area, shown only where it fits inside the Area without covering anything
+    const nameWants: NameWant[] = floor.areas.map((a) => {
+      const height = a.outside ? 0 : up;
+      const [x, y] = view.toScreen(shapeMiddle(a.corners), height);
+      return {
+        id: a.id, x, y,
+        halfW: a.name.length * (small ? 3.6 : 4.4) + (small ? 8 : 12),
+        halfH: (readings?.get(a.id) ? 21 : 13) - (small ? 3 : 0),
+        outline: a.corners.map((c) => view.toScreen(c, height)),
+      };
+    });
+    const placed = placeFloorPlanMarks([...lampWants, ...readingWants], nameWants, picture);
+    const lampOn = new Map(floor.lamps.map((l) => [l.id, l.level > 0]));
+    for (const m of placed.marks) {
+      const id = m.id.slice(2);
+      if (m.id.startsWith("l:")) next.push({ kind: "lamp", id, on: lampOn.get(id) ?? false, x: m.x, y: m.y, small });
+      else next.push({ kind: "reading", id, x: m.x, y: m.y, small });
     }
-    // names in the middle of their Area, moved off any bulb they would cover
-    const placed: [number, number, number][] = [];
-    for (const a of floor.areas) {
-      let [x, y] = view.toScreen(shapeMiddle(a.corners), a.outside ? 0 : up);
-      const halfW = a.name.length * (small ? 3.6 : 4.4) + (small ? 8 : 12), halfH = (readings?.get(a.id) ? 21 : 13) - (small ? 3 : 0);
-      for (let tries = 0; tries < 6; tries++) {
-        const bulb = bulbs.find(([bx, by]) => Math.abs(bx - x) < halfW + bulbHalf && Math.abs(by - y) < halfH + bulbHalf);
-        const name = placed.find(([nx, ny, nw]) => Math.abs(nx - x) < halfW + nw && Math.abs(ny - y) < halfH * 2 + 4);
-        if (!bulb && !name) break;
-        if (bulb) y = bulb[1] >= y ? bulb[1] - halfH - bulbHalf - 3 : bulb[1] + halfH + bulbHalf + 3;
-        else if (name) y = name[1] + halfH * 2 + 6;
-      }
-      // never outside the picture
-      if (boxW && boxH) {
-        x = Math.min(Math.max(x, halfW + 2), boxW - halfW - 2);
-        y = Math.min(Math.max(y, halfH + 2), boxH - halfH - 2);
-      }
-      placed.push([x, y, halfW]);
-      next.push({ kind: "area", id: a.id, name: a.name, x, y, small });
-    }
+    const names = new Map(floor.areas.map((a) => [a.id, a.name]));
+    for (const n of placed.names) next.push({ kind: "area", id: n.id, name: names.get(n.id) ?? "", x: n.x, y: n.y, small });
     setMarks(next);
   }
 

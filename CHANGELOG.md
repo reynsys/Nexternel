@@ -2,6 +2,10 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.20.3 — 23/12/2026
+
+- **Floor plan panel on phones:** names, lights and readings no longer sit on top of each other. An Area's name shows only where it fits inside the Area; press the Area to see its name and tiles. On larger screens every name shows as before.
+
 ## V5.20.2 — 23/12/2026
 
 - **Floor plan panel on phones:** a panel arranged wider than the phone is now as tall as the drawing of the home, instead of a thin strip.
