@@ -5,7 +5,7 @@ import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import WarningAmberRoundedIcon from "@mui/icons-material/WarningAmberRounded";
 import type { CalendarEntry, CalendarResponse, WidgetInstance } from "../../api";
-import { calendarTitleLabel } from "../../lib/panel-heading";
+import { calendarShortTitleLabel, calendarTitleLabel } from "../../lib/panel-heading";
 import { genericTileFitLinesSize, genericTileLinesQuerySx } from "./tile-type";
 import { panelContentRootSx } from "../../components/DashboardTileBody";
 import { PanelNotice } from "../../components/PanelNotice";
@@ -139,6 +139,7 @@ export function CalendarWidget({ widget: _widget }: { widget: WidgetInstance }) 
   const month = shown.getMonth();
   const today = dayOf(now);
   const monthName = calendarTitleLabel(shown);
+  const monthShort = calendarShortTitleLabel(shown);
   const cells = monthCells(year, month);
   const weeks = Math.ceil(cells.length / 7);
 
@@ -150,9 +151,9 @@ export function CalendarWidget({ widget: _widget }: { widget: WidgetInstance }) 
 
   useEffect(() => {
     if (!setTitleExtras) return;
-    setTitleExtras({ title: offset ? monthName : null, tools: <MonthButtons onMove={(by) => setOffset((o) => o + by)} /> });
+    setTitleExtras({ title: offset ? monthName : null, tools: <MonthButtons onMove={(by) => setOffset((o) => o + by)} />, short: { of: monthName, is: monthShort } });
     return () => setTitleExtras(null);
-  }, [setTitleExtras, offset, monthName]);
+  }, [setTitleExtras, offset, monthName, monthShort]);
 
   const days = useMemo(() => entriesByDay(data?.sources ?? []), [data]);
   const problems = (data?.sources ?? []).filter((s) => s.problem);
@@ -166,7 +167,8 @@ export function CalendarWidget({ widget: _widget }: { widget: WidgetInstance }) 
   const under = namesUnderDate(next, daysPx - datePx, textScale);
   const list = layout.table ? next : daysThatFit(next, layout.lines, under ? daysPx : daysPx - datePx, textScale, under ? 1 : 0);
   // On a narrow screen: room for the month with its dots and the next days under it.
-  useReportPanelItems(hasDates || problems.length ? { ...(kinds ? ITEM_NEEDS.calendarTable : ITEM_NEEDS.calendar), count: 1, across: 1, extraPx: problems.length * 48 } : null, true);
+  // Always said, so a narrow screen gives the month the whole row: its title and month buttons need it.
+  useReportPanelItems({ ...(hasDates || problems.length ? (kinds ? ITEM_NEEDS.calendarTable : ITEM_NEEDS.calendar) : ITEM_NEEDS.calendarMonth), count: 1, across: 1, extraPx: problems.length * 48 }, true);
 
   return (
     <Box sx={{ height: "100%", display: "flex", flexDirection: "column", overflow: "hidden", minHeight: 0 }}>

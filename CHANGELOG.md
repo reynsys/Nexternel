@@ -2,6 +2,17 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.20.5 — 24/12/2026
+
+- **New guide on www.nexternel.com/guide:** 16 chapters with a picture of every step, from what you need and installing to the Android app and help.
+- **Settings rows** (Help & troubleshooting, Addresses, Energy meters) no longer squeeze their words on narrow screens: tags and buttons move under the text when there is no room beside it.
+- **Names in panels** are written a little smaller before they are cut. The calendar's title fits beside its month buttons on phones. In All dashboards, Open now sits under the name.
+- **One word, server:** the setup, the installer and the messages call the computer Nexternel runs on the server. The terms of use change only in that word.
+- **The installer** warns when there is less than 16 GB of free space.
+- **New homes and new accounts** follow the device's light or dark setting. Homes already set up keep theirs.
+- **Octopus Home Mini:** added from Add a device → Octopus Home Mini, listed in Devices once set up, with plainer words.
+- **Smaller fixes:** the Restore screens Backup file and Check the backup have titles; after pairing a Zherodius device the window counts its lights too; small backups show their size in KB; Activity no longer lists Nexternel's own connections; the GPS map appears when a tracker sends its location; the Nexternel Anywhere page says Not available yet; the Press to Start hint names the Edit dashboard button.
+
 ## V5.20.4 — 23/12/2026
 
 - **Screens no longer get stuck after a network drop:** a screen that briefly loses its connection (Wi-Fi drop, sleep, router restart) now notices within about half a minute, connects again by itself and catches up, instead of showing old values until the page is reloaded. Every screen, including wall screens and the app.

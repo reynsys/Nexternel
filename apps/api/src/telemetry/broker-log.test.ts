@@ -3,7 +3,7 @@ import test from "node:test";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { RELOAD_COMMAND, takeoverWords } from "./broker-log.js";
+import { isOwnClient, RELOAD_COMMAND, takeoverWords } from "./broker-log.js";
 
 const MIN = 60_000;
 
@@ -31,6 +31,12 @@ test("an unknown address is never taken for a second device", () => {
   let words = "";
   for (let i = 0; i < 5; i++) words = takeoverWords("unknown", i % 2 ? "10.0.0.5" : null, i * 10_000);
   assert.match(words, /not getting through reliably/);
+});
+
+test("Nexternel's own connections never go into Activity as a device", () => {
+  assert.equal(isOwnClient("nexternel-api-1798048224641"), true);
+  assert.equal(isOwnClient("nexternel-add-1798048224641"), true);
+  assert.equal(isOwnClient("garden"), false);
 });
 
 test("the message service is reloaded from inside, never with docker kill", () => {

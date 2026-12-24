@@ -8,7 +8,7 @@ import EditRoundedIcon from "@mui/icons-material/EditRounded";
 import OpenInNewRoundedIcon from "@mui/icons-material/OpenInNewRounded";
 import SyncRoundedIcon from "@mui/icons-material/SyncRounded";
 import TuneRoundedIcon from "@mui/icons-material/TuneRounded";
-import { api, type BoardHotspot, type Capability, type DeviceRecord } from "../../../api";
+import { api, type BoardHotspot, type Capability, type DeviceRecord, type OctopusSettingsPublic } from "../../../api";
 import { ICON_SIZE } from "../../../lib/appearance/type";
 import { AREA } from "../../../lib/area-labels";
 import { esphomeDashboardUrl } from "../../../lib/device-utils";
@@ -69,6 +69,8 @@ type Props = {
   actions: DeviceDetailActions;
   /** Current values of every reading and switch. */
   values: Map<string, Capability>;
+  /** Octopus settings were saved. */
+  onOctopusSaved?: (settings: OctopusSettingsPublic) => void;
 };
 
 /** The page of something that is not a board or switch (an online service). */
@@ -119,7 +121,7 @@ function EmptyDetail() {
  * A device's page: its picture, name, area and kind, its status in one word, Device settings; then
  * Overview, Readings & switches, Troubleshooting and Advanced. The same frame for every kind of device.
  */
-export function DeviceDetailPane({ selection, device, isAdmin, busy, hostname, systems, showBack, onBack, actions, values }: Props) {
+export function DeviceDetailPane({ selection, device, isAdmin, busy, hostname, systems, showBack, onBack, actions, values, onOctopusSaved }: Props) {
   const theme = useTheme();
   const contentSurface = useContentSurfaceSx();
   const { boards } = useBoardUpdates();
@@ -132,7 +134,7 @@ export function DeviceDetailPane({ selection, device, isAdmin, busy, hostname, s
   if (selection.kind === "service") {
     return (
       <DetailShell title="Octopus Home Mini" subtitle="Online service" kind="service" showBack={showBack} onBack={onBack}>
-        <OctopusSettingsCard embedded />
+        <OctopusSettingsCard embedded onSaved={onOctopusSaved} />
       </DetailShell>
     );
   }

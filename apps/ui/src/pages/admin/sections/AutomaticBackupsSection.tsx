@@ -32,7 +32,9 @@ function saveBlob({ blob, filename }: { blob: Blob; filename: string }) {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-const formatSize = (bytes: number) => `${(bytes / 1_000_000).toFixed(1)} MB`;
+/** 14 KB, 3.2 MB, 1.4 GB: never "0.0 MB" for a small backup. */
+const formatSize = (bytes: number) =>
+  bytes < 1_000_000 ? `${Math.max(1, Math.round(bytes / 1_000))} KB` : bytes < 1_000_000_000 ? `${(bytes / 1_000_000).toFixed(1)} MB` : `${(bytes / 1_000_000_000).toFixed(1)} GB`;
 const formatWhen = (iso: string) =>
   new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 const HOURS = Array.from({ length: 24 }, (_, h) => h);

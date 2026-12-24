@@ -613,7 +613,7 @@ export function TrackingPage({ pluginId, pageId, title, mapPanelId }: PageProps)
       {shownTab === 0 && mapPanelId ? (
         <Section>
           <FillingMapBox>
-            <MapPanel pluginId={pluginId} panelId={mapPanelId} extensionName={title} />
+            <MapPanel pluginId={pluginId} panelId={mapPanelId} />
           </FillingMapBox>
         </Section>
       ) : null}

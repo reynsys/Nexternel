@@ -131,8 +131,13 @@ export const PRIMARY_SWATCHES: { id: string; label: string; color: string }[] = 
 /** New homes and new accounts start with the default ready-made theme (Turquoise). */
 const DEFAULT_PRESET = THEME_PRESETS.find((p) => p.id === DEFAULT_THEME_PRESET_ID)!;
 
+/**
+ * New homes (the setup screens included) and new accounts follow the device's light / dark setting
+ * (Appearance → Mode: Automatic); mode is the fallback until the device is seen. Homes already set up keep theirs.
+ */
 export const DEFAULT_THEME_PREFS: ThemePrefs = {
   mode: "dark",
+  autoMode: true,
   themeSet: THEME_SET,
   primary: DEFAULT_PRESET.primary,
   harmony: DEFAULT_PRESET.harmony,

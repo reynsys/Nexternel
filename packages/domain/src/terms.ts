@@ -15,13 +15,13 @@ export const TERMS_SECTIONS: { title: string; text: string }[] = [
   {
     title: "1. What Nexternel is",
     text:
-      "Nexternel is software you run on your own machine at home. It shows and controls the devices you connect to it. " +
+      "Nexternel is software you run on your own server at home. It shows and controls the devices you connect to it. " +
       "It is provided as it is: we work hard to make it reliable, but we cannot promise it will always work without faults.",
   },
   {
     title: "2. Your information",
     text:
-      "Everything Nexternel records (readings, settings, accounts, camera pictures) is kept on your machine. " +
+      "Everything Nexternel records (readings, settings, accounts, camera pictures) is kept on your server. " +
       "Nothing leaves your home unless you turn on something that needs it, such as Nexternel Anywhere or the weather forecast. " +
       "The weather forecast only sends the place you chose. Checking for updates and extensions only asks which versions are the newest.",
   },
@@ -36,7 +36,7 @@ export const TERMS_SECTIONS: { title: string; text: string }[] = [
     title: "4. Keeping it safe",
     text:
       "Choose a strong password and keep it to yourself. Keep your emergency kit somewhere safe: without it, " +
-      "a backup cannot be opened on a new machine. Install updates when Nexternel offers them.",
+      "a backup cannot be opened on a new server. Install updates when Nexternel offers them.",
   },
   {
     title: "5. Paid extras",

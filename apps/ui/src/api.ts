@@ -955,7 +955,7 @@ export const api = {
 
   /** Pair a Zherodius device with the code shown on its own page; it becomes a device in Nexternel. */
   zherodiusPair: (body: { address: string; code: string; roomId: string | null }) =>
-    apiFetch<{ ok: true; deviceId: string; name: string; online: boolean; switches: number; readings: number }>("/api/v1/zherodius/pair", {
+    apiFetch<{ ok: true; deviceId: string; name: string; online: boolean; switches: number; lights: number; readings: number }>("/api/v1/zherodius/pair", {
       method: "POST",
       body: JSON.stringify(body),
     }),

@@ -198,8 +198,8 @@ function whyNot(err: unknown, bluetooth: boolean): string {
   switch (err.reason) {
     case "not-discovered":
       return bluetooth
-        ? "Device not found. It must be on, ready to be set up, and near the Nexternel computer."
-        : "Device not found on the network. The Nexternel computer has no Bluetooth: add the device in another app first, then share it and type the new code here.";
+        ? "Device not found. It must be on, ready to be set up, and near the Nexternel server."
+        : "Device not found on the network. The Nexternel server has no Bluetooth: add the device in another app first, then share it and type the new code here.";
     case "passcode-mismatch":
       return "Wrong setup code.";
     case "invalid-payload":

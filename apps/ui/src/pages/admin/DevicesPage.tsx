@@ -24,6 +24,7 @@ import { ReadingSettingsDialog, type ReadingToEdit } from "./devices/ReadingSett
 import {
   isMadeInNexternel,
   isPhysicalDevice,
+  OCTOPUS_SERVICE_ID,
   octopusState,
   parseSelectionFromSearchParams,
   selectionToSearchParams,
@@ -525,6 +526,7 @@ export function DevicesPage() {
                 onBack={() => setSelection(null)}
                 actions={detailActions}
                 values={capabilityValues}
+                onOctopusSaved={(settings) => setOctopus(octopusState(settings))}
               />
               )}
             </Box>
@@ -689,6 +691,7 @@ export function DevicesPage() {
               : { kind: "device", deviceId: found.alreadyIn.id }
           );
         }}
+        onAddOctopus={() => setSelection({ kind: "service", serviceId: OCTOPUS_SERVICE_ID })}
         onBringIn={bringInFound}
       />
 

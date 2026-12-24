@@ -364,7 +364,7 @@ export function AutomationEditor({
               </>
             ) : w.kind === "press" ? (
               <Typography variant="body2" color="text.secondary">
-                Dashboard → Edit → Controls panel → Content
+                Dashboard → Edit dashboard → Controls panel → Content
               </Typography>
             ) : (
               <>

@@ -21,7 +21,7 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--second); outlin
 
 .rainbow { background: var(--rainbow); -webkit-background-clip: text; background-clip: text; color: transparent; padding-right: .08em; margin-right: -.08em; }
 .top::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--rainbow); }
-.top { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--page) 92%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+.top { position: sticky; top: 0; z-index: 5; background: var(--page); border-bottom: 1px solid var(--line); }
 .top .in, .wrap, .foot .in { max-width: 1040px; margin: 0 auto; padding-inline: 16px; }
 .top .in { padding-block: 10px; display: flex; align-items: center; gap: 16px; }
 .brand { display: flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; font-weight: 700; font-size: 19px; margin-right: auto; }
@@ -46,4 +46,13 @@ code { font-family: ui-monospace, Menlo, Consolas, monospace; }
 .foot .in { padding-block: 24px 40px; display: flex; flex-wrap: wrap; gap: 8px 24px; }
 .foot a { color: var(--soft); }
 .foot .c { margin-left: auto; }
-@media (max-width: 560px) { .top nav { gap: 12px; } .top .brand span { display: none; } .foot .c { margin-left: 0; } }
+.menu-btn { display: none; font: inherit; font-weight: 600; font-size: 16px; color: var(--ink); background: var(--raised); border: 1px solid var(--line); border-radius: 10px; padding: 7px 14px; cursor: pointer; }
+/* Phone: one row (logo + Menu); the links open below it. */
+@media (max-width: 720px) {
+  .top .in { flex-wrap: wrap; }
+  .menu-btn { display: block; }
+  .top nav { display: none; width: 100%; flex-direction: column; gap: 0; padding: 4px 0 8px; }
+  .top.open nav { display: flex; }
+  .top nav a { padding: 12px 4px; border-top: 1px solid var(--line); font-size: 17px; }
+  .foot .c { margin-left: 0; }
+}

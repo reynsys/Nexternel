@@ -463,7 +463,7 @@ export function SetupPage() {
                 <Alert severity="info">
                   Daily backups are on. Download your emergency kit from{" "}
                   <Link component={RouterLink} to="/admin/settings/backup">Backup &amp; Restore</Link> and keep it somewhere safe: without
-                  it, a backup cannot be opened on a new machine.
+                  it, a backup cannot be opened on a new server.
                 </Alert>
                 <ButtonRow direction="row" justifyContent="flex-end">
                   <Button variant="contained" onClick={() => navigate("/", { replace: true })}>
@@ -475,6 +475,7 @@ export function SetupPage() {
 
             {step === "pick-backup" && (
               <Stack spacing={2} component="form" onSubmit={onCheckBackup}>
+                <Typography variant="h5">Backup file</Typography>
                 <Button variant="outlined" component="label" disabled={busy}>
                   {backupFile ? backupFile.name : "Choose backup file"}
                   <input
@@ -513,6 +514,7 @@ export function SetupPage() {
 
             {step === "review" && inspect && (
               <>
+                <Typography variant="h5">Check the backup</Typography>
                 <Typography variant="body1">
                   Backup from{" "}
                   <strong>{inspect.manifest ? formatWhen(inspect.manifest.createdAt) : "an unknown date"}</strong>

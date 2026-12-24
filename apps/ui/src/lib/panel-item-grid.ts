@@ -161,6 +161,8 @@ export const ITEM_NEEDS = {
   weather: { minPx: 260, itemPx: 185 },
   /** A month with dates on it, and the next days under it: names, or a table with its legend. */
   calendar: { minPx: 280, itemPx: 330 },
+  /** A month without dates on it: wide enough for its title beside the month buttons. */
+  calendarMonth: { minPx: 280, itemPx: 220 },
   calendarTable: { minPx: 280, itemPx: 400 },
   /** Energy: choices, then a chart for each source; the picture of the power now; a device with its bar. */
   energyUse: { minPx: 300, itemPx: 280, extraPx: 110 },

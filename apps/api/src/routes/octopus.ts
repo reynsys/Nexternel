@@ -62,7 +62,7 @@ export async function octopusRoutes(app: FastifyInstance) {
       }
       return { settings };
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Failed to save Octopus settings";
+      const message = err instanceof Error ? err.message : "Could not save";
       return reply.code(400).send({
         error: { code: "validation_error", message },
       });
@@ -81,7 +81,7 @@ export async function octopusRoutes(app: FastifyInstance) {
       };
     } catch (err) {
       const message =
-        err instanceof Error ? err.message : "Failed to discover meter device IDs";
+        err instanceof Error ? err.message : "Could not find the meters";
       return reply.code(400).send({
         error: { code: "discover_failed", message },
       });
@@ -93,7 +93,7 @@ export async function octopusRoutes(app: FastifyInstance) {
     const settings = await getOctopusSettings();
     if (!settings?.api_key.trim() || !settings.account_number.trim()) {
       return reply.code(400).send({
-        error: { code: "not_configured", message: "Account and API key required" },
+        error: { code: "not_configured", message: "Type the account number and API key" },
       });
     }
     const result = await triggerOctopusTestPoll();
@@ -102,7 +102,7 @@ export async function octopusRoutes(app: FastifyInstance) {
 
     if (!result.ok && !result.cooldown) {
       return reply.code(400).send({
-        error: { code: "poll_failed", message: result.error ?? "Test poll failed" },
+        error: { code: "poll_failed", message: result.error ?? "Could not read from Octopus" },
       });
     }
 

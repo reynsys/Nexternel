@@ -10,7 +10,7 @@ import { PanelHost } from "../panels/PanelHost";
 import { WidgetErrorBoundary } from "./WidgetErrorBoundary";
 import { DashboardTileContext, type PanelTitleExtras } from "../lib/dashboard-tile-context";
 import { readPanelItemDisplay } from "../lib/panel-item-display";
-import { useFitText } from "../lib/use-fit-text";
+import { useFitText, useFitTextOrShort } from "../lib/use-fit-text";
 import { panelTitleIcon } from "../lib/panel-title-icon";
 import { ItemIcon } from "../lib/icons/ItemIcon";
 import { chartRangeLabel, readPanelChartRange } from "../lib/panel-chart-config";
@@ -52,7 +52,10 @@ function PanelTitleTile({
   actions,
   toolsInline = false,
   contentTools,
+  shortTitle = null,
 }: {
+  /** A shorter form of the title, shown only while the whole title would be cut. */
+  shortTitle?: string | null;
   /** Buttons of the panel's content (the calendar's months); not while arranging. */
   contentTools?: ReactNode;
   /** A short panel while arranging: grip and buttons on the name's line (no room for a line of their own). */
@@ -70,7 +73,7 @@ function PanelTitleTile({
 }) {
   const titleLine = tileTitle?.trim() || null;
   // A long name or area is written smaller before it is cut (Rey 21/11).
-  const titleRef = useFitText<HTMLDivElement>(titleLine ?? "");
+  const { ref: titleRef, shown: titleShown } = useFitTextOrShort<HTMLDivElement>(titleLine ?? "", shortTitle);
   const areaLine = areaLabel?.trim() || null;
   const areaRef = useFitText<HTMLDivElement>(areaLine ?? "");
   const showAreaRow = Boolean(areaLine || (isChartsPanel && rangeNote));
@@ -134,7 +137,7 @@ function PanelTitleTile({
           title={titleLine}
           sx={{ ...panelTitleNameSx, height: `${PANEL_TITLE_NAME_LINE_PX}px` }}
         >
-          {titleLine}
+          {titleShown}
         </Box>
       ) : null}
       {showAreaRow ? (
@@ -351,6 +354,7 @@ export function PanelCard({
             actions={editActions}
             toolsInline={short}
             contentTools={extras?.tools}
+            shortTitle={extras?.short && extras.short.of === tileTitle ? extras.short.is : null}
           />
         ) : null}
         {titlePlacement === "under-title" ? lightAt("gap-bar") : null}

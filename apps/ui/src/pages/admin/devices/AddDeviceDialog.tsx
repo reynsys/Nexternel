@@ -23,6 +23,7 @@ import DeviceHubOutlinedIcon from "@mui/icons-material/DeviceHubOutlined";
 import ExtensionOutlinedIcon from "@mui/icons-material/ExtensionOutlined";
 import DeveloperBoardOutlinedIcon from "@mui/icons-material/DeveloperBoardOutlined";
 import SettingsInputAntennaOutlinedIcon from "@mui/icons-material/SettingsInputAntennaOutlined";
+import CloudOutlinedIcon from "@mui/icons-material/CloudOutlined";
 import { useMediaQuery, useTheme, ButtonBase, Chip } from "@mui/material";
 import { useNavigate } from "react-router-dom";
 import type { FoundDevice } from "@nexternel/domain";
@@ -49,6 +50,8 @@ export type AddDeviceDialogProps = {
   onAddCamera: (host?: string) => void;
   /** A device was added from a guide: show it. */
   onDeviceAdded: (deviceId: string) => void;
+  /** Octopus Home Mini: opens its settings on the Devices page (an online service, not on this network). */
+  onAddOctopus: () => void;
   /** Open a device or camera Nexternel already has. */
   onOpenExisting: (found: FoundDevice) => void;
   /** Bring the ticked devices in; reports each device as it goes (password: the device's own, when it has one). */
@@ -369,6 +372,16 @@ export function AddDeviceDialog(props: AddDeviceDialogProps) {
           icon: <DeviceHubOutlinedIcon />,
           ready: true,
           go: () => setStage("matter"),
+        })}
+        {tile({
+          key: "octopus",
+          title: "Octopus Home Mini",
+          icon: <CloudOutlinedIcon />,
+          ready: true,
+          go: () => {
+            finish();
+            props.onAddOctopus();
+          },
         })}
         {tile({
           key: "calculated",

@@ -55,7 +55,8 @@ function record(topic: string, payload: Buffer, retained: boolean) {
 }
 
 function stop() {
-  client?.end(true);
+  // A plain end says goodbye to the message service, so it is not logged as a dropped connection.
+  client?.end();
   client = null;
   until = 0;
   if (stopTimer) clearTimeout(stopTimer);

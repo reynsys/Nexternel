@@ -9,7 +9,7 @@ import { AREA } from "../../../lib/area-labels";
 import { insetSx } from "../../../skins/surfaceStyles";
 
 /** What pairing gave: the new device, and whether its line is open. */
-export type Paired = { deviceId: string; name: string; online: boolean; switches: number; readings: number };
+export type Paired = { deviceId: string; name: string; online: boolean; switches: number; lights: number; readings: number };
 
 type Props = {
   /** The device to pair; with `alreadyIn` it is paired again and keeps its place, panels and history. */
@@ -42,7 +42,7 @@ export function ZherodiusPairing({ device, areas, onBack, onPaired }: Props) {
     setError(null);
     try {
       const r = await api.zherodiusPair({ address: device.address, code, roomId: areaId || null });
-      onPaired({ deviceId: r.deviceId, name: r.name, online: r.online, switches: r.switches, readings: r.readings });
+      onPaired({ deviceId: r.deviceId, name: r.name, online: r.online, switches: r.switches, lights: r.lights ?? 0, readings: r.readings });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Pairing didn't work. Try again.");
     } finally {
@@ -138,10 +138,11 @@ function count(n: number, one: string, many: string): string {
   return `${n} ${n === 1 ? one : many}`;
 }
 
-/** What the device brought in, in words: "Online · 4 switches · 2 readings". */
+/** What the device brought in, in words: "Online · 3 switches · 2 lights · 2 readings". */
 function brought(p: Paired): string {
   const parts = [p.online ? "Online" : "Not connected yet"];
   if (p.switches) parts.push(count(p.switches, "switch", "switches"));
+  if (p.lights) parts.push(count(p.lights, "light", "lights"));
   if (p.readings) parts.push(count(p.readings, "reading", "readings"));
   return parts.join(" · ");
 }

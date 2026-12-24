@@ -69,6 +69,11 @@ export function calendarTitleLabel(date = new Date()): string {
   return date.toLocaleDateString(undefined, { month: "long", year: "numeric" });
 }
 
+/** The same month in short ("Dec 2026"), for a title too narrow for the whole name. */
+export function calendarShortTitleLabel(date = new Date()): string {
+  return date.toLocaleDateString(undefined, { month: "short", year: "numeric" });
+}
+
 type PanelHeadingSource = Pick<
   RuntimePanelInstance,
   "id" | "type" | "title" | "bindings" | "config"

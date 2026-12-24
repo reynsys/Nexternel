@@ -13,6 +13,7 @@ import { panelItemContextLine } from "./panel-item-context";
 import { StatusLight, lightPlacement } from "../components/status-light/StatusLight";
 import { ITEM_TILE_MIN_HEIGHT_PX } from "../lib/panel-item-grid";
 import { TimerButton, useShowsTimer } from "../widgets/control/TimerButton";
+import { useFitText } from "../lib/use-fit-text";
 
 const ITEM_NAME_LINE_PX = 18;
 const ITEM_AREA_LINE_PX = 16;
@@ -135,6 +136,8 @@ export function PanelItemChrome({
     setTitleExtras({ title: null, tools: timer });
     return () => setTitleExtras(null);
   }, [inTitle, setTitleExtras, timer]);
+  // A long name is written smaller before it is cut, as in the panel's own title (Rey 21/11).
+  const nameRef = useFitText<HTMLParagraphElement>(nameText ?? "");
 
   const heading = nameText || iconNode || (timer && !only) ? (
     // A title row like the panel's own: its status light takes less room when the row is narrow.
@@ -142,7 +145,7 @@ export function PanelItemChrome({
       {iconNode}
       <Box sx={{ minWidth: 0, flex: 1 }}>
         {nameText ? (
-          <Box component="p" title={nameText} sx={itemNameSx}>
+          <Box component="p" ref={nameRef} title={nameText} sx={itemNameSx}>
             {nameText}
           </Box>
         ) : null}

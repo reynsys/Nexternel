@@ -156,7 +156,7 @@ export async function placeSearchReply(request: FastifyRequest, reply: FastifyRe
   } catch (err) {
     request.log.warn({ err }, "place search failed");
     return reply.code(502).send({
-      error: { code: "upstream_error", message: "The place search is not answering right now. Check this machine's internet connection, then try again." },
+      error: { code: "upstream_error", message: "The place search is not answering right now. Check the server's internet connection, then try again." },
     });
   }
 }

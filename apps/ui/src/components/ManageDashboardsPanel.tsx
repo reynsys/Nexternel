@@ -192,15 +192,17 @@ export function ManageDashboardsPanel({ compact, currentDashboardId, onDashboard
             <Paper key={d.id} variant="outlined" sx={{ p: 1, borderRadius: 1.5 }}>
               <Stack direction="row" alignItems="center" spacing={1}>
                 <Icon fontSize="small" color="primary" />
-                <Typography noWrap sx={{ flex: 1, minWidth: 0 }} title={d.name}>
-                  {d.name}
+                {/* "Open now" on a line of its own under the name: beside it, it was cut in a narrow window. */}
+                <Box sx={{ flex: 1, minWidth: 0 }}>
+                  <Typography noWrap title={d.name}>
+                    {d.name}
+                  </Typography>
                   {d.id === currentDashboardId ? (
-                    <Typography component="span" variant="caption" color="text.secondary">
-                      {" "}
-                      · open now
+                    <Typography variant="caption" color="text.secondary" component="div" noWrap>
+                      Open now
                     </Typography>
                   ) : null}
-                </Typography>
+                </Box>
                 {d.isDefault ? <Chip size="small" label="Sign-in" color="primary" /> : null}
                 <ButtonRow direction="row" flexWrap="nowrap" sx={{ flexShrink: 0 }}>
                   <Tooltip title={d.isDefault ? "Opens at sign-in" : "Open this one at sign-in"}>

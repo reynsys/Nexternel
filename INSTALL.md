@@ -16,10 +16,10 @@ router, and a computer with a card reader.
 4. Wait 10 minutes, then open `http://nexternel.local` and choose **Start fresh** or
    **Restore from a backup**.
 5. The image is not renewed with every version. Go to **Settings → System → Overview** and press
-   **Update to …** if it is there.
+   **Install update** if it is there.
 
 Each Pi makes its own passwords at its first start. To update, open Nexternel and go to
-**Settings → System → Overview → Updates** and press **Update to …** (it takes about 7 minutes on a Pi). If another Nexternel already uses the name on your network, it shows the name
+**Settings → System → Overview → Updates** and press **Install update** (it takes about 7 minutes on a Pi). If another Nexternel already uses the name on your network, it shows the name
 it got instead, for example `http://nexternel-2.local`.
 
 The rest of this page is for installing on a mini PC, laptop or server with Debian, Ubuntu or
@@ -30,7 +30,7 @@ Raspberry Pi OS. Nexternel does not install on Windows, macOS, or other Linux di
 - A small computer that stays on: a mini PC, an old laptop or a Raspberry Pi 4 or 5.
   - 64-bit system
   - 2 GB of memory or more (4 GB is comfortable)
-  - 8 GB of free disk space or more (sensor history grows over time)
+  - 16 GB of free disk space or more (sensor history grows over time)
 - **Ubuntu** (22.04 or newer), **Debian** (12 or newer) or **Raspberry Pi OS 64-bit**.
   Nexternel is tested on Ubuntu; the others use the same installer but are tested less.
 - A connection to your network. A network cable is best; Wi-Fi works, but can make pages feel

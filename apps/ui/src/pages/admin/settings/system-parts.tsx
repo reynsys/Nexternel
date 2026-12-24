@@ -145,16 +145,25 @@ export type Row = {
 /**
  * Framed rows with a line between them: name, what it does, what it acts on, buttons on the right.
  * All rows share one set of columns, so names, texts, tags and buttons line up from row to row.
+ * The columns follow the frame's own width, not the screen's (the menu beside it takes room):
+ * all in one line only when the text still has room; narrower, the tags and buttons go under the text;
+ * narrowest (a phone), everything is stacked.
  */
 export function Rows({ rows, nameWidth = 220 }: { rows: Row[]; nameWidth?: number }) {
   const withActsOn = rows.some((r) => r.actsOn);
+  // One line needs the name, about 260 px of text, the tags and the buttons side by side.
+  const oneLine = withActsOn ? 1100 : 880;
+  const twoCols = nameWidth + 380;
   const cell = { py: 1.5, minWidth: 0 } as const;
+  const under = { [`@container (min-width: ${twoCols}px)`]: { gridColumn: "2 / -1" }, [`@container (min-width: ${oneLine}px)`]: { gridColumn: "auto" } };
   return (
-    <Paper variant="inset" sx={{ overflow: "hidden" }}>
+    <Paper variant="inset" sx={{ overflow: "hidden", containerType: "inline-size" }}>
       <Box
         sx={{
           display: "grid",
-          gridTemplateColumns: { xs: "1fr", md: `${nameWidth}px minmax(0, 1fr) ${withActsOn ? "200px " : ""}auto` },
+          gridTemplateColumns: "minmax(0, 1fr)",
+          [`@container (min-width: ${twoCols}px)`]: { gridTemplateColumns: `${nameWidth}px minmax(0, 1fr)` },
+          [`@container (min-width: ${oneLine}px)`]: { gridTemplateColumns: `${nameWidth}px minmax(0, 1fr) ${withActsOn ? "200px " : ""}auto` },
           columnGap: 2,
           alignItems: "center",
           px: 2,
@@ -163,14 +172,18 @@ export function Rows({ rows, nameWidth = 220 }: { rows: Row[]; nameWidth?: numbe
         {rows.map((r, i) => (
           <Fragment key={r.key}>
             {i > 0 ? <Divider sx={{ gridColumn: "1 / -1", mx: -2 }} /> : null}
-            <Typography variant="subtitle1" fontWeight="fontWeightBold" sx={{ ...cell, pb: { xs: 0, md: 1.5 } }}>
+            <Typography
+              variant="subtitle1"
+              fontWeight="fontWeightBold"
+              sx={{ ...cell, pb: 0, [`@container (min-width: ${twoCols}px)`]: { pb: 1.5 } }}
+            >
               {r.name}
             </Typography>
-            <Box sx={{ ...cell, py: { xs: 0.5, md: 1.5 } }}>
+            <Box sx={{ ...cell, py: 0.5, [`@container (min-width: ${twoCols}px)`]: { py: 1.5 } }}>
               {typeof r.what === "string" ? <Typography variant="body2">{r.what}</Typography> : r.what}
             </Box>
             {withActsOn ? (
-              <Box sx={{ ...cell, py: { xs: 0.5, md: 1.5 } }}>
+              <Box sx={{ ...cell, py: 0.5, ...under, [`@container (min-width: ${oneLine}px)`]: { gridColumn: "auto", py: 1.5 } }}>
                 {r.actsOn ? (
                   <>
                     <Typography variant="caption" color="text.secondary" component="div">
@@ -187,7 +200,17 @@ export function Rows({ rows, nameWidth = 220 }: { rows: Row[]; nameWidth?: numbe
                 ) : null}
               </Box>
             ) : null}
-            <ButtonRow sx={{ ...cell, pt: { xs: 0.5, md: 1.5 }, justifyContent: { xs: "flex-start", md: "flex-end" } }}>{r.buttons}</ButtonRow>
+            <ButtonRow
+              sx={{
+                ...cell,
+                pt: 0.5,
+                justifyContent: "flex-start",
+                ...under,
+                [`@container (min-width: ${oneLine}px)`]: { gridColumn: "auto", pt: 1.5, justifyContent: "flex-end" },
+              }}
+            >
+              {r.buttons}
+            </ButtonRow>
             {r.below ? <Box sx={{ gridColumn: "1 / -1", pb: 2 }}>{r.below}</Box> : null}
           </Fragment>
         ))}

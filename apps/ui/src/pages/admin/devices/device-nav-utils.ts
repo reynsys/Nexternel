@@ -11,7 +11,7 @@ export type DeviceSelection =
   | { kind: "camera"; cameraId: string }
   | null;
 
-/** What the Octopus row says: it is listed for every owner, because its settings are opened from there. */
+/** What the Octopus row says. The row is listed once Octopus is set up; before that it is added from Add a device. */
 export type OctopusState = "not_set_up" | "switched_off" | "working" | "needs_attention" | "unknown";
 
 /** Octopus settings → its state; null = they could not be read (never shown as working). */
@@ -19,6 +19,11 @@ export function octopusState(settings: OctopusSettingsPublic | null): OctopusSta
   if (!settings) return "unknown";
   if (!settings.enabled) return settings.accountNumber || settings.hasApiKey ? "switched_off" : "not_set_up";
   return settings.lastError ? "needs_attention" : "working";
+}
+
+/** The Octopus row is in the Devices list once it is set up; before that it is added from Add a device. */
+export function octopusListed(state: OctopusState): boolean {
+  return state !== "not_set_up";
 }
 
 export const OCTOPUS_STATUS: Record<OctopusState, DeviceStatus> = {

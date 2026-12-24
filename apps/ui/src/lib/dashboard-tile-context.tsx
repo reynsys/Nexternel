@@ -9,7 +9,12 @@ export type PanelTitleTileSnapshot = PanelHeading & {
 };
 
 /** What a panel's content puts in its title: another name while it shows something else, and buttons. */
-export type PanelTitleExtras = { title: string | null; tools: ReactNode };
+export type PanelTitleExtras = {
+  title: string | null;
+  tools: ReactNode;
+  /** A shorter form of one title ("Dec 2026" for "December 2026"), for when that title does not fit. */
+  short?: { of: string; is: string } | null;
+};
 
 export type DashboardTileChrome = {
   /** When false, widget bodies must not render their own headings (the title tile owns the title). */

@@ -42,7 +42,7 @@ function makePanelComponent(pluginId: string, pluginName: string, panel: PluginP
       });
     }
     if (panel.block === "map") {
-      return createElement(Suspense, { fallback: null }, createElement(MapPanel, { pluginId, panelId: panel.id, extensionName: pluginName }));
+      return createElement(Suspense, { fallback: null }, createElement(MapPanel, { pluginId, panelId: panel.id }));
     }
     return createElement(TextPanel, { pluginId, panelId: panel.id, label: panel.label, extensionName: pluginName });
   }

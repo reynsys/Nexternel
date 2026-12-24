@@ -254,7 +254,7 @@ export function HelpSection() {
           {
             key: "restart-all",
             name: "Restart Nexternel",
-            what: "Restarts Nexternel's programs: Nexternel, device messages and the Nexternel Anywhere link. The computer stays on; screens come back by themselves.",
+            what: "Restarts Nexternel's programs: Nexternel, device messages and the Nexternel Anywhere link. The server stays on; screens come back by themselves.",
             actsOn: ["Nexternel's programs"],
             buttons: (
               <Button variant="outlined" disabled={restartBusy !== null} onClick={() => void restart("all")}>

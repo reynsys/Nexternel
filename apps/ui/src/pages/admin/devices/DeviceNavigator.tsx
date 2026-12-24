@@ -4,7 +4,7 @@ import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
 import type { BoardStatus, CameraRecord, Capability, DeviceRecord } from "../../../api";
 import { deviceConnectivityState } from "../../../lib/device-utils";
 import { useContentSurfaceSx } from "../../../skins/useSurfaceStyles";
-import { deviceMatchesSearch, isMadeInNexternel, isPhysicalDevice, OCTOPUS_SERVICE_ID, OCTOPUS_STATUS, type DeviceSelection, type OctopusState, type StatusFilter } from "./device-nav-utils";
+import { deviceMatchesSearch, isMadeInNexternel, isPhysicalDevice, octopusListed, OCTOPUS_SERVICE_ID, OCTOPUS_STATUS, type DeviceSelection, type OctopusState, type StatusFilter } from "./device-nav-utils";
 import { deviceStatus, deviceSummary, type DeviceStatus } from "./device-summary";
 import { DeviceRow, deviceKind, type DeviceKind } from "./DeviceBits";
 import { devicesPanelChromeSx } from "./devices-panel-styles";
@@ -97,7 +97,8 @@ export function DeviceNavigator({
     }
     const all = [...byArea.values()].flat();
     const services: Entry[] =
-      showOctopus && showConnectedServices
+      // Listed once it is set up; a new home sets it up from Add a device → Octopus Home Mini.
+      showOctopus && showConnectedServices && octopusListed(octopus)
         ? [
             {
               key: "s-octopus",

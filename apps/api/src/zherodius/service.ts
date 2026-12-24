@@ -75,7 +75,7 @@ export async function pairZherodius(o: {
   address: string;
   code: string;
   roomId: string | null;
-}): Promise<{ deviceId: string; name: string; online: boolean; switches: number; readings: number }> {
+}): Promise<{ deviceId: string; name: string; online: boolean; switches: number; lights: number; readings: number }> {
   const address = o.address.trim();
   if (!ADDRESS.test(address)) throw new PairingRefusedError("Type the device's address as shown on its page, for example 192.168.1.40.");
   const name = await hubName();
@@ -90,8 +90,10 @@ export async function pairZherodius(o: {
   void logActivity({ kind: "device", deviceId, text: `${hello.name} was paired with Nexternel (Zherodius ${hello.version})` });
   const pairing = await getPairing(deviceId);
   if (pairing) await zherodius.add(pairing);
-  const counts = await getPool().query<{ switches: string; readings: string }>(
-    `SELECT (SELECT COUNT(*) FROM relays WHERE device_id = $1) AS switches, (SELECT COUNT(*) FROM sensors WHERE device_id = $1) AS readings`,
+  const counts = await getPool().query<{ switches: string; lights: string; readings: string }>(
+    `SELECT (SELECT COUNT(*) FROM relays WHERE device_id = $1) AS switches,
+            (SELECT COUNT(*) FROM device_controls WHERE device_id = $1 AND control_type = 'light') AS lights,
+            (SELECT COUNT(*) FROM sensors WHERE device_id = $1) AS readings`,
     [deviceId]
   );
   return {
@@ -99,6 +101,7 @@ export async function pairZherodius(o: {
     name: hello.name,
     online: zherodius.isOpen(deviceId),
     switches: Number(counts.rows[0]?.switches ?? 0),
+    lights: Number(counts.rows[0]?.lights ?? 0),
     readings: Number(counts.rows[0]?.readings ?? 0),
   };
 }

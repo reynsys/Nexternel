@@ -18,6 +18,7 @@ import { ButtonRow } from "../../../components/ButtonRow";
 import { copyTextToClipboard } from "../../../lib/copyText";
 import { useContentSurfaceSx } from "../../../skins/useSurfaceStyles";
 import { CODE_TEXT } from "../../../lib/appearance/type";
+import { PAID_ON_SALE } from "../../../lib/paid-on-sale";
 
 /** A phone or tablet: the QR code would be on the same screen as the camera, so it is not shown. */
 function onPhone(): boolean {
@@ -283,7 +284,8 @@ export function AnywhereCard() {
 
           {view && !view.setUp && !view.licensed ? (
             <Typography variant="body2">
-              Needs a licence key: Extensions → Manage extensions.
+              {/* Until it can be bought, Manage extensions has no licence key box: no pointer to it. */}
+              {PAID_ON_SALE ? "Needs a licence key: Extensions → Manage extensions." : "Not available yet."}
             </Typography>
           ) : null}
 

@@ -23,9 +23,11 @@ const emptyForm = {
 
 type OctopusSettingsCardProps = {
   embedded?: boolean;
+  /** Saved: the Devices list shows or updates its Octopus row. */
+  onSaved?: (settings: OctopusSettingsPublic) => void;
 };
 
-export function OctopusSettingsCard({ embedded = false }: OctopusSettingsCardProps) {
+export function OctopusSettingsCard({ embedded = false, onSaved }: OctopusSettingsCardProps) {
   const [form, setForm] = useState(emptyForm);
   const [settings, setSettings] = useState<OctopusSettingsPublic | null>(null);
   const [busy, setBusy] = useState(false);
@@ -78,14 +80,15 @@ export function OctopusSettingsCard({ embedded = false }: OctopusSettingsCardPro
       }
       const res = await api.updateOctopusSettings(body);
       setSettings(res.settings);
+      onSaved?.(res.settings);
       setForm((f) => ({ ...f, apiKey: "" }));
       setInfo(
         res.settings.enabled
-          ? "Octopus connected. Bind gauges to: Live power, Usage today (electricity), Gas usage today."
-          : "Octopus settings saved."
+          ? "Saved. Its readings: Live power, Usage today, Gas usage today."
+          : "Saved."
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Save failed");
+      setError(err instanceof Error ? err.message : "Could not save");
     } finally {
       setBusy(false);
     }
@@ -103,13 +106,13 @@ export function OctopusSettingsCard({ embedded = false }: OctopusSettingsCardPro
           res.electricityDeviceId ?? res.settings.electricityDeviceId ?? f.electricityDeviceId,
       }));
       if (!res.electricityDeviceId) {
-        setError("No electricity meter device ID found. Check API key and account number.");
+        setError("No electricity meter found. Check the account number and API key.");
       } else {
-        const gasNote = res.gasDeviceId ? ` Gas meter: ${res.gasDeviceId}` : "";
+        const gasNote = res.gasDeviceId ? ` Gas meter: ${res.gasDeviceId}.` : "";
         setInfo(`Electricity meter: ${res.electricityDeviceId}.${gasNote}`);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Discover failed");
+      setError(err instanceof Error ? err.message : "Could not find the meters");
     } finally {
       setDiscoverBusy(false);
     }
@@ -122,9 +125,9 @@ export function OctopusSettingsCard({ embedded = false }: OctopusSettingsCardPro
     try {
       const res = await api.testOctopusPoll();
       setSettings(res.settings);
-      const summary = `Test poll — live: ${res.liveDemandW ?? "—"} W · electricity today: ${res.electricityTodayKwh ?? "—"} kWh · gas today: ${res.gasTodayKwh ?? "—"} kWh`;
+      const summary = `Power now: ${res.liveDemandW ?? "—"} W · Electricity today: ${res.electricityTodayKwh ?? "—"} kWh · Gas today: ${res.gasTodayKwh ?? "—"} kWh`;
       if (res.cooldown && res.message) {
-        setInfo(`${res.message} Last values: ${summary.replace("Test poll — ", "")}`);
+        setInfo(`${res.message} ${summary}`);
       } else {
         setInfo(summary);
       }
@@ -132,7 +135,7 @@ export function OctopusSettingsCard({ embedded = false }: OctopusSettingsCardPro
         setError(res.settings.lastError);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Test poll failed");
+      setError(err instanceof Error ? err.message : "Could not read from Octopus");
     } finally {
       setTestBusy(false);
     }
@@ -146,14 +149,13 @@ export function OctopusSettingsCard({ embedded = false }: OctopusSettingsCardPro
         </Typography>
       )}
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-        Polls Octopus Energy for live power (W) and usage today (kWh) from your Home Mini
-        via the Kraken API. The Mini itself stays on Octopus Wi‑Fi — no MQTT on your LAN.
+        Reads your power and today's use from Octopus Energy over the internet.
       </Typography>
 
       {settings?.lastPollAt && (
         <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 1 }}>
-          Last poll: {new Date(settings.lastPollAt).toLocaleString()}
-          {settings.lastError ? ` · Error: ${settings.lastError}` : ""}
+          Last read: {new Date(settings.lastPollAt).toLocaleString()}
+          {settings.lastError ? ` · ${settings.lastError}` : ""}
         </Typography>
       )}
 
@@ -171,19 +173,18 @@ export function OctopusSettingsCard({ embedded = false }: OctopusSettingsCardPro
             type="password"
             value={form.apiKey}
             onChange={(e) => setForm((f) => ({ ...f, apiKey: e.target.value }))}
-            placeholder={settings?.hasApiKey ? "Saved — enter only to replace" : "sk_live_…"}
+            placeholder={settings?.hasApiKey ? "Saved. Leave empty to keep it." : "sk_live_…"}
             fullWidth
-            helperText="From octopus.energy → Account → API access (developer key)"
+            helperText="From octopus.energy → Account → API access"
           />
           <Stack direction="row" spacing={1} alignItems="center">
             <TextField
-              label="Electricity meter device ID"
+              label="Electricity meter"
               value={form.electricityDeviceId}
               onChange={(e) =>
                 setForm((f) => ({ ...f, electricityDeviceId: e.target.value }))
               }
               fullWidth
-              placeholder="Use Discover"
             />
             <Button
               variant="outlined"
@@ -194,13 +195,13 @@ export function OctopusSettingsCard({ embedded = false }: OctopusSettingsCardPro
             </Button>
           </Stack>
           <TextField
-            label="Poll interval (seconds)"
+            label="Read every (seconds)"
             type="number"
             inputProps={{ min: 30, max: 300 }}
             value={form.pollIntervalSec}
             onChange={(e) => setForm((f) => ({ ...f, pollIntervalSec: e.target.value }))}
             fullWidth
-            helperText="60s recommended (Octopus rate limit ~100 calls/hour)"
+            helperText="Usually 60"
           />
           <FormControlLabel
             control={
@@ -209,13 +210,13 @@ export function OctopusSettingsCard({ embedded = false }: OctopusSettingsCardPro
                 onChange={(e) => setForm((f) => ({ ...f, enabled: e.target.checked }))}
               />
             }
-            label="Enable Octopus polling"
+            label="Read from Octopus"
           />
           {error && <Alert severity="error">{error}</Alert>}
           {info && <Alert severity="success">{info}</Alert>}
           <ButtonRow direction="row">
             <Button type="submit" variant="contained" disabled={busy || discoverBusy || testBusy}>
-              {busy ? "Saving…" : "Save Octopus settings"}
+              {busy ? "Saving…" : "Save"}
             </Button>
             <Button
               variant="outlined"

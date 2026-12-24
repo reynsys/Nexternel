@@ -53,18 +53,18 @@ printf '\n  \033[1mInstalling Nexternel\033[0m\n\n'
 command -v apt-get >/dev/null 2>&1 || die "This installer supports Ubuntu, Debian and Raspberry Pi OS."
 case "$(uname -m)" in
   x86_64 | aarch64 | arm64) ;;
-  *) die "This machine's processor ($(uname -m)) is not supported: a 64-bit system is needed." ;;
+  *) die "This server's processor ($(uname -m)) is not supported: a 64-bit system is needed." ;;
 esac
 [ "$(id -u)" -ne 0 ] || die "Run this as your normal user, not as root. It asks for your password when it needs to."
 [ ! -f "$DIR/docker-compose.yml" ] || die "Nexternel is already installed in $DIR."
 
 MEM_MB=$(awk '/MemTotal/ { print int($2 / 1024) }' /proc/meminfo)
-[ "$MEM_MB" -ge 1800 ] || warn "This machine has ${MEM_MB} MB of memory; 2 GB or more is recommended."
+[ "$MEM_MB" -ge 1800 ] || warn "This server has ${MEM_MB} MB of memory; 2 GB or more is recommended."
 mkdir -p "$DIR"
 FREE_MB=$(df -Pm "$DIR" | awk 'NR == 2 { print $4 }')
-[ "$FREE_MB" -ge 8000 ] || warn "Only ${FREE_MB} MB of free disk space; 8 GB or more is recommended."
+[ "$FREE_MB" -ge 16000 ] || warn "Only ${FREE_MB} MB of free disk space; 16 GB or more is recommended."
 
-step "Checking this machine" "This machine is not ready for Nexternel." true
+step "Checking this server" "This server is not ready for Nexternel." true
 
 # --- 2. Tools and Docker (asks for the password only when something must be installed) ----
 MISSING=()
@@ -75,7 +75,7 @@ command -v docker >/dev/null 2>&1 || NEED_SUDO=1
 docker compose version >/dev/null 2>&1 || NEED_SUDO=1
 id -nG "$USER" | tr ' ' '\n' | grep -qx docker || NEED_SUDO=1
 if [ "$NEED_SUDO" -eq 1 ]; then
-  say "Nexternel needs a few standard tools. Type this computer's password if it asks."
+  say "Nexternel needs a few standard tools. Type this server's password if it asks."
   sudo -v || die "The password was not accepted, so nothing was installed. Run the install line again."
 fi
 
@@ -95,7 +95,7 @@ install_tools() {
     sudo usermod -aG docker "$USER"
   fi
 }
-step "Getting the tools Nexternel runs on" "The tools could not be installed. Check this machine's internet connection, then run the install line again." install_tools
+step "Getting the tools Nexternel runs on" "The tools could not be installed. Check this server's internet connection, then run the install line again." install_tools
 
 # Run a command with Docker access — `sg` covers a group membership added in this session.
 as_docker() {
@@ -113,7 +113,7 @@ get_files() {
   fi
   [ -f "$DIR/docker-compose.yml" ]
 }
-step "Downloading Nexternel" "Nexternel could not be downloaded. Check this machine's internet connection, then run the install line again." get_files
+step "Downloading Nexternel" "Nexternel could not be downloaded. Check this server's internet connection, then run the install line again." get_files
 
 # --- 4. Passwords, settings, and start ---------------------------------------------------
 cd "$DIR"
@@ -131,10 +131,10 @@ wait_answer() {
   done
   return 1
 }
-step "Waiting for Nexternel to answer" "Nexternel did not answer within 6 minutes. Restart this machine, wait 5 minutes, then open http://nexternel.local in a browser. Keep the details file: it shows what went wrong." wait_answer
+step "Waiting for Nexternel to answer" "Nexternel did not answer within 6 minutes. Restart this server, wait 5 minutes, then open http://nexternel.local in a browser. Keep the details file: it shows what went wrong." wait_answer
 
 ADDR1="http://nexternel.local"
-ADDR2="http://${SERVER_IP:-this-machine}"
+ADDR2="http://${SERVER_IP:-this-server}"
 WIDTH=$(( ${#ADDR2} > ${#ADDR1} ? ${#ADDR2} : ${#ADDR1} ))
 line=$(printf '%*s' $((WIDTH + 4)) '' | tr ' ' '-')
 echo
@@ -148,5 +148,5 @@ printf '    |  \033[1m%-*s\033[0m  |\n' "$WIDTH" "$ADDR2"
 printf '    +%s+\n\n' "$line"
 printf '  Write these down or save them as a bookmark: they are how you reach Nexternel.\n'
 printf '  The setup on screen takes you through the rest.\n\n'
-printf '  Tip: in your router, reserve the address %s for this machine,\n' "${SERVER_IP:-of this machine}"
+printf '  Tip: in your router, reserve the address %s for this server,\n' "${SERVER_IP:-of this server}"
 printf '  so it never changes; your devices find Nexternel by it.\n\n'

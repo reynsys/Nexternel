@@ -148,7 +148,7 @@ export async function discoverOctopusDeviceIds(): Promise<{
 }> {
   const row = await getOctopusSettings();
   if (!row?.api_key.trim() || !row.account_number.trim()) {
-    throw new Error("Account number and API key are required");
+    throw new Error("Type the account number and API key");
   }
   const electricityDeviceId = await discoverElectricityDeviceId(
     row.api_key,
@@ -314,7 +314,7 @@ export async function recordOctopusPollResult(opts: {
          last_error = $1,
          updated_at = NOW()
        WHERE id = 1`,
-      [opts.error?.slice(0, 500) ?? "Poll failed"]
+      [opts.error?.slice(0, 500) ?? "Could not read from Octopus"]
     );
   }
   // The meter answered (online) or not (offline, its readings no longer current).

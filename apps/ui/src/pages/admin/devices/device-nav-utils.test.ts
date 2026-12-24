@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { octopusState, OCTOPUS_STATUS } from "./device-nav-utils.ts";
+import { octopusListed, octopusState, OCTOPUS_STATUS } from "./device-nav-utils.ts";
 import type { OctopusSettingsPublic } from "../../../api.ts";
 
 const base: OctopusSettingsPublic = {
@@ -16,4 +16,9 @@ test("Octopus row tells the truth: never 'Working' unless set up and without an 
   assert.equal(octopusState(null), "unknown"); // settings could not be read
   assert.equal(OCTOPUS_STATUS.unknown.tone, "warn");
   assert.equal(OCTOPUS_STATUS.not_set_up.word, "Not set up");
+});
+
+test("the Octopus row is listed only once Octopus is set up", () => {
+  assert.equal(octopusListed("not_set_up"), false); // a new home: added from Add a device instead
+  for (const s of ["switched_off", "working", "needs_attention", "unknown"] as const) assert.equal(octopusListed(s), true);
 });

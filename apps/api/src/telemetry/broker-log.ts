@@ -84,7 +84,7 @@ const REASON_WORDS: { re: RegExp; words: string }[] = [
     re: /exceeded timeout/i,
     words: "stopped answering, so the message service closed its connection (nothing was heard from it within its keep-alive time)",
   },
-  { re: /closed by client/i, words: "dropped its connection to the message service without saying goodbye (a Wi‑Fi hiccup, or it restarted its connection)" },
+  { re: /closed by client/i, words: "lost its connection without warning (Wi‑Fi, or a restart)" },
   { re: /session taken over|already connected/i, words: TAKEOVER },
   { re: /not authori[sz]ed|bad user|password/i, words: "was refused by the message service: wrong user name or password" },
   { re: /socket error|protocol error|connection reset|broken pipe/i, words: "lost its connection to the message service (a network error)" },
@@ -99,7 +99,7 @@ const ENDED: { re: RegExp; words: string }[] = [
   { re: /^Socket error on client (\S+), disconnecting/, words: "lost its connection to the message service (a network error)" },
   {
     re: /^Client (\S+) closed its connection/,
-    words: "dropped its connection to the message service without saying goodbye (a Wi‑Fi hiccup, or it restarted its connection)",
+    words: "lost its connection without warning (Wi‑Fi, or a restart)",
   },
   {
     re: /^Client (\S+) already connected, closing old connection/,
@@ -133,9 +133,14 @@ export function applyBrokerLog(payload: string): void {
   }
 }
 
+/** Nexternel's own connections: the server's ("Connection to the message service …" is logged already) and the Add an MQTT device window's. */
+const OWN_CLIENTS = ["nexternel-api-", "nexternel-add-"];
+export function isOwnClient(clientId: string): boolean {
+  return OWN_CLIENTS.some((p) => clientId.startsWith(p));
+}
+
 function notice(clientId: string, address: string | null, given: string) {
-  // Nexternel's own connection is already in the log ("Connection to the message service …").
-  if (clientId.startsWith("nexternel-api-")) return;
+  if (isOwnClient(clientId)) return;
   const words = given === TAKEOVER ? takeoverWords(clientId, address) : given;
   const key = `${clientId} ${words}`;
   const now = Date.now();

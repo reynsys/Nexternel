@@ -93,7 +93,7 @@ export async function triggerOctopusTestPoll(): Promise<OctopusPollResult> {
     return {
       ok: true,
       cooldown: true,
-      error: `Wait ${waitSec}s before another test poll (Octopus rate limit).`,
+      error: `Wait ${waitSec} s before testing again.`,
       liveDemandW: readCachedNumber(caps.powerCapabilityId),
       electricityTodayKwh: readCachedNumber(caps.energyTodayCapabilityId),
       gasTodayKwh: readCachedNumber(caps.gasTodayCapabilityId),
@@ -162,16 +162,16 @@ function refreshCachedOctopusStates(caps: {
 async function runOctopusPoll(force: boolean, options?: PollOptions): Promise<OctopusPollResult> {
   const settings = await getOctopusSettings();
   if (!settings?.enabled && !options?.forTest) {
-    return { ok: false, error: "Octopus polling is disabled" };
+    return { ok: false, error: "Read from Octopus is off" };
   }
   if (!settings?.api_key.trim() || !settings.account_number.trim()) {
-    return { ok: false, error: "Account and API key required" };
+    return { ok: false, error: "Type the account number and API key" };
   }
 
   const intervalMs = Math.max(30, settings.poll_interval_sec) * 1000;
   if (!force && !options?.forTest) {
     if (Date.now() < retryNotBefore) {
-      return { ok: false, error: settings.last_error ?? "Waiting before retrying Octopus" };
+      return { ok: false, error: settings.last_error ?? "Waiting before reading from Octopus again" };
     }
     const last = settings.last_poll_at ? Date.parse(settings.last_poll_at) : 0;
     if (last && Date.now() - last < intervalMs - 5_000) {
@@ -186,7 +186,7 @@ async function runOctopusPoll(force: boolean, options?: PollOptions): Promise<Oc
     caps = await listOctopusCapabilityIds();
   }
   if (!caps.powerCapabilityId && !caps.energyTodayCapabilityId && !caps.gasTodayCapabilityId) {
-    const error = "Octopus items are missing: save its settings again";
+    const error = "Octopus readings are missing: press Save again";
     await recordOctopusPollResult({ ok: false, error });
     return { ok: false, error };
   }
@@ -194,7 +194,7 @@ async function runOctopusPoll(force: boolean, options?: PollOptions): Promise<Oc
   const elecId = settings.electricity_device_id.trim();
   const gasId = settings.gas_device_id.trim();
   if (!elecId && !gasId) {
-    const error = "Meter device ID missing — use Discover on System → Octopus";
+    const error = "No meter chosen: press Find my meters";
     await recordOctopusPollResult({ ok: false, error });
     return { ok: false, error };
   }
@@ -248,7 +248,7 @@ async function runOctopusPoll(force: boolean, options?: PollOptions): Promise<Oc
       gasTodayKwh,
     };
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Octopus poll failed";
+    const message = err instanceof Error ? err.message : "Could not read from Octopus";
     const retry = octopusRetryDelayMs(message, intervalMs, rateLimitBackoffMs);
     rateLimitBackoffMs = retry.rateLimitBackoffMs;
     retryNotBefore = Date.now() + retry.delayMs;

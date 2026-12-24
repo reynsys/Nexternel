@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { octopusRetryDelayMs } from "./poll.js";
 
-const RATE = "Octopus rate limit — wait a minute before testing again (~100 API calls/hour).";
+const RATE = "Too many reads: Octopus asks Nexternel to wait a few minutes.";
 const MIN = 60_000;
 
 test("a rate limit backs off 5 → 10 → 20 → 30 minutes, not every 15 s", () => {

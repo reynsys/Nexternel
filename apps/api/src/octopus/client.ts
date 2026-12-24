@@ -69,24 +69,24 @@ async function graphqlRequest<T>(
   if (!res.ok) {
     if (res.status === 429) {
       throw new Error(
-        "Octopus rate limit — wait a minute before testing again (~100 API calls/hour)."
+        "Too many reads: Octopus asks Nexternel to wait a few minutes."
       );
     }
-    throw new Error(`Octopus API HTTP ${res.status}`);
+    throw new Error(`Octopus answered with an error (${res.status}).`);
   }
 
   const body = (await res.json()) as GraphqlResponse<T>;
   if (body.errors?.length) {
-    const msg = body.errors.map((e) => e.message ?? "GraphQL error").join("; ");
+    const msg = body.errors.map((e) => e.message ?? "Octopus refused it").join("; ");
     if (/too many requests/i.test(msg)) {
       throw new Error(
-        "Octopus rate limit — wait a minute before testing again (~100 API calls/hour)."
+        "Too many reads: Octopus asks Nexternel to wait a few minutes."
       );
     }
     throw new Error(msg);
   }
   if (!body.data) {
-    throw new Error("Octopus API returned no data");
+    throw new Error("Octopus sent nothing back.");
   }
   return body.data;
 }
