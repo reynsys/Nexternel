@@ -20,7 +20,7 @@ a { color: var(--link); }
 a:focus-visible, button:focus-visible { outline: 2px solid var(--second); outline-offset: 2px; }
 
 .rainbow { background: var(--rainbow); -webkit-background-clip: text; background-clip: text; color: transparent; padding-right: .08em; margin-right: -.08em; }
-.top::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--rainbow); }
+.top::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 4px; background: var(--rainbow); }
 .top { position: sticky; top: 0; z-index: 5; background: var(--page); border-bottom: 1px solid var(--line); }
 .top .in, .wrap, .foot .in { max-width: 1040px; margin: 0 auto; padding-inline: 16px; }
 .top .in { padding-block: 10px; display: flex; align-items: center; gap: 16px; }
