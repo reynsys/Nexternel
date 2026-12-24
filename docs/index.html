@@ -32,7 +32,8 @@ h3 { font-size: 18px; margin: 0 0 6px; }
 .grid { display: grid; gap: 16px; grid-template-columns: repeat(4, 1fr); }
 .grid .card { border-top: 3px solid var(--second); }
 .two { display: grid; grid-template-columns: 1fr 280px; gap: 40px; align-items: center; }
-.zh { display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: center; }
+.zh { display: grid; grid-template-columns: auto 1fr auto; gap: 24px; align-items: center; }
+.zhlogo { width: 64px; height: 64px; }
 ol.steps { list-style: none; padding: 0; margin: 0 0 20px; counter-reset: s; display: grid; gap: 14px; max-width: 760px; }
 ol.steps li { counter-increment: s; display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 12px; }
 ol.steps li::before { content: counter(s); width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--main); color: var(--on-main); font-weight: 800; }
@@ -73,7 +74,7 @@ ol.steps p { margin: 2px 0 0; color: var(--soft); }
     <p class="sub">Everything you need to watch and switch your devices, in one place.</p>
     <div class="grid">
       <div class="card"><h3>Dashboards your way</h3><p>Readings, switches, charts, gauges, cameras, weather, clock and calendar. The layout fits a computer, a phone or a wall tablet.</p></div>
-      <div class="card"><h3>Your devices</h3><p>Zherodius boards, Shelly switches, cameras and doorbells, and Octopus Energy readings. Nexternel finds devices on your network.</p></div>
+      <div class="card"><h3>Your devices</h3><p>Zherodius boards, Shelly switches, MQTT devices, Matter devices over Wi-Fi, cameras and doorbells, and Octopus Energy readings. Nexternel finds devices on your network.</p></div>
       <div class="card"><h3>History kept</h3><p>Every reading is stored, so charts show the last hour, day or week.</p></div>
       <div class="card"><h3>Moves with you</h3><p>An encrypted backup every day. Restore it on a new computer and every device, dashboard and account comes back.</p></div>
       <div class="card"><h3>Your look</h3><p>Light or dark, your own colours, and a name and icon for every panel.</p></div>
@@ -85,7 +86,8 @@ ol.steps p { margin: 2px 0 0; color: var(--soft); }
 
   <section>
     <div class="card zh">
-      <div><h3>Works with Zherodius</h3><p>Custom firmware for ESP32 devices, installed from your browser. Pair a board with Nexternel with one code.</p></div>
+      <img class="zhlogo" src="images/zherodius-logo.svg" width="64" height="64" alt="Zherodius logo">
+      <div><h3>Made to work with Zherodius</h3><p>Zherodius is free firmware for ESP32 boards, also by Reynsys, built to work with Nexternel. Install it from your browser and pair a board with one code: its switches, lights and readings appear in Nexternel. Each also works on its own.</p></div>
       <a class="btn second" href="https://zherodius.com">zherodius.com</a>
     </div>
   </section>
