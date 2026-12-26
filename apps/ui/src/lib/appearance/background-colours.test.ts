@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { backgroundColours, backgroundHasColours, MINE_GLOW_ID, MINE_GRADIENT_ID } from "../../skins/appearance-scheme.ts";
+import { backgroundColours, backgroundHasColours, MINE_GLOW_ID, MINE_GRADIENT_ID, shownMode, signInPrefs } from "../../skins/appearance-scheme.ts";
 import { GLOW_PALETTES, GRADIENT_PALETTES, GRADIENT_NONE_ID } from "../../skins/gradientPalettes.ts";
 import type { ThemePrefs } from "../../skins/themePrefs.ts";
 
@@ -25,4 +25,18 @@ test("a ready-made background gives its own colours, a plain one none", () => {
     assert.deepEqual(backgroundColours(prefs(id), "dark"), []);
     assert.equal(backgroundHasColours(id), false);
   }
+});
+
+test("the sign-in page is light whatever was chosen, and changes nothing that is kept", () => {
+  const dark = GRADIENT_PALETTES.find((p) => !p.glow)!;
+  const mine = prefs(dark.id, { autoMode: true, lookId: "hud-line" });
+  const before = structuredClone(mine);
+  const shown = signInPrefs(mine, true);
+  assert.equal(shownMode(shown, true), "light");
+  assert.equal(shown.lookId, "standard");
+  assert.equal(shown.gradientId, GRADIENT_NONE_ID);
+  assert.deepEqual(mine, before);
+  // A light Look and a background with a light version stay.
+  const glass = signInPrefs(prefs(MINE_GLOW_ID, { lookId: "glass" }), false);
+  assert.deepEqual([glass.lookId, glass.gradientId, glass.mode], ["glass", MINE_GLOW_ID, "light"]);
 });

@@ -13,6 +13,22 @@ export function shownMode(prefs: Pick<ThemePrefs, "mode" | "autoMode">, deviceDa
   return prefs.autoMode ? (deviceDark ? "dark" : "light") : prefs.mode;
 }
 
+/**
+ * The sign-in page is always light (Rey 26/12/2026), whatever the device or the last person here chose: a Look
+ * that is only dark (HUD) and a background that is the same in both modes are left out. Shown only, never saved.
+ */
+export function signInPrefs(prefs: ThemePrefs, lookOnlyDark: boolean): ThemePrefs {
+  const palette = getGradientPalette(prefs.gradientId);
+  const keepsDark = palette !== null && !palette.glow;
+  return {
+    ...prefs,
+    mode: "light",
+    autoMode: false,
+    ...(lookOnlyDark ? { lookId: "standard", lookFont: undefined, lookButtons: undefined, solidContentPanels: true } : {}),
+    ...(keepsDark ? { gradientId: GRADIENT_NONE_ID } : {}),
+  };
+}
+
 const hexOf = (rgb: [number, number, number]) => `#${rgb.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
 
 /** The colours a ready-made background shows, so see-through surfaces can be checked over each. */

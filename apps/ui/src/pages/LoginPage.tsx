@@ -31,7 +31,7 @@ const RINGS = [
 
 /**
  * The sign-in screen: a welcome side and the sign-in box, side by side (stacked on a phone).
- * The welcome side shows this device's Appearance — its background and effect, drawn page-wide by
+ * Always light (SignInLight). The welcome side shows this device's Appearance — its background and effect, drawn page-wide by
  * SkinProvider — or, with none chosen, a calm tint of the main colour. The sign-in box is always
  * solid, so a busy background never makes it hard to read.
  */

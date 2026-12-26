@@ -3,6 +3,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -36,7 +37,7 @@ import { isGradientActive } from "./surfaceStyles";
 import { loadAddons } from "./looks/addon-loader";
 import { useLiveChanges } from "../lib/live-changes";
 import { LIGHT_CSS, useDisplayMode } from "../lib/display-mode";
-import { isMineBackground, mineBackground, schemeForPrefs, shownMode } from "./appearance-scheme";
+import { isMineBackground, mineBackground, schemeForPrefs, shownMode, signInPrefs } from "./appearance-scheme";
 import type { Scheme } from "../lib/appearance/scheme";
 import { coreFont } from "../lib/appearance/fonts";
 import { isPhoneScreen } from "../lib/phone-screen";
@@ -92,6 +93,17 @@ type SkinContextValue = {
 };
 
 const SkinContext = createContext<SkinContextValue | null>(null);
+const SignInContext = createContext<(on: boolean) => void>(() => {});
+
+/** Around the sign-in page: it is always light (signInPrefs). The person's own Appearance is back once it is left. */
+export function SignInLight({ children }: { children: ReactNode }) {
+  const show = useContext(SignInContext);
+  useLayoutEffect(() => {
+    show(true);
+    return () => show(false);
+  }, [show]);
+  return children;
+}
 
 export function SkinProvider({ children }: { children: ReactNode }) {
   // A phone keeps its own Appearance once it is changed there; until then it shows the account's.
@@ -99,6 +111,7 @@ export function SkinProvider({ children }: { children: ReactNode }) {
   const [phoneOwnLook, setPhoneOwnLook] = useState(() => onPhone && getPhoneLook() !== null);
   const [skinId, setSkinIdState] = useState(() => (onPhone ? getPhoneLook()?.skinId : undefined) ?? getActiveSkinId());
   const [themePrefs, setThemePrefsState] = useState<ThemePrefs>(() => (onPhone ? getPhoneLook() : null) ?? getThemePrefs());
+  const [signingIn, setSigningIn] = useState(false);
   const skins = useMemo(() => listSkins(), []);
   const skin = useMemo(() => getSkin(skinId), [skinId]);
   const persistServerRef = useRef(true);
@@ -261,6 +274,8 @@ export function SkinProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("beforeunload", warn);
   }, [trial]);
 
+  const drawn = useMemo(() => (signingIn ? signInPrefs(themePrefs, resolveLook(themePrefs.lookId).forceMode === "dark") : themePrefs), [signingIn, themePrefs]);
+
   // What this page's Appearance controls can do (saving, trying); the Look itself is drawn by LookLayer.
   const controls = useMemo(
     () => ({
@@ -281,9 +296,11 @@ export function SkinProvider({ children }: { children: ReactNode }) {
   );
 
   return (
-    <LookLayer skin={skin} themePrefs={themePrefs} controls={controls}>
-      {children}
-    </LookLayer>
+    <SignInContext.Provider value={setSigningIn}>
+      <LookLayer skin={skin} themePrefs={drawn} controls={controls}>
+        {children}
+      </LookLayer>
+    </SignInContext.Provider>
   );
 }
 

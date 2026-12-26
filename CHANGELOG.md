@@ -2,6 +2,10 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.20.8 — 26/12/2026
+
+- **The sign-in page** is always light, also when the device is set to dark. After signing in, everyone sees their own Appearance as before.
+
 ## V5.20.7 — 26/12/2026
 
 - **The top bar on phones and upright tablets** is solid in every Look, like the bottom bar.

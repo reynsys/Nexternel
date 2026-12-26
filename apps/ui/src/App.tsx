@@ -3,6 +3,7 @@ import { Link as RouterLink, Navigate, Route, Routes, useLocation } from "react-
 import { Alert, Button, CircularProgress, Stack } from "@mui/material";
 import { AppLayout } from "./layout/AppLayout";
 import { LoginPage } from "./pages/LoginPage";
+import { SignInLight } from "./skins/SkinProvider";
 import { SetupPage } from "./pages/SetupPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { ExtensionsSettingsPage } from "./pages/admin/settings/ExtensionsSettingsPage";
@@ -164,9 +165,11 @@ export function App() {
       <Route
         path="login"
         element={
-          <SetupGate>
-            <LoginPage />
-          </SetupGate>
+          <SignInLight>
+            <SetupGate>
+              <LoginPage />
+            </SetupGate>
+          </SignInLight>
         }
       />
       {/* The setup wizard: full screen as well, without the menu. */}
