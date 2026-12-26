@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
 import { Alert, Box, CircularProgress, Typography } from "@mui/material";
-import { api, type AnywhereView, type SystemInfo, type SystemReading } from "../../../api";
+import { api, type AnywhereView, type SystemReading } from "../../../api";
+import { usePanelPoll } from "../../../lib/usePanelPoll";
 import { GroupHeading, Spark, Tile, TileGrid, duration, when, type Tone } from "./system-parts";
 
 /** Readings come once a minute; the page asks again at the same pace while it is open. */
@@ -26,33 +26,10 @@ const ANYWHERE_TONE: Record<AnywhereView["light"], Tone> = { green: "good", oran
 
 /** Settings → System → Overview: Health (one tile per part), Readings of the last 24 hours, the Computer. */
 export function SystemOverview() {
-  const [info, setInfo] = useState<SystemInfo | null>(null);
-  const [readings, setReadings] = useState<SystemReading[]>([]);
-  const [anywhere, setAnywhere] = useState<AnywhereView | null>(null);
-  const [localName, setLocalName] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    const load = () => {
-      if (document.visibilityState !== "visible") return;
-      api
-        .system()
-        .then((i) => {
-          setInfo(i);
-          setError(null);
-        })
-        .catch((err) => setError(err instanceof Error ? err.message : "Could not load the system information"));
-      api.systemReadings().then((r) => setReadings(r.readings)).catch(() => undefined);
-      api.anywhere().then(setAnywhere).catch(() => setAnywhere(null));
-    };
-    load();
-    api
-      .httpsStatus()
-      .then((s) => setLocalName(s.localAddresses[0]?.replace(/^https?:\/\//, "") ?? null))
-      .catch(() => undefined);
-    const t = setInterval(load, REFRESH_MS);
-    return () => clearInterval(t);
-  }, []);
+  const { data: info, error } = usePanelPoll(() => api.system(), REFRESH_MS, [], {});
+  const readings = usePanelPoll(async () => (await api.systemReadings()).readings, REFRESH_MS, [], {}).data ?? [];
+  const anywhere = usePanelPoll(() => api.anywhere(), REFRESH_MS, [], {}).data;
+  const localName = usePanelPoll(async () => (await api.httpsStatus()).localAddresses[0]?.replace(/^https?:\/\//, "") ?? null, REFRESH_MS, [], {}).data;
 
   if (!info) return error ? <Alert severity="error">{error}</Alert> : <CircularProgress size={24} />;
 

@@ -2,6 +2,12 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.20.6 — 26/12/2026
+
+- **Live power panel** no longer cuts off a third source such as solar. A low panel shows the smaller sources and the devices as tiles under the two dials; the Today and Yesterday lines are there when the panel is tall enough. If the devices do not all fit, only the sources show. On phones and upright tablets the panel is as tall as everything in it needs.
+- **Bottom bar on phones and upright tablets** runs along the whole bottom edge and is solid, so the dashboard no longer shows under or through it.
+- **Settings → System → Overview** loads as soon as you come back to it, instead of up to a minute later. The same for the Updates row, the bell, the messages at the top of the page and the Nexternel Anywhere light in the menu.
+
 ## V5.20.5 — 24/12/2026
 
 - **New guide on www.nexternel.com/guide:** 16 chapters with a picture of every step, from what you need and installing to the Android app and help.

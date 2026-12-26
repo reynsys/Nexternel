@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import {
   Badge,
   Box,
@@ -16,6 +16,7 @@ import { api, type NotificationItem } from "../api";
 import { useOptionalSkin } from "../skins/SkinProvider";
 import { normalizeBellPrefs } from "../skins/themePrefs";
 import { useStatusLightPrefs } from "./status-light/StatusLight";
+import { usePoll } from "../lib/usePanelPoll";
 import { useLiveChanges } from "../lib/live-changes";
 import { sinceText } from "../lib/full-date";
 
@@ -81,14 +82,7 @@ export function NotificationBell({
 
   useLiveChanges(["notifications"], () => void load().catch(() => {}), here);
 
-  useEffect(() => {
-    if (!here) return;
-    void load().catch(() => {});
-    const timer = setInterval(() => {
-      if (document.visibilityState === "visible") void load().catch(() => {});
-    }, POLL_MS);
-    return () => clearInterval(timer);
-  }, [load, here]);
+  usePoll(load, POLL_MS, { enabled: here });
 
   const badgeColour =
     unreadLevel === "alert" ? lights.colours.alert : unreadLevel === "warning" ? lights.colours.watch : "primary.main";
@@ -232,14 +226,7 @@ export function useMenuDot(): string | null {
     setState({ unread: res.unreadCount, level: res.unreadLevel ?? (res.unreadCount ? "info" : null) });
   }, []);
   useLiveChanges(["notifications"], () => void load().catch(() => {}), watching);
-  useEffect(() => {
-    if (!watching) return;
-    void load().catch(() => {});
-    const timer = setInterval(() => {
-      if (document.visibilityState === "visible") void load().catch(() => {});
-    }, POLL_MS);
-    return () => clearInterval(timer);
-  }, [load, watching]);
+  usePoll(load, POLL_MS, { enabled: watching });
   if (!watching || state.unread === 0) return null;
   return state.level === "alert" ? lights.colours.alert : state.level === "warning" ? lights.colours.watch : "primary.main";
 }

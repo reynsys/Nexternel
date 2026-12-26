@@ -239,6 +239,16 @@ export function SmallDial({ dial, hour }: { dial: Dial; hour: number }) {
   );
 }
 
+/** The source's mark alone, for a tile. */
+export function SourceIcon({ kind, colour, size }: { kind: EnergyKind; colour: string; size: number }) {
+  const paint = usePaint(colour);
+  return (
+    <svg width={size} height={size} viewBox="0 0 28 28" aria-hidden style={{ display: "block", flexShrink: 0 }}>
+      <SourceMark kind={kind} x={14} y={14} size={26} colour={colour} line={paint.bar} />
+    </svg>
+  );
+}
+
 /** How much, as slanted cells: the fullest of a pair fills them all. */
 export function Cells({ share, colour }: { share: number; colour: string }) {
   const c = usePaint(colour);

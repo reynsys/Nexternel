@@ -3,6 +3,7 @@ import { useLocation } from "react-router-dom";
 import { Alert, Button, CircularProgress } from "@mui/material";
 import { api, type Maintenance } from "../api";
 import { APP_VERSION } from "../version";
+import { usePoll } from "../lib/usePanelPoll";
 import { linesDownSince, onLineChange } from "../lib/live-line";
 
 const POLL_MS = 10_000;
@@ -58,19 +59,13 @@ export function MaintenanceBanner() {
   }, []);
 
   useEffect(() => {
-    void load();
     const onEvent = () => void load();
     window.addEventListener("nexternel:maintenance", onEvent);
     return () => window.removeEventListener("nexternel:maintenance", onEvent);
   }, [load]);
 
   const active = Boolean(state?.active) || unreachable;
-  useEffect(() => {
-    const timer = setInterval(() => {
-      if (document.visibilityState === "visible") void load();
-    }, active ? POLL_ACTIVE_MS : POLL_MS);
-    return () => clearInterval(timer);
-  }, [load, active]);
+  usePoll(load, active ? POLL_ACTIVE_MS : POLL_MS);
 
   // Settings → System → Overview shows updates in its own row (but not a restore).
   const hideHere = onUpdatesPage && state?.reason !== "restore";

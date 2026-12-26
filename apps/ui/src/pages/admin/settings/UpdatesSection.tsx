@@ -1,5 +1,5 @@
 import { CODE_TEXT } from "../../../lib/appearance/type";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useRef, useState, type ReactNode } from "react";
 import {
   Alert,
   Box,
@@ -17,6 +17,7 @@ import {
 import { api, type UpdateStatus } from "../../../api";
 import { useConfirm } from "../../../components/confirm";
 import { useShellAuth } from "../../../skins/useShellAuth";
+import { usePoll } from "../../../lib/usePanelPoll";
 import { hasPermission } from "../../../lib/permissions";
 import { ButtonRow } from "../../../components/ButtonRow";
 import { Tile, when, type Tone } from "./system-parts";
@@ -76,15 +77,10 @@ export function UpdatesSection() {
     return s;
   }, []);
 
-  useEffect(() => {
-    void load().catch((err) => setError(err instanceof Error ? err.message : "Could not load update information"));
-  }, [load]);
-
   // While updating, Nexternel restarts: keep asking until the new version answers, then reload.
   const updating = status?.run.state === "updating" || restarting;
-  useEffect(() => {
-    const timer = setInterval(async () => {
-      if (!updating && document.visibilityState !== "visible") return;
+  usePoll(
+    async () => {
       try {
         if (updating) {
           const health = await api.health();
@@ -94,13 +90,17 @@ export function UpdatesSection() {
           }
         }
         const s = await load();
+        if (!status) setError(null);
         if (s.run.state !== "updating") setRestarting(false);
-      } catch {
+      } catch (err) {
         if (updating) setRestarting(true); // Nexternel is restarting; keep waiting
+        else if (!status) setError(err instanceof Error ? err.message : "Could not load update information");
+        throw err;
       }
-    }, updating ? BUSY_MS : QUIET_MS);
-    return () => clearInterval(timer);
-  }, [updating, load]);
+    },
+    updating ? BUSY_MS : QUIET_MS,
+    { whenHidden: updating }
+  );
 
   async function run(kind: "check" | "start", action: () => Promise<UpdateStatus>) {
     setBusy(kind);

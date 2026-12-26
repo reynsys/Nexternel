@@ -3,21 +3,24 @@
  * triangle, the others small under them. Under a triangle: the device that measures it, and today beside the day
  * before. The devices that use power stand at the bottom.
  */
-import { useCallback, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Box, Paper, Typography } from "@mui/material";
 import { hourMinute } from "@nexternel/domain";
 import { api, type EnergyNow } from "../../api";
 import { ICON_SIZE } from "../../lib/appearance/type";
 import { DEVICE_COLOURS, deviceIconId, restLook, usedText, wattsText } from "../../lib/energy";
 import { BIG_DIALS, dialsOf, type Dial } from "../../lib/energy-dial";
+import { liveIsLow, liveLowShowsDevices, liveNeedsPx, LIVE_BESIDE, LIVE_LOW_BIG_PX, type LiveParts } from "../../lib/energy-live-fit";
 import { ItemIcon } from "../../lib/icons/ItemIcon";
 import { useLiveChanges } from "../../lib/live-changes";
 import { ITEM_NEEDS } from "../../lib/panel-item-grid";
-import { useReportPanelItems } from "../../lib/panel-items-context";
+import { useNarrowScreen, useReportPanelItems } from "../../lib/panel-items-context";
+import { measureLayoutSize } from "../../lib/panel-size";
 import { usePanelPoll } from "../../lib/usePanelPoll";
+import { useSkin } from "../../skins/SkinProvider";
 import { panelContentRootSx, panelScrollSx } from "../DashboardTileBody";
 import { PanelNotice } from "../PanelNotice";
-import { BigDial, Cells, SmallDial, usePaint } from "./EnergyDial";
+import { BigDial, Cells, SmallDial, SourceIcon, usePaint } from "./EnergyDial";
 import { NoMeters } from "./NoMeters";
 
 type Part = { id: string; name: string; icon: string; watts: number | null; colour: string };
@@ -48,14 +51,52 @@ export function LivePower() {
   const [again, setAgain] = useState(0);
   const { data, error } = usePanelPoll(() => api.energyNow(), 5_000, [again]);
   useLiveChanges(["energy"], useCallback(() => setAgain((n) => n + 1), []));
-  const tiles = data?.devices.length ? Math.min(data.devices.length, DEVICE_COLOURS.length) + 1 : 0;
+  const { textScale } = useSkin();
+  const box = useRef<HTMLDivElement>(null);
+  const { width } = useSize(box);
   const dials = data ? dialsOf(data).length : 1;
-  useReportPanelItems({ ...ITEM_NEEDS.energyLive, count: Math.max(1, Math.min(dials, BIG_DIALS)), across: 1, extraPx: Math.max(0, dials - BIG_DIALS) * 92 + Math.ceil(tiles / 2) * 64 });
+  // A phone or upright tablet makes the panel as tall as everything in it needs at its width.
+  useReportPanelItems(data && dials && width ? { ...ITEM_NEEDS.energyLive, count: 1, across: 1, itemPx: liveNeedsPx(width, { ...livePartsOf(data), textScale }) } : null);
 
   if (error) return <PanelNotice>{error}</PanelNotice>;
-  if (!data) return null;
-  if (!dials) return <NoMeters text="No meters yet" button="Add meter" />;
-  return <LivePowerPicture data={data} />;
+  if (data && !dials) return <NoMeters text="No meters yet" button="Add meter" />;
+  return (
+    <Box ref={box} sx={{ flex: 1, minHeight: 0, minWidth: 0, display: "flex", flexDirection: "column" }}>
+      {data ? <LivePowerPicture data={data} /> : null}
+    </Box>
+  );
+}
+
+/** How many of each the picture draws. */
+function livePartsOf(data: EnergyNow): LiveParts {
+  const dials = dialsOf(data).length;
+  return { big: Math.min(dials, BIG_DIALS), small: Math.max(0, dials - BIG_DIALS), tiles: deviceParts(data).length, home: homeWatts(data) !== null, notice: problemOf(data) !== null };
+}
+
+/** What to say when a source is not answering. */
+function problemOf(data: EnergyNow): string | null {
+  const said: [string, string | null][] = [["Electricity", data.gridWhy], ["Solar", data.solarWhy], ["Battery", data.battery?.why ?? null], ...data.today.filter((t) => t.kind !== "electricity" && t.kind !== "solar").map((t): [string, string | null] => [t.name, t.why])];
+  return said.flatMap(([name, why]) => (why ? [`${name}: ${why}`] : []))[0] ?? null;
+}
+
+/** With solar or a battery, what the home uses is none of the circles. */
+const homeWatts = (data: EnergyNow) => (data.hasSolar || data.battery ? data.home : null);
+
+function useSize(ref: RefObject<HTMLElement | null>) {
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    const measure = () => {
+      const next = measureLayoutSize(el);
+      setSize((s) => (s.width === next.width && s.height === next.height ? s : next));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [ref]);
+  return size;
 }
 
 /** The picture itself (also in Settings → Energy, where its devices are chosen). */
@@ -63,14 +104,22 @@ export function LivePowerPicture({ data }: { data: EnergyNow }) {
   const parts = deviceParts(data);
   const dials = dialsOf(data);
   const [big, small] = [dials.slice(0, BIG_DIALS), dials.slice(BIG_DIALS)];
-  const said: [string, string | null][] = [["Electricity", data.gridWhy], ["Solar", data.solarWhy], ["Battery", data.battery?.why ?? null], ...data.today.filter((t) => t.kind !== "electricity" && t.kind !== "solar").map((t): [string, string | null] => [t.name, t.why])];
-  const problem = said.flatMap(([name, why]) => (why ? [`${name}: ${why}`] : []))[0] ?? null;
+  const problem = problemOf(data);
   const total = Math.max(data.home ?? 0, parts.reduce((a, p) => a + (p.watts ?? 0), 0));
-  /** With solar or a battery, what the home uses is none of the circles. */
-  const home = (data.hasSolar || data.battery) && data.home !== null ? wattsText(data.home) : null;
+  const homeUses = homeWatts(data);
+  const home = homeUses === null ? null : wattsText(homeUses);
+  const box = useRef<HTMLDivElement>(null);
+  const { width, height } = useSize(box);
+  const { textScale } = useSkin();
+  // Phones and upright tablets give the panel all the height it needs.
+  const narrow = useNarrowScreen();
+  const counts = { ...livePartsOf(data), textScale };
+  const low = !narrow && width > 0 && liveIsLow(width, height, counts);
+  const shownParts = low && !liveLowShowsDevices(width, height, counts) ? [] : parts;
 
   return (
     <Box
+      ref={box}
       sx={panelContentRootSx({
         containerType: "size",
         "& .en-live": { display: "flex", flexDirection: "column", gap: 1, flex: "1 0 auto", p: 1 },
@@ -92,21 +141,32 @@ export function LivePowerPicture({ data }: { data: EnergyNow }) {
         "@container (max-width: 520px)": { "& .en-time": { display: "none" } },
         "@container (max-width: 399px)": { "& .en-small > *": { justifyContent: "flex-start", pl: "14%" } },
         // A low panel has its room beside the picture.
-        "@container (min-width: 560px) and (max-height: 330px)": {
+        [`@container (min-width: ${LIVE_BESIDE.minWidth}px) and (max-height: ${LIVE_BESIDE.maxHeight}px)`]: {
           "& .en-live": { flex: "1 1 0", minHeight: 0, flexDirection: "row", alignItems: "stretch" },
           "& .en-big": { flex: "3 1 0", minWidth: 0 },
           "& .en-small, & .en-list": { flex: "1 1 0", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "safe center", minWidth: 0, ...panelScrollSx },
         },
         // A small panel is the circles alone, as large as they can be.
-        "@container (max-width: 399px) and (max-height: 290px)": {
-          "& .en-list, & .en-small, & .en-under, & .en-between": { display: "none" },
-          "& .en-live, & .en-big, & .en-source, & .en-dial": { flex: "1 1 0", minHeight: 0, aspectRatio: "auto" },
-          "& .en-big": { flexDirection: "row", gap: 0.5 },
+        ...(low
+          ? {}
+          : {
+              "@container (max-width: 399px) and (max-height: 290px)": {
+                "& .en-list, & .en-small, & .en-under, & .en-between": { display: "none" },
+                "& .en-live, & .en-big, & .en-source, & .en-dial": { flex: "1 1 0", minHeight: 0, aspectRatio: "auto" },
+                "& .en-big": { flexDirection: "row", gap: 0.5 },
+              },
+            }),
+        // Too low for everything: the circles, and one row of tiles with the other sources and the devices.
+        "& .en-live.en-low": {
+          "& .en-under": { display: "none" },
+          "& .en-big": { flex: `1 0 ${LIVE_LOW_BIG_PX}px`, minHeight: 0, flexDirection: "row", gap: 0.5 },
+          "& .en-source, & .en-dial": { flex: "1 1 0", minHeight: 0, aspectRatio: "auto" },
+          "& .en-between": { display: home ? "block" : "none", position: "absolute", top: 0, left: "50%", transform: "translateX(-50%)", pointerEvents: "none" },
         },
       })}
     >
       {problem ? <PanelNotice>{problem}</PanelNotice> : null}
-      <Box className="en-live">
+      <Box className={low ? "en-live en-low" : "en-live"}>
         <Box className="en-big">
           {big.length > 1 || home ? <Between home={home} hour={data.hour} /> : null}
           {big.map((d) => (
@@ -118,7 +178,7 @@ export function LivePowerPicture({ data }: { data: EnergyNow }) {
             </Box>
           ))}
         </Box>
-        {small.length ? (
+        {small.length && !low ? (
           <Box className="en-small" role="list">
             {small.map((d) => (
               <Box key={d.id} role="listitem" sx={{ display: "flex", alignItems: "center", gap: 1, minWidth: 0, justifyContent: "center" }}>
@@ -140,27 +200,44 @@ export function LivePowerPicture({ data }: { data: EnergyNow }) {
             ))}
           </Box>
         ) : null}
-        {parts.length ? (
+        {shownParts.length || (low && small.length) ? (
           <Box className="en-list" role="list">
-            {parts.map((p) => (
-              <Paper key={p.id} variant="inset" role="listitem" sx={{ display: "flex", alignItems: "center", gap: 0.75, minWidth: 0, px: 0.75, py: 0.75 }}>
-                <ItemIcon iconId={p.icon} kind="power" sx={{ fontSize: ICON_SIZE.picker, color: p.colour }} />
-                <Box sx={{ flex: 1, minWidth: 0 }}>
-                  <Typography component="div" noWrap sx={{ fontWeight: "fontWeightBold", lineHeight: 1.2, fontVariantNumeric: "tabular-nums" }}>
-                    {p.watts === null ? "—" : wattsText(p.watts)}
-                  </Typography>
-                  <Typography variant="caption" color="text.secondary" component="div" title={p.name} sx={{ lineHeight: 1.25, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" }}>
-                    {p.name}
-                  </Typography>
-                  <Box aria-hidden sx={{ height: 4, borderRadius: 0.4, bgcolor: "divider", overflow: "hidden", mt: 0.25 }}>
-                    <Box sx={{ height: "100%", width: `${total > 0 ? ((p.watts ?? 0) / total) * 100 : 0}%`, bgcolor: p.colour, transition: "width .5s" }} />
-                  </Box>
+            {low
+              ? small.map((d) => (
+                  <PartTile key={d.id} icon={<SourceIcon kind={d.kind} colour={d.colour} size={24} />} value={d.value} name={d.kind === "battery" && d.under[0] ? `${d.name} ${d.under[0]}` : d.name} />
+                ))
+              : null}
+            {shownParts.map((p) => (
+              <PartTile key={p.id} icon={<ItemIcon iconId={p.icon} kind="power" sx={{ fontSize: ICON_SIZE.picker, color: p.colour }} />} value={p.watts === null ? "—" : wattsText(p.watts)} name={p.name}>
+                <Box aria-hidden sx={{ height: 4, borderRadius: 0.4, bgcolor: "divider", overflow: "hidden", mt: 0.25 }}>
+                  <Box sx={{ height: "100%", width: `${total > 0 ? ((p.watts ?? 0) / total) * 100 : 0}%`, bgcolor: p.colour, transition: "width .5s" }} />
                 </Box>
-              </Paper>
+              </PartTile>
             ))}
           </Box>
         ) : null}
       </Box>
+    </Box>
+  );
+}
+
+/** A device, or in a low panel a source without a triangle: how much, and what it is. */
+function PartTile({ icon, value, name, children }: { icon: ReactNode; value: string; name: string; children?: ReactNode }) {
+  return (
+    <Box role="listitem" sx={{ containerType: "inline-size", minWidth: 0, display: "grid" }}>
+      <Paper variant="inset" sx={{ display: "flex", alignItems: "center", gap: "min(6px, 4cqw)", minWidth: 0, px: 0.75, py: 0.75 }}>
+        {icon}
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          {/* Narrow tiles write a long number a little smaller, never cut off. */}
+          <Typography component="div" noWrap sx={{ fontWeight: "fontWeightBold", lineHeight: 1.2, fontVariantNumeric: "tabular-nums", fontSize: "min(1rem, 12.5cqw)" }}>
+            {value}
+          </Typography>
+          <Typography variant="caption" color="text.secondary" component="div" title={name} sx={{ fontSize: "min(0.75rem, 10cqw)", lineHeight: 1.25, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" }}>
+            {name}
+          </Typography>
+          {children}
+        </Box>
+      </Paper>
     </Box>
   );
 }

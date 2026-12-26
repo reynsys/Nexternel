@@ -572,6 +572,8 @@ apps/ui/src/lib/edge-scroll.test.ts
 apps/ui/src/lib/edge-scroll.ts
 apps/ui/src/lib/energy-dial.test.ts
 apps/ui/src/lib/energy-dial.ts
+apps/ui/src/lib/energy-live-fit.test.ts
+apps/ui/src/lib/energy-live-fit.ts
 apps/ui/src/lib/energy.test.ts
 apps/ui/src/lib/energy.ts
 apps/ui/src/lib/esphome-install-guide.ts

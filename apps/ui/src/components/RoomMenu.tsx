@@ -269,10 +269,9 @@ function Dock({ dashboards, activeId, onGo, tools, loading, error, arrange, scro
       sx={(t) => ({
         position: "fixed",
         zIndex: t.zIndex.appBar,
-        // On phones it sits at the bottom of the screen (the menu is behind the button at the top).
-        bottom: { xs: "calc(env(safe-area-inset-bottom) + 8px)", md: DOCK_GAP },
-        left: { xs: 8, md: centre === null ? "50%" : `${centre}px` },
-        right: { xs: 8, md: "auto" },
+        bottom: DOCK_GAP,
+        left: { xs: 0, md: centre === null ? "50%" : `${centre}px` },
+        right: { xs: 0, md: "auto" },
         transform: { xs: "none", md: "translateX(-50%)" },
         // Centred on the dashboard area: never wider than that area, so its ends stay on the screen.
         maxWidth: { xs: "none", md: centre === null ? "calc(100vw - 32px)" : `calc(2 * (100vw - ${centre}px) - 32px)` },
@@ -282,6 +281,17 @@ function Dock({ dashboards, activeId, onGo, tools, loading, error, arrange, scro
         px: 1,
         pb: "10px",
         ...islandFrame(t),
+        // On phones and upright tablets it is a bar along the whole bottom edge (the menu is behind the button at
+        // the top), and solid like the menu, so the dashboard never shows under or through it.
+        [t.breakpoints.down("md")]: {
+          bottom: 0,
+          pb: "calc(env(safe-area-inset-bottom) + 10px)",
+          borderRadius: 0,
+          borderWidth: "1px 0 0",
+          backgroundColor: t.palette.background.default,
+          backgroundImage: `linear-gradient(${t.nxScheme.surface.frame}, ${t.nxScheme.surface.frame})`,
+          backdropFilter: "none",
+        },
         // Slides away below the screen while the page scrolls down, back on scrolling up or stopping.
         translate: away ? "0 calc(100% + 32px)" : "0 0",
         transition: "translate .25s ease",
