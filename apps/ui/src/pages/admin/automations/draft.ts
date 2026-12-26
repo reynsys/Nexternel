@@ -14,8 +14,8 @@ import {
 import type { Capability } from "../../../api";
 import { isInternalRelayEntity } from "../../../lib/capability-labels";
 
-export type WhenKind = "reading" | "switch" | "time" | "sun" | "press";
-export type DraftWhen = { kind: WhenKind; itemId: string; is: "above" | "below"; yes: boolean; value: string; forMin: string; at: string; event: "sunrise" | "sunset"; days: number[] };
+export type WhenKind = "reading" | "switch" | "remote" | "time" | "sun" | "press";
+export type DraftWhen = { kind: WhenKind; itemId: string; /** A remote's button. */ press: string; is: "above" | "below"; yes: boolean; value: string; forMin: string; at: string; event: "sunrise" | "sunset"; days: number[] };
 export type DraftCheck = { key: number; kind: "time" | "reading" | "switch"; from: string; until: string; itemId: string; is: "above" | "below"; yes: boolean; value: string };
 /**
  * What an item is told: one of the choices of `actionsFor`, with its number when it takes one.
@@ -34,7 +34,7 @@ export const newAction = (notify = false): DraftAction => ({ key: nextKey(), not
 export const newDraft = (): Draft => ({
   id: null,
   name: "",
-  when: { kind: "reading", itemId: "", is: "above", yes: true, value: "", forMin: "5", at: "07:00", event: "sunset", days: [...ALL_DAYS] },
+  when: { kind: "reading", itemId: "", press: "", is: "above", yes: true, value: "", forMin: "5", at: "07:00", event: "sunset", days: [...ALL_DAYS] },
   onlyIf: [],
   then: [],
   after: { type: "stay", min: "10", at: "23:00", value: "", forMin: "5" },
@@ -50,6 +50,9 @@ export const isReading = (c: Capability) => {
   const g = automationItemGroup(c.kind);
   return g === "yesno" || (g === "number" && !(typeof c.state?.value === "string" && c.state.value.trim() !== "" && !Number.isFinite(Number(c.state.value))));
 };
+export const isRemote = (c: Capability) => automationItemGroup(c.kind) === "remote";
+/** The presses a remote can send. */
+export const pressesOf = (c: Capability | undefined): string[] => (c?.features as { presses?: string[] } | null | undefined)?.presses ?? [];
 export const canBeTold = (c: Capability) => c.hasCommand && (c.kind !== "switch" || !isInternalRelayEntity(c.name)) && ["switch", "control"].includes(automationItemGroup(c.kind));
 
 export type ActionChoice = { id: string; label: string; number?: { label: string; min: number; max: number; step: number; start: number; optional?: boolean } };
@@ -118,6 +121,8 @@ export function toDefinition(d: Draft, caps: Map<string, Capability>): Automatio
       ? { type: "time", at: w.at, days: w.days }
       : w.kind === "sun"
         ? { type: "sun", event: w.event, days: w.days }
+        : w.kind === "remote"
+          ? { type: "remote", itemId: w.itemId, press: w.press }
         : w.kind === "press"
           ? { type: "press" }
         : w.kind === "switch" || !isNumber(caps.get(w.itemId))
@@ -168,6 +173,7 @@ export function fromAutomation(a: { id: string; name: string; definition: Automa
   if (w.type === "time") Object.assign(when, { kind: "time", at: w.at, days: w.days });
   else if (w.type === "sun") Object.assign(when, { kind: "sun", event: w.event, days: w.days });
   else if (w.type === "press") Object.assign(when, { kind: "press" });
+  else if (w.type === "remote") Object.assign(when, { kind: "remote", itemId: w.itemId, press: w.press });
   else {
     Object.assign(when, { kind: w.type === "switch" ? "switch" : "reading", itemId: w.itemId, forMin: String(w.forMin) });
     Object.assign(when, w.type === "reading" ? { is: w.is, value: String(w.value) } : { yes: w.is });

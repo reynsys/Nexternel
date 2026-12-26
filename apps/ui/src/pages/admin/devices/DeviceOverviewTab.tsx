@@ -128,6 +128,13 @@ export function DeviceOverviewTab({ device, isAdmin, busy, connection, values, o
             <Typography variant="h6">MQTT device</Typography>
             {isAdmin ? <MqttNewPassword deviceId={device.id} /> : null}
           </InfoCard>
+        ) : device.zigbee ? (
+          <InfoCard title="Device">
+            <Typography variant="h6">Zigbee device</Typography>
+            {device.zigbee.maker ? <Fact label="Maker" value={device.zigbee.maker} /> : null}
+            {device.zigbee.model ? <Fact label="Model" value={device.zigbee.model} /> : null}
+            <Fact label="Power" value={device.zigbee.battery ? "Battery" : "Mains"} />
+          </InfoCard>
         ) : device.matter ? (
           <InfoCard title="Device">
             <Typography variant="h6">Matter device</Typography>

@@ -9,6 +9,7 @@ import VideocamOutlinedIcon from "@mui/icons-material/VideocamOutlined";
 import CalculateOutlinedIcon from "@mui/icons-material/CalculateOutlined";
 import CloudOutlinedIcon from "@mui/icons-material/CloudOutlined";
 import DeviceHubOutlinedIcon from "@mui/icons-material/DeviceHubOutlined";
+import HubOutlinedIcon from "@mui/icons-material/HubOutlined";
 import DeveloperBoardOutlinedIcon from "@mui/icons-material/DeveloperBoardOutlined";
 import { ICON_SIZE } from "../../../lib/appearance/type";
 import { insetSx } from "../../../skins/surfaceStyles";
@@ -18,13 +19,14 @@ import { fullDateTime } from "../../../lib/full-date";
 import { FullDateTime } from "../../../components/FullDateTime";
 
 /** The kinds of thing on the Devices page, each with its picture and its name in words. */
-export type DeviceKind = "zherodius" | "board" | "switch" | "mqtt" | "matter" | "calculated" | "nexternel" | "camera" | "service";
+export type DeviceKind = "zherodius" | "board" | "switch" | "mqtt" | "matter" | "zigbee" | "calculated" | "nexternel" | "camera" | "service";
 export const KIND_ICON: Record<DeviceKind, SvgIconComponent> = {
   zherodius: DeveloperBoardOutlinedIcon,
   board: MemoryRoundedIcon,
   switch: ToggleOnOutlinedIcon,
   mqtt: SettingsInputAntennaOutlinedIcon,
   matter: DeviceHubOutlinedIcon,
+  zigbee: HubOutlinedIcon,
   calculated: CalculateOutlinedIcon,
   nexternel: ToggleOnOutlinedIcon,
   camera: VideocamOutlinedIcon,
@@ -36,6 +38,7 @@ export const KIND_WORD: Record<DeviceKind, string> = {
   switch: "Shelly switch",
   mqtt: "MQTT device",
   matter: "Matter device",
+  zigbee: "Zigbee device",
   calculated: "Calculated reading",
   nexternel: "Nexternel switch",
   camera: "Camera",
@@ -53,7 +56,7 @@ const TONE_COLOUR: Record<StatusTone, string> = {
 /** What kind of thing a device is (its picture and name on the Devices page). */
 export function deviceKind(device: Pick<DeviceRecord, "firmwareType" | "connection">): DeviceKind {
   if (device.connection === "zherodius") return "zherodius";
-  if (device.connection === "matter") return "matter";
+  if (device.connection === "matter" || device.connection === "zigbee") return device.connection;
   if (device.connection === "calculated" || device.connection === "nexternel") return device.connection;
   if (device.firmwareType === "mqtt") return "mqtt";
   return device.firmwareType === "shelly" ? "switch" : "board";

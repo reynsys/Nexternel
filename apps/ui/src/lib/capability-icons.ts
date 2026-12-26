@@ -32,6 +32,7 @@ import PaletteIcon from "@mui/icons-material/Palette";
 import PlaceIcon from "@mui/icons-material/Place";
 import PowerSettingsNewIcon from "@mui/icons-material/PowerSettingsNew";
 import SensorsIcon from "@mui/icons-material/Sensors";
+import SettingsRemoteRoundedIcon from "@mui/icons-material/SettingsRemoteRounded";
 import SpeedIcon from "@mui/icons-material/Speed";
 import VideocamIcon from "@mui/icons-material/Videocam";
 import WaterDropIcon from "@mui/icons-material/WaterDrop";
@@ -65,6 +66,7 @@ const KIND_ICONS: Record<string, SvgIconComponent> = {
   weather: CloudIcon,
   gps: PlaceIcon,
   binary_sensor: SensorsIcon,
+  remote: SettingsRemoteRoundedIcon,
   enum: NotesIcon,
   text: NotesIcon,
   json: NotesIcon,

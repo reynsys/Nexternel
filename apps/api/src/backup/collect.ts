@@ -54,7 +54,9 @@ async function operationalSnapshot(): Promise<{ operational: OperationalBackup; 
   const zherodius = await exportZherodius();
   const { exportMatter } = await import("../matter/store.js");
   const matter = await exportMatter();
-  const missing = [...(matter && !matter.files.length ? ["Matter network"] : [])];
+  const { exportZigbee } = await import("../zigbee/store.js");
+  const zigbee = await exportZigbee();
+  const missing = [...(matter && !matter.files.length ? ["Matter network"] : []), ...(zigbee && !zigbee.files.length ? ["Zigbee network"] : [])];
   const operational: OperationalBackup = {
     mqttUsername: config.mqttUsername(),
     mqttPassword: config.mqttPassword(),
@@ -62,6 +64,7 @@ async function operationalSnapshot(): Promise<{ operational: OperationalBackup; 
     serverIp: config.serverIp() || "",
     ...(zherodius ? { zherodius } : {}),
     ...(matter ? { matter } : {}),
+    ...(zigbee ? { zigbee } : {}),
   };
   return { operational, missing };
 }

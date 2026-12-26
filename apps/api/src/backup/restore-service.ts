@@ -279,6 +279,19 @@ export async function runRestoreBackupJob(
       }
     }
 
+    // Zigbee devices belong to the network in Zigbee2MQTT's files: put them back while it is stopped.
+    if (operational?.zigbee) {
+      try {
+        const { restoreZigbeeHome } = await import("../zigbee/restore.js");
+        const kept = await restoreZigbeeHome(operational.zigbee);
+        phases.push({ name: "Zigbee devices", ok: true, message: `${kept} device${kept === 1 ? "" : "s"} kept` });
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        errors.push(`Zigbee devices: ${msg}`);
+        phases.push({ name: "Zigbee devices", ok: false, message: msg });
+      }
+    }
+
     // Devices still carry the old server's MQTT login in their firmware: keep using it here.
     let carriedMqttLogin = false;
     const oldMqttUser = operational?.mqttUsername?.trim() ?? "";

@@ -9,6 +9,7 @@ const NON_NUMERIC_KINDS = new Set([
   "cover",
   "fan",
   "binary_sensor",
+  "remote",
   "motion",
   "door",
   "lock",

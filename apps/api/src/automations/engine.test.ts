@@ -34,6 +34,7 @@ function home(start = at(12)) {
       const v = h.values.get(id);
       return v && !h.offline.has(id) ? { live: v, why: null } : { live: null, why: `${id} is offline` };
     },
+    exists: (id) => id !== "gone",
     label: (id) => id,
     stateText: (_id, is) => (is ? "is on" : "is off"),
     switchedBy: () => h.who,
@@ -560,4 +561,93 @@ test("an Action that turns off does so also with a timer, and so does a Press to
   await t.engine.press("b", "rey");
   await t.engine.press("b", "rey");
   assert.deepEqual(t.h.sent, ["lamp off", "lamp on", "lamp off"]);
+});
+
+const onRemote = (press: string, on: boolean, after: unknown = { type: "stay" }, onlyIf: unknown[] = []) => ({
+  when: { type: "remote", itemId: "remote", press },
+  onlyIf,
+  then: [{ type: "switch", itemId: "lamp", on }],
+  after,
+});
+
+test("a remote button: only its own button starts it, each time it is pressed", async () => {
+  const t = home();
+  t.add("on", onRemote("single", true));
+  t.add("off", onRemote("double", false));
+  await t.pass(MIN);
+  assert.deepEqual(t.h.sent, []);
+  // A remote that said nothing yet is nothing wrong.
+  assert.equal(t.engine.status("on")!.kind, "never");
+  for (const p of ["single", "single", "long", "double"]) {
+    t.engine.pressed("remote", p);
+    await flush();
+  }
+  t.engine.pressed("another", "single");
+  await flush();
+  assert.deepEqual(t.h.sent, ["lamp on", "lamp on", "lamp off"]);
+  assert.match(t.h.log[0]!, /^on ok: Ran\. remote: Single · lamp: on$/);
+  // The last press being shown as its value starts nothing.
+  t.h.values.set("remote", { value: "single", at: t.h.now, fresh: true });
+  t.engine.heard("remote");
+  await t.pass(MIN);
+  assert.equal(t.h.sent.length, 3);
+});
+
+test("a remote button with Reset 'when pressed again': on, off, on; a lamp turned off by hand is turned on", async () => {
+  const t = home();
+  t.add("a", onRemote("single", true, { type: "back" }));
+  const press = async () => {
+    t.engine.pressed("remote", "single");
+    await flush();
+  };
+  await press();
+  await t.pass(LOST_READING_MS + 5 * MIN); // stays on: nothing is wrong with a remote that is not pressed
+  assert.deepEqual(t.h.sent, ["lamp on"]);
+  await press();
+  await press();
+  assert.deepEqual(t.h.sent, ["lamp on", "lamp off", "lamp on"]);
+  t.h.now += MIN;
+  t.h.values.set("lamp", { value: false, at: t.h.now, fresh: true });
+  t.engine.heard("lamp");
+  await press();
+  assert.deepEqual(t.h.sent.slice(3), ["lamp on"]);
+});
+
+test("a remote button with a time: pressed again the time starts again; many presses are not a loop", async () => {
+  const t = home();
+  t.add("a", onRemote("single", true, { type: "after", min: 10 }));
+  t.engine.pressed("remote", "single");
+  await t.pass(8 * MIN);
+  t.engine.pressed("remote", "single");
+  await t.pass(8 * MIN);
+  assert.ok(!t.h.sent.includes("lamp off"));
+  await t.pass(3 * MIN);
+  assert.equal(t.h.sent.at(-1), "lamp off");
+  for (let i = 0; i < LOOP_RUNS + 5; i++) {
+    t.engine.pressed("remote", "single");
+    await flush();
+  }
+  assert.deepEqual(t.h.disabled, []);
+});
+
+test("a remote button: heating goes back to how it was before the first press", async () => {
+  const t = home();
+  t.h.values.set("heat", { value: { target: 18 }, at: t.h.now, fresh: true });
+  t.add("a", { when: { type: "remote", itemId: "remote", press: "on" }, then: [{ type: "control", itemId: "heat", change: { target: 22 } }], after: { type: "after", min: 10 } });
+  t.engine.pressed("remote", "on");
+  await t.pass(MIN);
+  t.engine.pressed("remote", "on");
+  await t.pass(11 * MIN);
+  assert.equal(t.h.sent.at(-1), 'heat {"target":18}');
+});
+
+test("a remote button: a Condition that is not so stops it, and is written down; a removed remote is a problem", async () => {
+  const t = home(at(12));
+  t.add("a", onRemote("single", true, { type: "stay" }, [{ type: "time", from: "22:00", until: "07:00" }]));
+  t.engine.pressed("remote", "single");
+  await flush();
+  assert.deepEqual(t.h.sent, []);
+  assert.match(t.h.log[0]!, /^a stopped: Did not run\. remote: Single · Not between 22:00 and 07:00$/);
+  t.add("b", { ...onRemote("single", true), when: { type: "remote", itemId: "gone", press: "single" } });
+  assert.equal(t.engine.status("b")!.kind, "problem");
 });

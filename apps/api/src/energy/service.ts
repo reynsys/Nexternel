@@ -192,7 +192,7 @@ async function fillPast(t: Track): Promise<void> {
     const since = Math.max(Date.now() - HISTORY_MS, last ? last + 30 * 60_000 : 0);
     if (since >= Date.now()) return;
     const points = await querySince(at.target.deviceSlug, at.target.entityId, since, isPower(item) ? "mean" : "last");
-    const holdMs = item.connection === "matter" || item.connection === "octopus" ? REPORTS_CHANGES_HOLD_MS : CONNECTIVITY_SENSOR_ACTIVE_MS;
+    const holdMs = item.connection === "matter" || item.connection === "zigbee" || item.connection === "octopus" ? REPORTS_CHANGES_HOLD_MS : CONNECTIVITY_SENSOR_ACTIVE_MS;
     for (const p of points) step(t, p.value, p.at, holdMs);
   } catch (err) {
     log?.warn({ err, item: t.itemId }, "energy: past readings not read");

@@ -32,6 +32,7 @@ export const CAPABILITY_KINDS = [
   "weather",
   "gps",
   "binary_sensor",
+  "remote",
   "enum",
   "text",
   "json",

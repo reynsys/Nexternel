@@ -34,6 +34,8 @@ import { startTelemetry } from "./telemetry/mqtt.js";
 import { devicePath } from "./devices/device-path-store.js";
 import { zherodiusRoutes } from "./routes/zherodius.js";
 import { matterRoutes } from "./routes/matter.js";
+import { zigbeeRoutes } from "./routes/zigbee.js";
+import { ensureZigbeeSchema } from "./zigbee/store.js";
 import { ensureMatterSchema } from "./matter/store.js";
 import { calculatedRoutes } from "./routes/calculated.js";
 import { generalRoutes } from "./routes/general.js";
@@ -228,6 +230,7 @@ await app.register(async (api) => {
   await api.register(octopusRoutes);
   await api.register(zherodiusRoutes);
   await api.register(matterRoutes);
+  await api.register(zigbeeRoutes);
   await api.register(calculatedRoutes);
   await api.register(energyRoutes);
   await api.register(generalRoutes);
@@ -255,6 +258,7 @@ try {
   await ensureDevicesSchema();
   await ensureZherodiusSchema();
   await ensureMatterSchema();
+  await ensureZigbeeSchema();
   await ensureCalculatedSchema();
   await ensureEnergySchema();
   await ensureActivitySchema();
@@ -469,6 +473,10 @@ try {
   void import("./matter/service.js")
     .then((m) => m.startMatter())
     .catch((err) => app.log.warn({ err }, "Matter devices not started"));
+  // Zigbee devices: the line to Zigbee2MQTT, which runs only in homes that have one.
+  void import("./zigbee/service.js")
+    .then((m) => m.startZigbee())
+    .catch((err) => app.log.warn({ err }, "Zigbee devices not started"));
   try {
     await statusEngine.start();
   } catch (err) {

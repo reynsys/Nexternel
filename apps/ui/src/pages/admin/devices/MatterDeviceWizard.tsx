@@ -3,7 +3,6 @@ import {
   Alert,
   Box,
   Button,
-  Checkbox,
   CircularProgress,
   FormControl,
   InputLabel,
@@ -14,15 +13,13 @@ import {
   Typography,
 } from "@mui/material";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import { api, type MatterConnectState, type MatterFoundItem } from "../../../api";
+import { api, type MatterConnectState } from "../../../api";
 import { ButtonRow } from "../../../components/ButtonRow";
 import { DevicesWifiForm } from "../../../components/DevicesWifi";
 import { AREA } from "../../../lib/area-labels";
 import { CODE_TEXT } from "../../../lib/appearance/type";
-import { capabilityKindLabel } from "../../../lib/capability-kind-labels";
 import { insetSx } from "../../../skins/surfaceStyles";
-import { isDeviceControlKind } from "../../../widgets/control/control-view";
-import { controlWord, readingValue, switchWord } from "./device-summary";
+import { FoundItemRow, rowsOf, type FoundRow } from "./FoundItems";
 
 /**
  * Devices → Add device → Matter device, in two steps.
@@ -39,7 +36,7 @@ export function MatterDeviceWizard(props: {
   const [areaId, setAreaId] = useState("");
   const [code, setCode] = useState("");
   const [connect, setConnect] = useState<MatterConnectState | null>(null);
-  const [rows, setRows] = useState<{ item: MatterFoundItem; ticked: boolean; name: string }[]>([]);
+  const [rows, setRows] = useState<FoundRow[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
 
@@ -62,7 +59,7 @@ export function MatterDeviceWizard(props: {
       try {
         const now = await api.matterConnectState();
         if (stopped) return;
-        if (now.step === "found") setRows(now.items.map((item) => ({ item, ticked: true, name: item.name })));
+        if (now.step === "found") setRows(rowsOf(now.items));
         setConnect(now.step === "idle" ? { step: "failed", message: "Nexternel was restarted. Connect the device again.", bluetooth: now.bluetooth } : now);
       } catch {
         // Asked again in a second.
@@ -126,7 +123,7 @@ export function MatterDeviceWizard(props: {
         {rows.length ? (
           <Stack gap={1.5}>
             {rows.map((r, i) => (
-              <ItemRow key={r.item.slug} row={r} onChange={(patch) => setRows((all) => all.map((x, j) => (j === i ? { ...x, ...patch } : x)))} />
+              <FoundItemRow key={r.item.slug} row={r} onChange={(patch) => setRows((all) => all.map((x, j) => (j === i ? { ...x, ...patch } : x)))} />
             ))}
           </Stack>
         ) : (
@@ -231,41 +228,5 @@ function WifiBox() {
         />
       ) : null}
     </Stack>
-  );
-}
-
-function valueWord(item: MatterFoundItem): string {
-  const state = { value: item.value, updatedAt: new Date().toISOString(), quality: "good" as const };
-  if (item.value === null || item.value === undefined) return "—";
-  if (item.kind === "switch") return switchWord(typeof item.value === "boolean" ? (item.value ? "ON" : "OFF") : String(item.value));
-  if (isDeviceControlKind(item.kind)) return controlWord(item.kind, { state });
-  return readingValue({ state, unit: item.unit, kind: item.kind });
-}
-
-function ItemRow(props: { row: { item: MatterFoundItem; ticked: boolean; name: string }; onChange: (patch: { ticked?: boolean; name?: string }) => void }) {
-  const { item, ticked, name } = props.row;
-  const kind = capabilityKindLabel(item.kind);
-  const value = valueWord(item);
-  return (
-    <Box sx={{ display: "grid", gridTemplateColumns: { xs: "36px minmax(0, 1fr)", sm: "36px 150px minmax(0, 1fr)" }, columnGap: 1.25, rowGap: 1, alignItems: "center" }}>
-      <Checkbox checked={ticked} onChange={(e) => props.onChange({ ticked: e.target.checked })} size="small" inputProps={{ "aria-label": kind }} />
-      <Box sx={{ minWidth: 0 }}>
-        <Typography variant="body2" color="text.secondary">
-          {kind}
-        </Typography>
-        <Typography fontWeight="fontWeightBold" noWrap title={value}>
-          {value}
-        </Typography>
-      </Box>
-      <TextField
-        size="small"
-        label="Name"
-        value={name}
-        disabled={!ticked}
-        onChange={(e) => props.onChange({ name: e.target.value })}
-        inputProps={{ maxLength: 100 }}
-        sx={{ gridColumn: { xs: "2 / 3", sm: "auto" } }}
-      />
-    </Box>
   );
 }

@@ -43,13 +43,19 @@ function technical(device: DeviceRecord, board: BoardStatus | null): { label: st
           { label: "Firmware", value: `Zherodius ${device.zherodius.version ?? "not known"}` },
         ]
       : []),
+    ...(device.zigbee
+      ? [
+          { label: "Zigbee address", value: device.zigbee.address },
+          { label: "Firmware", value: device.zigbee.version ?? "Not known" },
+        ]
+      : []),
     ...(device.matter
       ? [
           ...(device.matter.serial ? [{ label: "Serial number", value: device.matter.serial }] : []),
           { label: "Firmware", value: device.matter.version ?? "Not known" },
         ]
       : []),
-    { label: "Network address", value: device.ipAddress ?? "Not known" },
+    ...(device.zigbee ? [] : [{ label: "Network address", value: device.ipAddress ?? "Not known" }]),
     ...(board?.file ? [{ label: "ESPHome settings file", value: board.file }] : []),
     ...(board
       ? [{ label: "Firmware", value: [board.deployedVersion ? `ESPHome ${board.deployedVersion}` : null, board.fingerprint ? `fingerprint ${board.fingerprint}` : null].filter(Boolean).join(" · ") || "Not known" }]

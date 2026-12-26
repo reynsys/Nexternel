@@ -148,6 +148,8 @@ services:
       - home_network_socket:/run/home-network
       # Matter devices: the Matter Server's socket, and its files for the backup
       - matter_data:/matter-data
+      # Zigbee devices: Zigbee2MQTT's start settings, and its files for the backup
+      - zigbee_data:/zigbee-data
     networks:
       - default
       - plugins
@@ -312,6 +314,31 @@ services:
     security_opt:
       - no-new-privileges:true
 
+  # Zigbee devices (optional): runs once the first Zigbee device is added (COMPOSE_PROFILES=zigbee in .env,
+  # kept by Nexternel). It speaks only to the message service and never uses the internet. It may open USB serial
+  # ports only (188 and 166); which one is the Zigbee stick, and waiting for it, is in zigbee/start.sh.
+  zigbee:
+    image: ghcr.io/koenkk/zigbee2mqtt:2.14.4
+    container_name: nexternel-zigbee
+    restart: unless-stopped
+    profiles: ["zigbee"]
+    entrypoint: ["sh", "/zigbee/start.sh"]
+    environment:
+      TZ: ${TZ}
+    volumes:
+      - zigbee_data:/zigbee-data
+      - ./zigbee:/zigbee:ro
+      - /dev:/host-dev:ro
+    device_cgroup_rules:
+      - "c 188:* rmw"
+      - "c 166:* rmw"
+    depends_on:
+      mosquitto:
+        condition: service_started
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+
   # GPS tracking (optional): only runs where COMPOSE_PROFILES=gps is set in .env.
   traccar-db:
     image: postgres:16.15-alpine
@@ -395,6 +422,7 @@ networks:
 
 volumes:
   matter_data:
+  zigbee_data:
   traccar_db_data:
   traccar_logs:
   postgres_data:

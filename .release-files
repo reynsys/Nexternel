@@ -205,6 +205,7 @@ apps/api/src/live/changes.ts
 apps/api/src/live/known-items.ts
 apps/api/src/live/known.test.ts
 apps/api/src/live/known.ts
+apps/api/src/live/presses.ts
 apps/api/src/matter/client.ts
 apps/api/src/matter/items.test.ts
 apps/api/src/matter/items.ts
@@ -303,6 +304,7 @@ apps/api/src/routes/system.ts
 apps/api/src/routes/users.ts
 apps/api/src/routes/weather.ts
 apps/api/src/routes/zherodius.ts
+apps/api/src/routes/zigbee.ts
 apps/api/src/shelly/migrate-prefixes.ts
 apps/api/src/shelly/models.ts
 apps/api/src/shelly/notify.ts
@@ -385,6 +387,14 @@ apps/api/src/zherodius/update-files.ts
 apps/api/src/zherodius/updates.test.ts
 apps/api/src/zherodius/updates.ts
 apps/api/src/zherodius/vectors/noise-ik-aesgcm-sha256.json
+apps/api/src/zigbee/client.ts
+apps/api/src/zigbee/items.test.ts
+apps/api/src/zigbee/items.ts
+apps/api/src/zigbee/products.test-data.json
+apps/api/src/zigbee/restore.ts
+apps/api/src/zigbee/service.ts
+apps/api/src/zigbee/sticks.ts
+apps/api/src/zigbee/store.ts
 apps/api/tsconfig.json
 apps/door-link/Dockerfile
 apps/door-link/link.mjs
@@ -714,6 +724,7 @@ apps/ui/src/pages/admin/devices/devices-panel-styles.ts
 apps/ui/src/pages/admin/devices/device-summary.test.ts
 apps/ui/src/pages/admin/devices/device-summary.ts
 apps/ui/src/pages/admin/devices/DeviceTroubleshootingTab.tsx
+apps/ui/src/pages/admin/devices/FoundItems.tsx
 apps/ui/src/pages/admin/devices/MatterDeviceWizard.tsx
 apps/ui/src/pages/admin/devices/MqttDeviceWizard.tsx
 apps/ui/src/pages/admin/devices/mqtt-guess.test.ts
@@ -729,6 +740,7 @@ apps/ui/src/pages/admin/devices/use-calc-readings.ts
 apps/ui/src/pages/admin/devices/use-capability-values.ts
 apps/ui/src/pages/admin/devices/ZherodiusPairing.tsx
 apps/ui/src/pages/admin/devices/ZherodiusSoftware.tsx
+apps/ui/src/pages/admin/devices/ZigbeeDeviceWizard.tsx
 apps/ui/src/pages/admin/EsphomeAddDeviceWizard.tsx
 apps/ui/src/pages/admin/esphome/BuilderComponentFields.tsx
 apps/ui/src/pages/admin/esphome/BuilderComponentPicker.tsx
@@ -1112,6 +1124,8 @@ docs/images/guide/shelly-add.webp
 docs/images/guide/signin.webp
 docs/images/guide/switch-add.webp
 docs/images/guide/wifi-devices.webp
+docs/images/guide/zigbee-add.webp
+docs/images/guide/zigbee-items.webp
 docs/images/nexternel-icon.png
 docs/images/nexternel-logo-light.png
 docs/images/phone-dark.webp
@@ -1205,4 +1219,5 @@ SECURITY.md
 THIRD_PARTY.md
 traccar/traccar.xml
 VERSION
+zigbee/start.sh
 .release-files

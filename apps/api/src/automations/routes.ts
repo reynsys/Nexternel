@@ -28,11 +28,15 @@ function checkItems(d: AutomationDefinition): void {
   const yesNo = (id: string, where: string) => {
     const c = item(id, where);
     const g = automationItemGroup(c.kind);
-    if (g === "number" || (g === "control" && !controlHasOnOff(c.kind))) throw new AutomationError(`${where}: ${c.name} is not on or off.`);
+    if (g === "number" || g === "remote" || (g === "control" && !controlHasOnOff(c.kind))) throw new AutomationError(`${where}: ${c.name} is not on or off.`);
   };
   for (const [part, where] of [[d.when, AUTOMATION_PARTS.when], ...d.onlyIf.map((c) => [c, AUTOMATION_PARTS.onlyIf] as const)] as const) {
     if (!("itemId" in part)) continue;
-    if (part.type !== "reading") yesNo(part.itemId, where);
+    if (part.type === "remote") {
+      const c = item(part.itemId, where);
+      const presses = (c.features as { presses?: unknown } | null)?.presses;
+      if (c.kind !== "remote" || !Array.isArray(presses) || !presses.includes(part.press)) throw new AutomationError(`${where}: ${c.name} does not have this button.`);
+    } else if (part.type !== "reading") yesNo(part.itemId, where);
     else if (automationItemGroup(item(part.itemId, where).kind) !== "number") throw new AutomationError(`${where}: choose a reading with a number.`);
   }
   // A message's button is checked like an item in Then: it is switched the same way when pressed.

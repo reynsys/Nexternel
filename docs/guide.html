@@ -185,7 +185,7 @@ figcaption { font-size: 14px; color: var(--soft); margin-top: 8px; }
 
       <section class="part" id="need-devices">
         <h3>Devices</h3>
-        <p>Nexternel works with Zherodius boards, Shelly devices, cameras and doorbells, MQTT devices, Matter devices over Wi-Fi and the Octopus Home Mini. Zigbee is coming. See <a href="#devices-kinds">Kinds of device</a>.</p>
+        <p>Nexternel works with Zherodius boards, Shelly devices, cameras and doorbells, MQTT devices, Matter devices over Wi-Fi, Zigbee devices and the Octopus Home Mini. Zigbee devices need a Zigbee stick: see <a href="#devices-zigbee">Zigbee device</a>. For the others, see <a href="#devices-kinds">Kinds of device</a>.</p>
       </section>
 
       <section class="part" id="need-internet">
@@ -1372,8 +1372,7 @@ figcaption { font-size: 14px; color: var(--soft); margin-top: 8px; }
         <p>In <span class="ui">Add device</span>, below the search:</p>
         <ul class="groups">
           <li><span class="ui">Zherodius</span> and <span class="ui">Shelly</span>: see <a href="#first-device">Your first device</a>, and <a href="#devices-shelly">a new Shelly</a> below.</li>
-          <li><span class="ui">Camera or doorbell</span>, <span class="ui">MQTT device</span>, <span class="ui">Matter device</span>, <span class="ui">Octopus Home Mini</span>, <span class="ui">Calculated reading</span> and <span class="ui">Nexternel switch</span>: below.</li>
-          <li><span class="ui">Zigbee device</span>: <span class="ui">Coming soon</span>.</li>
+          <li><span class="ui">Camera or doorbell</span>, <span class="ui">MQTT device</span>, <span class="ui">Matter device</span>, <span class="ui">Zigbee device</span>, <span class="ui">Octopus Home Mini</span>, <span class="ui">Calculated reading</span> and <span class="ui">Nexternel switch</span>: below.</li>
           <li><span class="ui">More kinds</span>: kinds that come with extensions. <span class="ui">Open extensions</span> goes to them.</li>
         </ul>
       </section>
@@ -1451,6 +1450,43 @@ figcaption { font-size: 14px; color: var(--soft); margin-top: 8px; }
         </div>
         <p>A new device is set up over Bluetooth, so the Nexternel server needs Bluetooth and the device must be near it. Without Bluetooth, add the device in another app first, share it from there, and type the new code in Nexternel.</p>
         <p>Not possible yet: Matter over Thread, and Matter locks, buttons, air conditioning, cameras and vacuums.</p>
+      </section>
+
+      <section class="part" id="devices-zigbee">
+        <h3>Zigbee device</h3>
+        <div class="box"><h4>Not yet tested with real devices</h4><p>The Zigbee stick was tested. The devices were pretend ones.</p></div>
+        <p>You need a Zigbee stick: a small USB radio, plugged into the Nexternel server. Tested with the Sonoff Zigbee 3.0 USB Dongle Plus. Other sticks from Sonoff, SMLIGHT, ConBee and Home Assistant are recognised, but not tested.</p>
+        <div class="step">
+          <div>
+            <p class="no">Step 1 of 2</p>
+            <h3>Connect it</h3>
+            <ol>
+              <li>Type a <span class="ui">Name</span> and choose its <span class="ui">Area</span>.</li>
+              <li>Check <span class="ui">Zigbee stick:</span>. It shows the stick by itself once it is plugged in.</li>
+              <li>Press <span class="ui">Connect</span>. The first Zigbee device takes longer: Nexternel downloads the Zigbee service (about 50 MB).</li>
+              <li>When it says <span class="ui">Looking for the device.</span>, put the device in pairing mode, near the stick. The device's own instructions say how; often you hold its button for a few seconds. Nexternel looks for 3 minutes.</li>
+            </ol>
+          </div>
+          <figure><img src="/images/guide/zigbee-add.webp" width="1248" height="918" alt="The Add a Zigbee device window, step 1: Bedroom sensor, looking for the device" loading="lazy"></figure>
+        </div>
+        <div class="step">
+          <div>
+            <p class="no">Step 2 of 2</p>
+            <h3>What it can do</h3>
+            <ol>
+              <li>Tick what you want to use and check each <span class="ui">Name</span>.</li>
+              <li>Press <span class="ui">Add device</span>.</li>
+            </ol>
+          </div>
+          <figure><img src="/images/guide/zigbee-items.webp" width="1248" height="848" alt="Step 2: Temperature, Humidity and Battery ticked, Add device" loading="lazy"></figure>
+        </div>
+        <ul class="groups">
+          <li><b>Remote buttons</b> start automations. See <span class="ui">Remote</span> under <a href="#automations-add">Add an automation</a>.</li>
+          <li><b>If the stick is unplugged</b>, its devices show <span class="ui">Offline</span> after about half a minute. They come back by themselves when it is plugged in again, in any USB port.</li>
+          <li><b>Keep the same stick.</b> Your Zigbee devices belong to it: Nexternel does not take another one while you have Zigbee devices.</li>
+          <li><b>Backups</b> include your Zigbee devices. On a new server, plug the same stick in.</li>
+        </ul>
+        <p>Not possible yet: Zigbee locks, air conditioning, blinds that do not report their position, and fans with named speeds only.</p>
       </section>
 
       <section class="part" id="devices-octopus">
@@ -1584,6 +1620,7 @@ figcaption { font-size: 14px; color: var(--soft); margin-top: 8px; }
                 <ul>
                   <li><span class="ui">Reading</span>: a number going <span class="ui">Above</span> or <span class="ui">Below</span> a <span class="ui">Value</span>, or a door, motion or presence being so.</li>
                   <li><span class="ui">Switch</span>: a switch turning on or off.</li>
+                  <li><span class="ui">Remote</span>: a <span class="ui">Button</span> on a Zigbee remote. It is there once you have one.</li>
                   <li><span class="ui">Time</span>: a time of day, on the days you choose.</li>
                   <li><span class="ui">Sunrise / sunset</span>: on the days you choose. The first time, type your <span class="ui">Town or postcode</span>; only this search needs the internet.</li>
                   <li><span class="ui">Press to Start</span>: a switch on a dashboard. See <a href="#automations-press">One press, several things</a>.</li>
@@ -1622,7 +1659,7 @@ figcaption { font-size: 14px; color: var(--soft); margin-top: 8px; }
             <p class="no">Step 5 of 5</p>
             <h3>Reset, and save</h3>
             <ol>
-              <li><span class="ui">Reset</span>: what happens afterwards. <span class="ui">Nothing</span> leaves it as it is. The others turn it back after a time (<span class="ui">After (min)</span>), at a time (<span class="ui">At</span>), or when the trigger is no longer so, for example <span class="ui">Turn off when below</span>.</li>
+              <li><span class="ui">Reset</span>: what happens afterwards. <span class="ui">Nothing</span> leaves it as it is. The others turn it back after a time (<span class="ui">After (min)</span>), at a time (<span class="ui">At</span>), or when the trigger is no longer so, for example <span class="ui">Turn off when below</span>. With a remote: <span class="ui">Turn off when pressed again</span>.</li>
               <li>Read the sentence above the buttons: it says what Nexternel will do.</li>
               <li>Press <span class="ui">Save</span>.</li>
             </ol>

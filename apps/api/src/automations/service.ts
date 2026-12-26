@@ -8,6 +8,7 @@ import { logActivity, switchedBy } from "../activity/activity.js";
 import { act, type SwitchAction } from "../live/act.js";
 import { publishChange } from "../live/changes.js";
 import { knownItems } from "../live/known-items.js";
+import { subscribePresses } from "../live/presses.js";
 import { getCameraPlay } from "../cameras/service.js";
 import { go2rtcFrame } from "../cameras/go2rtc.js";
 import { addNotification } from "../notifications/service.js";
@@ -72,6 +73,7 @@ const deps: EngineDeps = {
   now: () => Date.now(),
   wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   known: knownItems.known,
+  exists: (id) => knownItems.item(id) !== null,
   label: (id) => automationItemLabel(id, knownItems.words()),
   stateText: (id, is) => stateText(knownItems.item(id)?.kind, is),
   switchedBy,
@@ -130,6 +132,7 @@ export const automations = {
     await reload();
     // Told after the device path has finished with the report (who switched it, the waiting press).
     subscribeLive(({ state }) => engine?.heard(state.capabilityId));
+    subscribePresses((itemId, press) => engine?.pressed(itemId, press));
     setInterval(() => {
       try {
         engine?.tick();

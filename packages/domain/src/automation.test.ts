@@ -131,3 +131,12 @@ test("Press to Start: several devices at once, in words; Reset only at a time", 
   assert.equal(w.sentence, "When its Button is pressed: turn on Car charger and turn on Living Room Lights Ceiling light at 30%. Turn off Car charger and Living Room Lights Ceiling light after 20 min.");
   assert.throws(() => parseAutomation({ ...scene, after: { type: "back", forMin: 5 } }), /choose a time/);
 });
+
+test("a remote's button, in words; Reset can be pressing it again", () => {
+  const remote: AutomationItem[] = [...items, { id: "r", name: "Buttons", deviceName: "Hall remote", kind: "remote", unit: null }];
+  const d = { when: { type: "remote", itemId: "r", press: "button_1_double" }, then: [{ type: "switch", itemId: "car", on: true }], after: { type: "back" } };
+  const made = parseAutomation(d);
+  assert.deepEqual(made.after, { type: "back", forMin: 0 });
+  assert.equal(describeAutomation(made, remote).sentence, "When “Button 1 double” is pressed on Hall remote: turn on Car charger. Turn off Car charger when “Button 1 double” is pressed again.");
+  assert.throws(() => parseAutomation({ ...d, when: { type: "remote", itemId: "r" } }), (e: unknown) => e instanceof AutomationError && e.field === "when.press");
+});

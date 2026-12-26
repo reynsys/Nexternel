@@ -22,6 +22,8 @@ async function sender(connection: Connection): Promise<ItemSender> {
       return (await import("../zherodius/service.js")).zherodius.sender;
     case "matter":
       return (await import("../matter/service.js")).matterSender;
+    case "zigbee":
+      return (await import("../zigbee/service.js")).zigbeeSender;
     case "extension":
       return (await import("../plugins/devices.js")).extensionSender;
     case "nexternel":
@@ -52,8 +54,8 @@ let exemptCache: Set<string> | null = null;
 let exemptCacheAt = 0;
 
 /**
- * Readings not aged out here: the Octopus meter is read on its own poll schedule, and a Matter device reports only
- * what changes (the Matter Server itself says when the device stops answering); a calculated reading judges the
+ * Readings not aged out here: the Octopus meter is read on its own poll schedule, and a Matter or Zigbee device reports
+ * only what changes (its own service says when the device stops answering); a calculated reading judges the
  * readings it is made from itself, and a Nexternel switch has no device that could go quiet.
  */
 async function itemsExemptFromFreshness(): Promise<Set<string>> {
@@ -61,7 +63,7 @@ async function itemsExemptFromFreshness(): Promise<Set<string>> {
   if (exemptCache && now - exemptCacheAt < 60_000) return exemptCache;
   try {
     const r = await getPool().query<{ id: string }>(
-      `SELECT c.id FROM capabilities c JOIN devices d ON d.id = c.device_id WHERE d.connection IN ('octopus', 'matter', 'calculated', 'nexternel')`
+      `SELECT c.id FROM capabilities c JOIN devices d ON d.id = c.device_id WHERE d.connection IN ('octopus', 'matter', 'zigbee', 'calculated', 'nexternel')`
     );
     exemptCache = new Set(r.rows.map((row) => row.id));
     exemptCacheAt = now;

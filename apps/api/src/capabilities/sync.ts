@@ -71,7 +71,7 @@ export async function syncCapabilitiesFromLegacy(): Promise<{
          command_topic = NULL,
          value_map = EXCLUDED.value_map,
          updated_at = NOW()`,
-      // value_map: how a hand-added MQTT device's message is read (mqtt-devices/values.ts); {} for every other.
+      // value_map: how a hand-added MQTT device's message is read (mqtt-devices/values.ts), or a remote's buttons; {} for every other.
       [capabilityId, s.mqtt_state_topic, s.value_map ?? {}]
     );
     sensorCount += 1;

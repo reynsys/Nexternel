@@ -2,6 +2,15 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.21.1 — 26/12/2026
+
+- **Add Zigbee devices.** Plug a Zigbee stick into the Nexternel server, then Devices → Add device → **Zigbee device**. Put the device in pairing mode, tick what you want to use and press Add device. Plugs, switches, lights, blinds, heating, sensors and remotes can be added.
+- **Not yet tested with real devices.** The Sonoff Zigbee 3.0 USB Dongle Plus was tested; the devices were pretend ones.
+- **Remote buttons start automations:** choose the new trigger **Remote** and one of its buttons. Reset can undo it when the button is pressed again.
+- Nexternel needs the internet once, when you add your first Zigbee device, to download the Zigbee service (about 50 MB). After that Zigbee works without the internet. Your backups include your Zigbee devices.
+- **When the stick is unplugged,** its devices show Offline after about half a minute, and come back by themselves when it is plugged in again.
+- Not possible yet: Zigbee locks, air conditioning, blinds that do not report their position, and fans with named speeds only.
+
 ## V5.20.9 — 26/12/2026
 
 - **Backups are made even when something cannot be read.** If the keys of your Matter devices are lost or damaged, everything else is still backed up. Before, no backup was made at all.

@@ -54,6 +54,8 @@ export type DeviceDetail = {
     /** The device no longer accepts this Nexternel: "forgotten" (removed on its page) or "reset"; null: fine. Offer Reconnect. */
     needsPairing: "forgotten" | "reset" | null;
   } | null;
+  /** A Zigbee device: what it says about itself. */
+  zigbee: { maker: string | null; model: string | null; description: string | null; version: string | null; battery: boolean; address: string } | null;
   /** A Matter device: what it says about itself. */
   matter: { maker: string | null; model: string | null; serial: string | null; version: string | null; network: string | null } | null;
   /** A calculated reading: what it is and the items it is made from (calculated/store.ts). */
@@ -134,6 +136,7 @@ type DeviceRow = {
   zh_address: string | null;
   zh_hub_name: string | null;
   matter: DeviceDetail["matter"];
+  zigbee: DeviceDetail["zigbee"];
   calculated: DeviceDetail["calculated"];
 };
 
@@ -149,11 +152,13 @@ export async function listDevicesDetailed(): Promise<DeviceDetail[]> {
             d.esphome_management_mode, d.esphome_lifecycle_state, d.esphome_yaml_path,
             z.serial AS zh_serial, z.version AS zh_version, z.address AS zh_address, z.hub_name AS zh_hub_name,
             CASE WHEN mt.device_id IS NOT NULL THEN json_build_object('maker', mt.maker, 'model', mt.model, 'serial', mt.serial, 'version', mt.version, 'network', mt.network) END AS matter,
+            CASE WHEN zg.device_id IS NOT NULL THEN json_build_object('maker', zg.maker, 'model', zg.model, 'description', zg.description, 'version', zg.version, 'battery', zg.battery, 'address', zg.ieee) END AS zigbee,
             CASE WHEN cr.device_id IS NOT NULL THEN json_build_object('op', cr.op, 'whenMissing', cr.when_missing, 'sources', cr.sources, 'broken', cr.broken) END AS calculated
      FROM devices d
      LEFT JOIN rooms r ON r.id = d.room_id
      LEFT JOIN zherodius_pairings z ON z.device_id = d.id
      LEFT JOIN matter_devices mt ON mt.device_id = d.id
+     LEFT JOIN zigbee_devices zg ON zg.device_id = d.id
      LEFT JOIN calculated_readings cr ON cr.device_id = d.id
      ORDER BY d.name ASC`
   );
@@ -335,6 +340,7 @@ export async function listDevicesDetailed(): Promise<DeviceDetail[]> {
         ? { serial: d.zh_serial, version: d.zh_version, address: d.zh_address ?? "", hubName: d.zh_hub_name, needsPairing: needsPairing(d.id) }
         : null,
       matter: d.matter,
+      zigbee: d.zigbee,
       calculated: d.calculated,
       ipAddress: d.ip_address,
       macAddress: d.mac_address,
@@ -861,6 +867,11 @@ export async function deleteDevice(
     const { removeMatterDevice } = await import("../matter/service.js");
     await removeMatterDevice(id);
   }
+  // A Zigbee device is told to leave the Zigbee network.
+  if (row?.firmware_type === "zigbee") {
+    const { removeZigbeeDevice } = await import("../zigbee/service.js");
+    await removeZigbeeDevice(id);
+  }
 
   const result = await getPool().query(`DELETE FROM devices WHERE id = $1 RETURNING id`, [
     id,
@@ -1021,12 +1032,13 @@ export async function renameRelay(relayId: string, name: string): Promise<boolea
   return renameCapabilityBySource("relay", relayId, name);
 }
 
-/** A Matter device says itself what it has: an item its owner removed stays away. */
-async function leaveOutOfMatter(deviceId: string, table: "sensors" | "relays", itemId: string): Promise<void> {
-  await getPool().query(
-    `UPDATE matter_devices SET left_out = array_append(left_out, (SELECT slug FROM ${table} WHERE id = $2)) WHERE device_id = $1`,
-    [deviceId, itemId]
-  );
+/** A Matter or Zigbee device says itself what it has: an item its owner removed stays away. */
+async function leaveOutOfPlan(deviceId: string, table: "sensors" | "relays", itemId: string): Promise<void> {
+  for (const kept of ["matter_devices", "zigbee_devices"])
+    await getPool().query(
+      `UPDATE ${kept} SET left_out = array_append(left_out, (SELECT slug FROM ${table} WHERE id = $2)) WHERE device_id = $1`,
+      [deviceId, itemId]
+    );
 }
 
 /** Your own name for a sensor. The sensor keeps the device's name, so device updates cannot undo it. */
@@ -1042,7 +1054,7 @@ export async function deleteSensor(deviceId: string, sensorId: string): Promise<
     deviceId,
   ]);
   if ((owned.rowCount ?? 0) === 0) return false;
-  await leaveOutOfMatter(deviceId, "sensors", sensorId);
+  await leaveOutOfPlan(deviceId, "sensors", sensorId);
   await pool.query(`DELETE FROM capabilities WHERE source_type = 'sensor' AND source_id = $1`, [
     sensorId,
   ]);
@@ -1057,7 +1069,7 @@ export async function deleteRelay(deviceId: string, relayId: string): Promise<bo
     deviceId,
   ]);
   if ((owned.rowCount ?? 0) === 0) return false;
-  await leaveOutOfMatter(deviceId, "relays", relayId);
+  await leaveOutOfPlan(deviceId, "relays", relayId);
   await pool.query(`DELETE FROM capabilities WHERE source_type = 'relay' AND source_id = $1`, [
     relayId,
   ]);

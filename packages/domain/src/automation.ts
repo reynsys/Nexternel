@@ -15,6 +15,8 @@ export type AutomationWhen =
   /** A time ("07:00") on these days (0 = Sunday). */
   | { type: "time"; at: string; days: number[] }
   | { type: "sun"; event: "sunrise" | "sunset"; days: number[] }
+  /** A press on a remote button; `press` is the remote's own word for it ("single", "button_1_double"). */
+  | { type: "remote"; itemId: string; press: string }
   /** Someone presses its Button on a dashboard (Press to Start). */
   | { type: "press" };
 
@@ -49,7 +51,7 @@ export type AutomationAfter =
   | { type: "stay" }
   | { type: "after"; min: number }
   | { type: "at"; at: string }
-  /** When the When is over, for `forMin` minutes. `value`: the limit to come back past (numbers only). */
+  /** When the When is over, for `forMin` minutes (a remote button: when it is pressed again). `value`: the limit to come back past (numbers only). */
   | { type: "back"; value?: number; forMin: number };
 
 export type AutomationDefinition = {
@@ -76,9 +78,10 @@ export type AutomationItem = {
 const YES_NO_KINDS = new Set(["door", "motion", "binary_sensor", "alarm"]);
 const CONTROL_KINDS = new Set(["thermostat", "light", "climate", "cover", "fan"]);
 
-export type AutomationItemGroup = "number" | "yesno" | "switch" | "control";
+export type AutomationItemGroup = "number" | "yesno" | "switch" | "control" | "remote";
 export function automationItemGroup(kind: string): AutomationItemGroup {
   if (kind === "switch") return "switch";
+  if (kind === "remote") return "remote";
   if (CONTROL_KINDS.has(kind)) return "control";
   return YES_NO_KINDS.has(kind) ? "yesno" : "number";
 }
@@ -90,7 +93,7 @@ export function controlHasOnOff(kind: string): boolean {
 
 /**
  * A part of an automation that is missing or wrong. `field` says which box (for the screen to mark it):
- * "name", "when.item", "when.value", "when.forMin", "when.at", "when.days", "when.place",
+ * "name", "when.item", "when.press", "when.value", "when.forMin", "when.at", "when.days", "when.place",
  * "onlyIf.<n>.item|value|from|until", "then" (nothing in it), "then.<n>.item|do|value|text",
  * "then.<n>.button.item|do|value", "after.type|min|at|value|forMin". `note`: the words for under that box.
  */
@@ -154,6 +157,12 @@ function parseWhen(raw: unknown): AutomationWhen {
       return { type: "sun", event: w.event === "sunrise" ? "sunrise" : "sunset", days: days(w.days) };
     case "press":
       return { type: "press" };
+    case "remote":
+      return {
+        type: "remote",
+        itemId: itemId(w.itemId, at(P, "when.item"), "a remote"),
+        press: typeof w.press === "string" && w.press ? w.press.slice(0, 100) : fail(at(P, "when.press"), "choose a button"),
+      };
     default:
       return fail(at(P, "when.kind"), "choose what starts it");
   }
@@ -235,6 +244,7 @@ function parseAfter(raw: unknown, when: AutomationWhen, then: AutomationAction[]
   if (a.type === "at") return { type: "at", at: clock(a.at, at(P, "after.at")) };
   if (a.type === "back") {
     if (when.type === "time" || when.type === "sun" || when.type === "press") fail(at(P, "after.type"), "choose a time");
+    if (when.type === "remote") return { type: "back", forMin: 0 };
     const forMin = minutes(a.forMin, at(P, "after.forMin"), 0);
     if (when.type !== "reading") return { type: "back", forMin };
     const value = number(a.value, at(P, "after.value"));
@@ -272,10 +282,17 @@ export function deviceItemName(deviceName: string, name: string, between = " "):
   return deviceName.trim().toLowerCase() === name.trim().toLowerCase() ? name : `${deviceName}${between}${name}`;
 }
 
+/** A remote's own word for a press, on screen: "button_1_double" is "Button 1 double". */
+export function pressWord(press: string): string {
+  const s = press.replace(/[_-]+/g, " ").trim();
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
 /** An item's name in a sentence: its own name when that is enough, else with its device. */
 export function automationItemLabel(id: string, items: readonly AutomationItem[]): string {
   const item = items.find((i) => i.id === id);
   if (!item) return "a removed device";
+  if (item.kind === "remote") return item.customName ? item.name : item.deviceName;
   const same = (n: string) => n.trim().toLowerCase() === item.name.trim().toLowerCase();
   const unique = items.filter((i) => same(i.name)).length === 1;
   const group = automationItemGroup(item.kind);
@@ -351,6 +368,8 @@ export function describeAutomation(d: AutomationDefinition, items: readonly Auto
             : `${label(w.itemId)} is turned ${w.is ? "on" : "off"}`
           : w.type === "time"
             ? `${clockText(w.at)}${daysText(w.days)}`
+            : w.type === "remote"
+              ? `“${pressWord(w.press)}” is pressed on ${label(w.itemId)}`
             : w.type === "sun"
               ? `${w.event === "sunrise" ? "Sunrise" : "Sunset"}${daysText(w.days)}`
               : PRESS_TO_START;
@@ -376,7 +395,9 @@ export function describeAutomation(d: AutomationDefinition, items: readonly Auto
           ? `when ${label(w.itemId)} is ${w.is === "above" ? "below" : "above"} ${f.value}${unit(w.itemId)}${held(f.forMin)}`
           : f.type === "back" && (w.type === "state" || w.type === "switch")
             ? `when ${label(w.itemId)} ${stateText(kind(w.itemId), !w.is)}${held(f.forMin)}`
-            : null;
+            : f.type === "back" && w.type === "remote"
+              ? `when “${pressWord(w.press)}” is pressed again`
+              : null;
   const undoText = (Object.keys(UNDO_WORDS) as AutomationUndo[])
     .map((u) => ({ u, names: undo.filter((x) => x.u === u).map((x) => x.name) }))
     .filter((x) => x.names.length)

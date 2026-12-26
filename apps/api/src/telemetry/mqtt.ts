@@ -250,7 +250,7 @@ function applyPresenceTopic(topic: string, payload: string): boolean {
  * address, an item's or a hand-added device's online message. The add window lists only the others.
  */
 export function isTopicKnown(topic: string): boolean {
-  if (topic.startsWith("$SYS/")) return true;
+  if (topic.startsWith("$SYS/") || topic.startsWith("nexternel-zigbee/")) return true;
   const root = installationMqttRoot();
   if (topic === root || topic.startsWith(`${root}/`)) return true;
   if (topicIndex.has(topic) || presenceTopics.has(topic) || sentTopics.has(topic)) return true;

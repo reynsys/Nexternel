@@ -34,7 +34,7 @@ export type CapabilityRow = {
   area_id: string | null;
   group_id: string | null;
   service_id: string | null;
-  /** What a device control can do (null for readings and plain switches). */
+  /** What a device control can do, or the buttons of a remote ({ presses }); null for readings and plain switches. */
   features: Record<string, unknown> | null;
 };
 
@@ -46,7 +46,7 @@ export async function listCapabilities(): Promise<CapabilityRow[]> {
             c.system_id, c.area_id, c.group_id, c.service_id,
             b.state_topic, b.command_topic,
             COALESCE(d.firmware_type, 'esphome') AS firmware_type, d.connection,
-            dc.features
+            CASE WHEN c.kind = 'remote' THEN b.value_map ELSE dc.features END AS features
      FROM capabilities c
      JOIN devices d ON d.id = c.device_id
      LEFT JOIN rooms r ON r.id = d.room_id

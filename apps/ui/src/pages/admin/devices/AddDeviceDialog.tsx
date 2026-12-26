@@ -36,6 +36,7 @@ import { ZherodiusPaired, ZherodiusPairing, type Paired } from "./ZherodiusPairi
 import { CalculatedReadingForm } from "./CalculatedReadingForm";
 import { NexternelSwitchForm } from "./NexternelSwitchForm";
 import { MatterDeviceWizard } from "./MatterDeviceWizard";
+import { ZigbeeDeviceWizard } from "./ZigbeeDeviceWizard";
 import { MqttDeviceWizard } from "./MqttDeviceWizard";
 
 /** What happens to one device while it is being brought in. */
@@ -62,13 +63,7 @@ export type AddDeviceDialogProps = {
   ) => Promise<void>;
 };
 
-type Stage = "start" | "searching" | "results" | "shelly" | "zherodius" | "paired" | "soon" | "more" | "mqtt" | "matter" | "calculated" | "nexternel";
-
-/** Kinds that have a tile but can't be added yet. */
-type SoonKind = "zigbee";
-const SOON: Record<SoonKind, { title: string }> = {
-  zigbee: { title: "Zigbee device" },
-};
+type Stage = "start" | "searching" | "results" | "shelly" | "zherodius" | "paired" | "more" | "mqtt" | "matter" | "zigbee" | "calculated" | "nexternel";
 
 /** The plain sentence that says what bringing this device in does. */
 export function bringInSentence(d: FoundDevice): string {
@@ -220,7 +215,6 @@ export function AddDeviceDialog(props: AddDeviceDialogProps) {
   const [bringing, setBringing] = useState(false);
   const [showExisting, setShowExisting] = useState(false);
   const [shellyStep, setShellyStep] = useState<ShellyGuideStep>(1);
-  const [soon, setSoon] = useState<SoonKind>("zigbee");
   const [pairing, setPairing] = useState<FoundDevice | null>(null);
   const [paired, setPaired] = useState<Paired | null>(null);
   /** Found devices added in this window (by key → the new device's id). */
@@ -295,7 +289,7 @@ export function AddDeviceDialog(props: AddDeviceDialogProps) {
     }
   }
 
-  const tile = (o: { key: string; title: string; icon: React.ReactNode; ready?: boolean; soon?: boolean; go: () => void }) => (
+  const tile = (o: { key: string; title: string; icon: React.ReactNode; ready?: boolean; go: () => void }) => (
     <ButtonBase
       key={o.key}
       onClick={o.go}
@@ -316,13 +310,12 @@ export function AddDeviceDialog(props: AddDeviceDialogProps) {
       ]}
     >
       <Stack direction="row" justifyContent="space-between" alignItems="flex-start" gap={1}>
-        <Box sx={{ opacity: o.soon ? 0.6 : 1, display: "flex" }} aria-hidden>
+        <Box sx={{ display: "flex" }} aria-hidden>
           {o.icon}
         </Box>
         {o.ready ? <Chip size="small" variant="outlined" color="success" label="Ready" /> : null}
-        {o.soon ? <Chip size="small" variant="outlined" label="Coming soon" /> : null}
       </Stack>
-      <Typography fontWeight="fontWeightMedium" sx={{ opacity: o.soon ? 0.75 : 1 }}>
+      <Typography fontWeight="fontWeightMedium">
         {o.title}
       </Typography>
     </ButtonBase>
@@ -374,6 +367,13 @@ export function AddDeviceDialog(props: AddDeviceDialogProps) {
           go: () => setStage("matter"),
         })}
         {tile({
+          key: "zigbee",
+          title: "Zigbee device",
+          icon: <HubOutlinedIcon />,
+          ready: true,
+          go: () => setStage("zigbee"),
+        })}
+        {tile({
           key: "octopus",
           title: "Octopus Home Mini",
           icon: <CloudOutlinedIcon />,
@@ -398,16 +398,6 @@ export function AddDeviceDialog(props: AddDeviceDialogProps) {
           go: () => setStage("nexternel"),
         })}
         {tile({
-          key: "zigbee",
-          title: SOON.zigbee.title,
-          icon: <HubOutlinedIcon />,
-          soon: true,
-          go: () => {
-            setSoon("zigbee");
-            setStage("soon");
-          },
-        })}
-        {tile({
           key: "more",
           title: "More kinds",
           icon: <ExtensionOutlinedIcon />,
@@ -426,7 +416,7 @@ export function AddDeviceDialog(props: AddDeviceDialogProps) {
       maxWidth="sm"
     >
       <DialogTitle>
-        {stage === "shelly" ? "Add a Shelly" : stage === "zherodius" ? "Add a Zherodius device" : stage === "mqtt" ? "Add an MQTT device" : stage === "matter" ? "Add a Matter device" : stage === "calculated" ? "Add a calculated reading" : stage === "nexternel" ? "Add a Nexternel switch" : "Add a device"}
+        {stage === "shelly" ? "Add a Shelly" : stage === "zherodius" ? "Add a Zherodius device" : stage === "mqtt" ? "Add an MQTT device" : stage === "matter" ? "Add a Matter device" : stage === "zigbee" ? "Add a Zigbee device" : stage === "calculated" ? "Add a calculated reading" : stage === "nexternel" ? "Add a Nexternel switch" : "Add a device"}
       </DialogTitle>
       <DialogContent>
         <Stack gap={2.5} sx={{ mt: 0.5 }}>
@@ -500,6 +490,17 @@ export function AddDeviceDialog(props: AddDeviceDialogProps) {
             />
           ) : null}
 
+          {stage === "zigbee" ? (
+            <ZigbeeDeviceWizard
+              areas={props.areas}
+              onLeave={reset}
+              onFinished={(id) => {
+                finish();
+                props.onDeviceAdded(id);
+              }}
+            />
+          ) : null}
+
           {stage === "shelly" ? (
             <ShellyGuide
               step={shellyStep}
@@ -542,18 +543,6 @@ export function AddDeviceDialog(props: AddDeviceDialogProps) {
                 setStage("results");
               }}
             />
-          ) : null}
-
-          {stage === "soon" ? (
-            <Stack gap={2}>
-              <Typography variant="h6">{SOON[soon].title}: coming soon</Typography>
-              <ButtonRow justifyContent="space-between">
-                <Button onClick={reset}>Back</Button>
-                <Button variant="contained" startIcon={<SearchIcon />} onClick={() => void search()}>
-                  Search this network
-                </Button>
-              </ButtonRow>
-            </Stack>
           ) : null}
 
           {stage === "more" ? (
@@ -732,7 +721,7 @@ export function AddDeviceDialog(props: AddDeviceDialogProps) {
           </>
         ) : stage === "start" ? (
           <Button onClick={finish}>Cancel</Button>
-        ) : stage === "zherodius" || stage === "paired" || stage === "mqtt" || stage === "matter" || stage === "calculated" || stage === "nexternel" ? null : (
+        ) : stage === "zherodius" || stage === "paired" || stage === "mqtt" || stage === "matter" || stage === "zigbee" || stage === "calculated" || stage === "nexternel" ? null : (
           <Button onClick={close}>Close</Button>
         )}
       </DialogActions>

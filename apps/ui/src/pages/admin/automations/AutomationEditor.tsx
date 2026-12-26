@@ -3,7 +3,7 @@ import { Alert, Autocomplete, Box, Button, Dialog, DialogActions, DialogContent,
 import AddIcon from "@mui/icons-material/Add";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import PlayArrowRoundedIcon from "@mui/icons-material/PlayArrowRounded";
-import { AUTOMATION_NAME_MAX, AUTOMATION_PARTS, AutomationError, PRESS_TO_START, automationItemGroup, describeAutomation, type AutomationItem } from "@nexternel/domain";
+import { AUTOMATION_NAME_MAX, AUTOMATION_PARTS, AutomationError, PRESS_TO_START, automationItemGroup, describeAutomation, pressWord, type AutomationItem } from "@nexternel/domain";
 import { api, type AutomationPlace, type Capability } from "../../../api";
 import { ButtonRow } from "../../../components/ButtonRow";
 import { ItemPicker } from "../../../components/ItemPicker";
@@ -11,7 +11,7 @@ import { PanelTile } from "../../../components/PanelTile";
 import { PlaceSearch } from "../../../components/PlaceSearch";
 import { Segmented } from "../../../components/Segmented";
 import { parseCapabilityReading, yesNoWord } from "../../../panels/parse-capability-reading";
-import { actionsFor, canBeTold, isOnOff, isReading, newAction, newCheck, toDefinition, toThen, undoWord, type Draft, type DraftAction, type DraftAfter, type DraftCheck, type DraftWhen, type WhenKind } from "./draft";
+import { actionsFor, canBeTold, isOnOff, isReading, isRemote, newAction, newCheck, pressesOf, toDefinition, toThen, undoWord, type Draft, type DraftAction, type DraftAfter, type DraftCheck, type DraftWhen, type WhenKind } from "./draft";
 
 const DAYS = [["Mon", 1], ["Tue", 2], ["Wed", 3], ["Thu", 4], ["Fri", 5], ["Sat", 6], ["Sun", 0]] as const;
 
@@ -214,6 +214,7 @@ export function AutomationEditor({
   const words: AutomationItem[] = items;
   const readings = useMemo(() => items.filter(isReading), [items]);
   const onOff = useMemo(() => items.filter(isOnOff), [items]);
+  const remotes = useMemo(() => items.filter(isRemote), [items]);
   const tellable = useMemo(() => items.filter(canBeTold), [items]);
 
   const made = useMemo(() => {
@@ -297,7 +298,9 @@ export function AutomationEditor({
     return run(async () => setTried((await api.tryAutomation(toThen(d, byId))).results), "Could not try it");
   };
   const unit = whenItem?.unit ? ` (${whenItem.unit})` : "";
-  const backLabel = whenNumber
+  const backLabel = w.kind === "remote"
+    ? "when pressed again"
+    : whenNumber
     ? `when ${w.is === "above" ? "below" : "above"}`
     : `when ${yesNoWord(w.kind === "switch" ? "switch" : whenItem?.kind, !w.yes).toLowerCase()}`;
 
@@ -330,8 +333,8 @@ export function AutomationEditor({
             <Segmented<WhenKind>
               label={AUTOMATION_PARTS.when}
               value={w.kind}
-              onChange={(kind) => setWhen({ kind, itemId: "", forMin: kind === "switch" ? "0" : "5" })}
-              options={[{ value: "reading", label: "Reading" }, { value: "switch", label: "Switch" }, { value: "time", label: "Time" }, { value: "sun", label: "Sunrise / sunset" }, { value: "press", label: PRESS_TO_START }]}
+              onChange={(kind) => setWhen({ kind, itemId: kind === "remote" && remotes.length === 1 ? remotes[0]!.id : "", press: "", forMin: kind === "switch" ? "0" : "5" })}
+              options={[{ value: "reading", label: "Reading" }, { value: "switch", label: "Switch" }, ...(remotes.length || w.kind === "remote" ? [{ value: "remote" as const, label: "Remote" }] : []), { value: "time", label: "Time" }, { value: "sun", label: "Sunrise / sunset" }, { value: "press", label: PRESS_TO_START }]}
             />
             {w.kind === "reading" || w.kind === "switch" ? (
               <>
@@ -359,6 +362,18 @@ export function AutomationEditor({
                     )}
                     <NumberBox label="For (min)" field="when.forMin" value={w.forMin} onChange={(forMin) => setWhen({ forMin })} />
                     {w.kind === "reading" ? <Now item={whenItem} /> : null}
+                  </Row>
+                ) : null}
+              </>
+            ) : w.kind === "remote" ? (
+              <>
+                <ItemBox label="Remote" field="when.item" items={remotes} value={w.itemId} onChange={(itemId) => setWhen({ itemId, press: "" })} />
+                {whenItem ? (
+                  <Row>
+                    <Choice label="Button" field="when.press" value={w.press} width={260} options={[...new Set([...pressesOf(whenItem), ...(w.press ? [w.press] : [])])].map((p) => ({ value: p, label: pressWord(p) }))} onChange={(press) => setWhen({ press })} />
+                    <Typography variant="body2" color="text.secondary">
+                      Last pressed: {parseCapabilityReading(whenItem).value}
+                    </Typography>
                   </Row>
                 ) : null}
               </>
@@ -551,13 +566,13 @@ export function AutomationEditor({
                     { value: "stay", label: "Nothing" },
                     { value: "after", label: `${undo} after a time` },
                     { value: "at", label: `${undo} at` },
-                    ...(whenItem && (w.kind === "reading" || w.kind === "switch") ? [{ value: "back", label: `${undo} ${backLabel}` }] : []),
+                    ...(whenItem && (w.kind === "reading" || w.kind === "switch" || w.kind === "remote") ? [{ value: "back", label: `${undo} ${backLabel}` }] : []),
                   ]}
                   onChange={(v) => setAfter({ type: v as DraftAfter["type"], ...(v === "back" && d.after.value === "" ? { value: w.value } : {}) })}
                 />
                 {d.after.type === "after" ? <NumberBox label="After (min)" field="after.min" value={d.after.min} onChange={(min) => setAfter({ min })} /> : null}
                 {d.after.type === "at" ? <TimeBox label="At" field="after.at" value={d.after.at} onChange={(at) => setAfter({ at })} /> : null}
-                {d.after.type === "back" ? (
+                {d.after.type === "back" && w.kind !== "remote" ? (
                   <>
                     {whenNumber ? <NumberBox label={`Value${unit}`} field="after.value" value={d.after.value} onChange={(value) => setAfter({ value })} /> : null}
                     <NumberBox label="For (min)" field="after.forMin" value={d.after.forMin} onChange={(forMin) => setAfter({ forMin })} />

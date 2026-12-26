@@ -1,6 +1,7 @@
 /**
  * Optional parts of Nexternel: services that run only in homes that use them, started and stopped by Nexternel
- * itself so nobody needs a terminal. GPS tracking comes with its extension, Matter with the first Matter device.
+ * itself so nobody needs a terminal. GPS tracking comes with its extension, Matter with the first Matter device,
+ * Zigbee with the first Zigbee device.
  * Only the parts listed here can be started.
  */
 import { execFile } from "child_process";
@@ -13,6 +14,7 @@ const execFileAsync = promisify(execFile);
 export const OPTIONAL_SERVICES: Record<string, { compose: string[]; marker: string }> = {
   gps: { compose: ["traccar-db", "traccar", "traccar-cleanup"], marker: "nexternel-traccar" },
   matter: { compose: ["matter"], marker: "nexternel-matter" },
+  zigbee: { compose: ["zigbee"], marker: "nexternel-zigbee" },
 };
 
 /**

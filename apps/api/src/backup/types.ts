@@ -107,6 +107,8 @@ export type OperationalBackup = {
   zherodius?: ZherodiusBackup;
   /** Matter devices: which is which, and the Matter Server's files with their keys (backups from 15/12/2026). */
   matter?: MatterBackup;
+  /** Zigbee devices: which is which, the stick, and the Zigbee network's files with its keys (backups from 26/12/2026). */
+  zigbee?: ZigbeeBackup;
 };
 
 export type ZherodiusBackup = {
@@ -120,6 +122,16 @@ export type MatterBackup = {
     version: string | null; network: string | null; leftOut: string[];
   }[];
   /** name = path inside the Matter Server's folder; data = base64. None: they could not be read (see BackupManifest.missing). */
+  files: { name: string; data: string }[];
+};
+
+export type ZigbeeBackup = {
+  stick: { id: string; name: string; adapter: "zstack" | "ember" | "deconz" | "zboss"; baud: number; flow: boolean } | null;
+  devices: {
+    deviceId: string; ieee: string; maker: string | null; model: string | null; description: string | null;
+    version: string | null; battery: boolean; leftOut: string[];
+  }[];
+  /** name = file in Zigbee2MQTT's folder; data = base64. None: they could not be read (see BackupManifest.missing). */
   files: { name: string; data: string }[];
 };
 

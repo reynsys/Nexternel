@@ -15,7 +15,7 @@
  *
  * Everything outside (clock, database, devices, bell) comes in through EngineDeps, so tests drive time.
  */
-import { undoOf, type AutomationAction, type AutomationCheck, type AutomationDefinition, type AutomationNotify, timeText } from "@nexternel/domain";
+import { pressWord, undoOf, type AutomationAction, type AutomationCheck, type AutomationDefinition, type AutomationNotify, timeText } from "@nexternel/domain";
 import { reportConfirms, type ControlState } from "../devices/controls.js";
 import { OFF_AGAIN_FOR_MS, OFF_AGAIN_MS, tryTimes, TRIES } from "./tries.js";
 
@@ -72,6 +72,8 @@ export type EngineDeps = {
   now(): number;
   wait(ms: number): Promise<void>;
   known(itemId: string): Known;
+  /** The item is still in Nexternel. */
+  exists(itemId: string): boolean;
   label(itemId: string): string;
   /** A yes/no item being so, in words: "is open". */
   stateText(itemId: string, is: boolean): string;
@@ -236,6 +238,25 @@ export class AutomationEngine {
     }
   }
 
+  /** A remote button was pressed: every automation it starts. */
+  pressed(itemId: string, press: string): void {
+    for (const a of this.list.values()) {
+      const w = a.definition.when;
+      if (!a.enabled || w.type !== "remote" || w.itemId !== itemId || w.press !== press) continue;
+      const what = `${this.deps.label(itemId)}: ${pressWord(press)}`;
+      if (a.state.run && !a.state.run.ending && a.definition.after.type === "back") {
+        // Pressed again: turning off is never stopped by a Condition.
+        void this.finish(a, what, true);
+        continue;
+      }
+      const no = this.firstNo(a.definition.onlyIf);
+      if (no) {
+        this.deps.log(a, "stopped", "Did not run", `${what} · ${no}`);
+        this.deps.changed();
+      } else void this.start(a, what);
+    }
+  }
+
   /** Called every second. */
   tick(): void {
     const now = this.deps.now();
@@ -265,7 +286,7 @@ export class AutomationEngine {
 
   private look(a: EngineAutomation): void {
     const w = a.definition.when;
-    if (!a.enabled || w.type === "time" || w.type === "sun" || w.type === "press") return;
+    if (!a.enabled || w.type === "time" || w.type === "sun" || w.type === "press" || w.type === "remote") return;
     const s = a.state;
     const now = this.deps.now();
     const so = this.holds(w);
@@ -339,14 +360,14 @@ export class AutomationEngine {
   }
 
   /**
-   * `by`: the person who pressed its Button (a person's presses are not a loop).
+   * `pressed`: who pressed its Button, or which remote button (a person's presses are not a loop).
    * Gives the devices that did not do it, in words (empty: all did); null when it did not start.
    */
-  private async start(a: EngineAutomation, by?: string): Promise<string[] | null> {
+  private async start(a: EngineAutomation, pressed?: string): Promise<string[] | null> {
     if (this.busy.has(a.id)) return null;
     const s = a.state;
     const now = this.deps.now();
-    if (!by) s.recent = [...s.recent.filter((t) => now - t < LOOP_MS), now];
+    if (!pressed) s.recent = [...s.recent.filter((t) => now - t < LOOP_MS), now];
     if (s.recent.length > LOOP_RUNS) {
       s.recent = [];
       a.enabled = false;
@@ -363,6 +384,9 @@ export class AutomationEngine {
       // A Button puts every device back as it was; a device already so has nothing to put back.
       const button = def.when.type === "press";
       const items: RunItem[] = def.then.filter((t) => t.type !== "notify").map((action) => {
+        // Pressed again while it runs (a remote): how it was before the first press, not as this automation set it.
+        const had = s.run?.items.find((i) => (i.action as { itemId: string }).itemId === (action as { itemId: string }).itemId)?.before;
+        if (had !== undefined && !button) return { action, doneAt: now, before: had };
         const live = (button || undoOf(action) === "before") && "itemId" in action ? this.deps.known(action.itemId).live : null;
         return { action, doneAt: now, ...(live ? { before: live.value as ControlState | boolean } : {}), ...(button ? { restore: true } : {}) };
       });
@@ -386,7 +410,7 @@ export class AutomationEngine {
         run.items = results.filter((r) => !r.problem && run.items.includes(r.item)).map((r) => r.item);
         if (!run.items.length && s.run === run) s.run = null;
       }
-      this.report(a, false, results.map((r) => ({ action: r.item.action, problem: r.problem })), def.then.some((t) => t.type === "notify"), by ? `Pressed by ${by}` : undefined);
+      this.report(a, false, results.map((r) => ({ action: r.item.action, problem: r.problem })), def.then.some((t) => t.type === "notify"), pressed);
       return results.filter((r) => r.problem).map((r) => `${this.deps.label((r.item.action as { itemId: string }).itemId)}: ${r.problem}`);
     } finally {
       this.busy.delete(a.id);
@@ -440,7 +464,7 @@ export class AutomationEngine {
       return;
     }
     const { when, after } = a.definition;
-    if (after.type !== "back" || !("itemId" in when)) return;
+    if (after.type !== "back" || !("itemId" in when) || when.type === "remote") return;
     const k = this.deps.known(when.itemId);
     let back: boolean | null = null;
     if (k.live) {
@@ -560,7 +584,7 @@ export class AutomationEngine {
       this.deps.changed();
       return { ok: false, text: no, on: false };
     }
-    const failed = await this.start(a, by);
+    const failed = await this.start(a, `Pressed by ${by}`);
     if (failed === null) return { ok: false, text: "Still switching", on: on() };
     return { ok: !failed.length, text: failed.join(" · "), on: on() };
   }
@@ -608,7 +632,7 @@ export class AutomationEngine {
   // --- what is so now ---
 
   private holds(w: AutomationDefinition["when"]): boolean | null {
-    if (!("itemId" in w)) return null;
+    if (!("itemId" in w) || w.type === "remote") return null;
     const k = this.deps.known(w.itemId);
     if (!k.live) return null;
     if (w.type === "reading") {
@@ -681,6 +705,8 @@ export class AutomationEngine {
     for (const part of [d.when, ...d.onlyIf]) {
       if (!("itemId" in part)) continue;
       const k = this.deps.known(part.itemId);
+      // A remote sleeps until it is pressed: no value from it is nothing wrong.
+      if (part.type === "remote" && this.deps.exists(part.itemId)) continue;
       if (!k.live) return k.why;
     }
     return null;

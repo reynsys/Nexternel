@@ -1,5 +1,5 @@
 /**
- * The items of a device that says itself what it is made of (Zherodius, Matter): its connection works out the
+ * The items of a device that says itself what it is made of (Zherodius, Matter, Zigbee): its connection works out the
  * plan, and this keeps Nexternel's switches, readings and controls (and their items) the same as that plan.
  */
 import { syncCapabilitiesFromLegacy } from "../capabilities/sync.js";
@@ -10,7 +10,7 @@ import type { ControlFeatures, ControlType } from "./controls.js";
 export type ItemPlan =
   | { kind: "relay"; slug: string; name: string }
   | { kind: "control"; slug: string; name: string; controlType: ControlType; features: ControlFeatures }
-  | { kind: "sensor"; slug: string; name: string; sensorType: string; unit: string };
+  | { kind: "sensor"; slug: string; name: string; sensorType: string; unit: string; /** A remote: the presses it can send. */ presses?: string[] };
 
 /** Nexternel's items of one device, by slug: the item (capability) id and what it is. */
 export type ItemMap = Map<string, { itemId: string; kind: string }>;
@@ -54,9 +54,9 @@ export async function syncPlannedItems(deviceId: string, plan: ItemPlan[], opts:
         );
       } else {
         await client.query(
-          `INSERT INTO sensors (device_id, name, slug, sensor_type, unit, esphome_entity_id) VALUES ($1, $2, $3, $4, $5, $3)
-           ON CONFLICT (device_id, slug) DO UPDATE SET name = ${name("sensors")}, sensor_type = EXCLUDED.sensor_type, unit = EXCLUDED.unit, updated_at = NOW()`,
-          [deviceId, item.name, item.slug, item.sensorType, item.unit]
+          `INSERT INTO sensors (device_id, name, slug, sensor_type, unit, esphome_entity_id, value_map) VALUES ($1, $2, $3, $4, $5, $3, $6)
+           ON CONFLICT (device_id, slug) DO UPDATE SET name = ${name("sensors")}, sensor_type = EXCLUDED.sensor_type, unit = EXCLUDED.unit, value_map = EXCLUDED.value_map, updated_at = NOW()`,
+          [deviceId, item.name, item.slug, item.sensorType, item.unit, item.presses ? { presses: item.presses } : {}]
         );
       }
     }

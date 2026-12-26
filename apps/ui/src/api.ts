@@ -1002,6 +1002,18 @@ export const api = {
   matterDeviceAdd: (body: { name: string; roomId: string | null; items: { slug: string; name: string }[] }) =>
     apiFetch<{ device: { id: string } }>("/api/v1/matter/devices", { method: "POST", body: JSON.stringify(body) }),
 
+  /** Devices → Add device → Zigbee device: the sticks plugged in; how connecting a device goes. */
+  zigbeeSticks: () => apiFetch<ZigbeeSticks>("/api/v1/zigbee/sticks"),
+  zigbeeConnectState: () => apiFetch<ZigbeeConnectState>("/api/v1/zigbee/connect"),
+  /** Look for a new Zigbee device (answers at once). */
+  zigbeeConnect: (body: { name: string; stick: string | null }) =>
+    apiFetch<{ ok: true }>("/api/v1/zigbee/connect", { method: "POST", body: JSON.stringify(body) }),
+  /** The add window closed without adding the device: it is let go. */
+  zigbeeConnectDrop: () => apiFetch<{ ok: true }>("/api/v1/zigbee/connect", { method: "DELETE" }),
+  /** Add the connected Zigbee device with the items chosen. */
+  zigbeeDeviceAdd: (body: { name: string; roomId: string | null; items: { slug: string; name: string }[] }) =>
+    apiFetch<{ device: { id: string } }>("/api/v1/zigbee/devices", { method: "POST", body: JSON.stringify(body) }),
+
   /** Calculated readings: what can be chosen (with the values now), add one, change one. */
   calculatedReadings: () => apiFetch<{ readings: CalcReading[] }>("/api/v1/calculated/readings"),
   calculatedAdd: (body: CalcBody) => apiFetch<{ device: { id: string } }>("/api/v1/calculated", { method: "POST", body: JSON.stringify(body) }),
@@ -2629,13 +2641,19 @@ export type DeviceReplaceCandidate = {
   missing: { name: string; kind: string }[];
 };
 
-/** One thing a connected Matter device can do, before it is added. */
-export type MatterFoundItem = { slug: string; name: string; kind: string; unit: string | null; value: unknown };
+/** One thing a connected Matter or Zigbee device can do, before it is added. */
+export type FoundDeviceItem = { slug: string; name: string; kind: string; unit: string | null; value: unknown };
 export type MatterConnectState = (
   | { step: "idle" | "preparing" | "connecting" }
   | { step: "failed"; message: string }
-  | { step: "found"; about: { maker: string | null; model: string | null }; items: MatterFoundItem[] }
+  | { step: "found"; about: { maker: string | null; model: string | null }; items: FoundDeviceItem[] }
 ) & { bluetooth: boolean | null };
+export type ZigbeeConnectState =
+  | { step: "idle" | "preparing" | "looking" | "connecting" }
+  | { step: "failed"; message: string }
+  | { step: "found"; about: { maker: string | null; model: string | null; description: string | null }; items: FoundDeviceItem[] };
+/** The Zigbee sticks plugged in. `locked`: devices already use the stick `using`, so no other can be chosen. */
+export type ZigbeeSticks = { sticks: { id: string; name: string }[]; using: string | null; locked: boolean };
 
 /** What was used in a period and what it cost. Costs: null without a price. */
 export type General = HomeFormat & { timeZone: string };
@@ -2787,7 +2805,7 @@ export type DeviceRecord = {
   slug: string;
   mqttTopicPrefix: string | null;
   /** How Nexternel reaches the device. */
-  connection: "mqtt" | "extension" | "zherodius" | "octopus" | "matter" | "calculated" | "nexternel";
+  connection: "mqtt" | "extension" | "zherodius" | "octopus" | "matter" | "zigbee" | "calculated" | "nexternel";
   /** A paired Zherodius device: its serial number, software version and address. */
   zherodius: {
     serial: string;
@@ -2797,6 +2815,8 @@ export type DeviceRecord = {
     /** The device no longer accepts this Nexternel: "forgotten" (removed on its page) or "reset"; null: fine. Offer Reconnect. */
     needsPairing: "forgotten" | "reset" | null;
   } | null;
+  /** A Zigbee device: what it says about itself. */
+  zigbee: { maker: string | null; model: string | null; description: string | null; version: string | null; battery: boolean; address: string } | null;
   /** A Matter device: what it says about itself. */
   matter: { maker: string | null; model: string | null; serial: string | null; version: string | null; network: string | null } | null;
   /** A calculated reading: what it is and the items it is made from. `broken`: readings it needs were removed. */

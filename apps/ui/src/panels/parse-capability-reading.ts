@@ -1,3 +1,4 @@
+import { pressWord } from "@nexternel/domain";
 import type { ResolvedPanelCapability } from "../api";
 import { controlSummary, type ControlState } from "../widgets/control/control-view";
 
@@ -44,5 +45,6 @@ export function parseCapabilityReading(
   // Heating, lights, blinds, fans, air conditioning report several values at once: the same short
   // words as a panel's compact list ("21°", "60%", "Medium", "Off").
   if (v !== null && typeof v === "object" && !Array.isArray(v)) return { value: controlSummary(cap.kind ?? "", v as ControlState), unit: "" };
+  if (cap.kind === "remote") return { value: pressWord(String(v)), unit: "" };
   return { value: String(v), unit: "" };
 }

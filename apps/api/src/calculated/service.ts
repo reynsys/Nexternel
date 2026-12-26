@@ -161,7 +161,7 @@ async function fillPast(row: CalcRow): Promise<void> {
       const at = await resolveHistoryTarget(id);
       const item = knownItems.item(id);
       const points = at.ok ? (await querySensorHistory(at.target.deviceSlug, at.target.entityId, "7d", { exact: true })).points : [];
-      const holdMs = item?.connection === "matter" || item?.connection === "octopus" ? REPORTS_CHANGES_HOLD_MS : CONNECTIVITY_SENSOR_ACTIVE_MS;
+      const holdMs = item?.connection === "matter" || item?.connection === "zigbee" || item?.connection === "octopus" ? REPORTS_CHANGES_HOLD_MS : CONNECTIVITY_SENSOR_ACTIVE_MS;
       return { unit: item?.unit ?? null, points, holdMs };
     })
   );

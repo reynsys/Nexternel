@@ -27,6 +27,7 @@ const DEFAULT_SYSTEM_BY_KIND: Partial<Record<CapabilityKind, SystemId>> = {
   alarm: "security",
   camera: "security",
   binary_sensor: "security",
+  remote: "appliances",
   number: "environment",
   enum: "appliances",
   text: "environment",
