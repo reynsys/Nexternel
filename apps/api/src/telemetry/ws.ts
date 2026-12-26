@@ -2,6 +2,7 @@ import type { FastifyPluginAsync } from "fastify";
 import websocket from "@fastify/websocket";
 import { verifyTokenDetailed } from "../auth/tokens.js";
 import { isLoginCurrent, signInChanges } from "../auth/token-version.js";
+import { requireUser } from "../auth/plugin.js";
 import { ACCESS_COOKIE } from "../config.js";
 import { getAllLiveStates, subscribeLive } from "../telemetry/state-cache.js";
 import { statusEngine } from "../capabilities/status-lights.js";
@@ -24,8 +25,25 @@ function tokenFromRequest(request: {
   return null;
 }
 
+/** What a line hears first: everything as it is now. */
+function firstMessages(changesOnly: boolean): unknown[] {
+  if (changesOnly) return [{ type: "hello", channel: "changes", version: APP_VERSION }];
+  return [
+    { type: "hello", states: [...getAllLiveStates(), ...automations.buttonStates()], statuses: statusEngine.all() },
+    switchTimers.shown(),
+  ];
+}
+
+const onlyChanges = (query: unknown) => (query as { channel?: string }).channel === "changes";
+
 export const wsRoutes: FastifyPluginAsync = async (app) => {
   await app.register(websocket);
+
+  // The same first messages by an ordinary request, for a screen whose line is away.
+  app.get("/api/v1/live", async (request, reply) => {
+    if (!requireUser(request, reply)) return;
+    return { events: firstMessages(onlyChanges(request.query)) };
+  });
 
   app.get("/api/v1/ws", { websocket: true }, (socket, request) => {
     void (async () => {
@@ -53,7 +71,7 @@ export const wsRoutes: FastifyPluginAsync = async (app) => {
       };
 
       // ?channel=changes: only the "something changed" messages (every screen keeps one open).
-      const changesOnly = (request.query as { channel?: string }).channel === "changes";
+      const changesOnly = onlyChanges(request.query);
       const stops: Array<() => void> = [];
       // Signed out everywhere else, new password, or account switched off: close this connection.
       // A screen that is still signed in reconnects with its fresh login.
@@ -67,18 +85,10 @@ export const wsRoutes: FastifyPluginAsync = async (app) => {
       };
       signInChanges.on("changed", onSignIn);
       stops.push(() => signInChanges.off("changed", onSignIn));
+      for (const message of firstMessages(changesOnly)) send(message);
       if (changesOnly) {
-        socket.send(JSON.stringify({ type: "hello", channel: "changes", version: APP_VERSION }));
         stops.push(subscribeChanges(send));
       } else {
-        socket.send(
-          JSON.stringify({
-            type: "hello",
-            states: [...getAllLiveStates(), ...automations.buttonStates()],
-            statuses: statusEngine.all(),
-          })
-        );
-        send(switchTimers.shown());
         stops.push(subscribeLive(send), statusEngine.subscribe(send), automations.subscribeButtons(send), switchTimers.subscribe(send));
       }
 

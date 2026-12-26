@@ -2,6 +2,11 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.21.2 — 26/12/2026
+
+- **"Can’t reach Nexternel right now."** shows only when Nexternel really does not answer. Before, it could stay for a minute or more after an update or a Wi-Fi drop, while everything worked.
+- **Pages stay up to date** when a browser holds back the live connection: they ask Nexternel every 10 seconds until it is back, and try to connect again sooner.
+
 ## V5.21.1 — 26/12/2026
 
 - **Add Zigbee devices.** Plug a Zigbee stick into the Nexternel server, then Devices → Add device → **Zigbee device**. Put the device in pairing mode, tick what you want to use and press Add device. Plugs, switches, lights, blinds, heating, sensors and remotes can be added.

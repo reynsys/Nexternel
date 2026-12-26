@@ -307,7 +307,7 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
         source: path,
         status: 401,
       });
-      throw new Error(message);
+      throw Object.assign(new Error(message), { status: 401 });
     }
   }
 
@@ -476,6 +476,27 @@ export type LiveEvent = {
 export const LIVE_PING_MS = 25_000;
 /** How long a line waits to hear Nexternel (after connecting, or after asking) before giving up on it. */
 export const LIVE_ANSWER_MS = 10_000;
+/** While a line is away, Nexternel is asked by an ordinary request: this often, sooner after no answer. */
+export const LIVE_ASK_MS = 10_000;
+const LIVE_ASK_AGAIN_MS = 3_000;
+/** The first question waits a moment: most lines come straight back. */
+export const LIVE_ASK_FIRST_MS = 1_500;
+const LIVE_ASK_WAIT_MS = 5_000;
+/** The longest wait between two tries to connect; shorter while Nexternel answers ordinary requests. */
+const LIVE_RETRY_MAX_MS = 30_000;
+const LIVE_RETRY_ANSWERED_MS = 5_000;
+
+/** What a line would hear first, by an ordinary request. Null: Nexternel does not answer. */
+async function askLive(channel?: "changes"): Promise<LiveEvent[] | null> {
+  try {
+    const path = `/api/v1/live${channel ? `?channel=${channel}` : ""}`;
+    return (await apiFetch<{ events: LiveEvent[] }>(path, { signal: AbortSignal.timeout(LIVE_ASK_WAIT_MS) })).events;
+  } catch (err) {
+    // A refusal is an answer too (signed out).
+    const status = (err as { status?: number }).status;
+    return status !== undefined && status < 500 ? [] : null;
+  }
+}
 
 /**
  * One live line to Nexternel. channel "changes": only the "something changed" messages
@@ -483,8 +504,11 @@ export const LIVE_ANSWER_MS = 10_000;
  * A line can break without closing (Wi-Fi drops, the screen sleeps, a router restarts): the browser
  * then still thinks it is open and the screen stops hearing anything. So the line asks Nexternel
  * "are you there?" every 25 s and gives up when no answer comes; it then connects again, and the
- * new connection's first message brings everything up to date. lib/live-line.ts knows whether the
- * lines work, for the "Can't reach Nexternel right now." message.
+ * new connection's first message brings everything up to date.
+ * A browser can also hold a new line back while Nexternel answers everything else (Firefox, after a
+ * connection that hangs). So while a line is away its first messages are asked for by an ordinary
+ * request: the screen stays up to date, and only when that gets no answer either is Nexternel out of
+ * reach (lib/live-line.ts, for the "Can't reach Nexternel right now." message).
  */
 export function connectLiveSocket(onEvent: (ev: LiveEvent) => void, channel?: "changes"): () => void {
   const line = {};
@@ -495,6 +519,55 @@ export function connectLiveSocket(onEvent: (ev: LiveEvent) => void, channel?: "c
   let reconnectTimer: number | null = null;
   let attempt = 0;
   let connecting = false;
+  /** Away: the line does not hear Nexternel. Answered: it answers ordinary requests meanwhile. */
+  let away = false;
+  let answered = false;
+  let askTimer: number | null = null;
+  let question = 0;
+
+  function clearAsk() {
+    question += 1; // an answer still on its way no longer counts
+    if (askTimer !== null) {
+      window.clearTimeout(askTimer);
+      askTimer = null;
+    }
+  }
+
+  function askAfter(ms: number) {
+    clearAsk();
+    askTimer = window.setTimeout(() => void ask(), ms);
+  }
+
+  async function ask() {
+    clearAsk();
+    if (closedByCaller || !away) return;
+    if (document.visibilityState === "hidden") return; // asked when the page is back on screen
+    const mine = question;
+    const events = await askLive(channel);
+    if (mine !== question || closedByCaller || !away) return;
+    answered = events !== null;
+    if (events) {
+      markLineUp(line);
+      for (const ev of events) onEvent(ev);
+    } else {
+      markLineDown(line);
+    }
+    askAfter(answered ? LIVE_ASK_MS : LIVE_ASK_AGAIN_MS);
+  }
+
+  function lineAway() {
+    if (closedByCaller || away) return;
+    away = true;
+    answered = false;
+    markLineDown(line);
+    askAfter(LIVE_ASK_FIRST_MS);
+  }
+
+  function lineBack() {
+    away = false;
+    clearAsk();
+    markLineUp(line);
+  }
 
   function clearPing() {
     if (pingTimer !== null) {
@@ -548,14 +621,14 @@ export function connectLiveSocket(onEvent: (ev: LiveEvent) => void, channel?: "c
   function lineLost() {
     connecting = false;
     dropSocket();
-    markLineDown(line);
+    lineAway();
     scheduleReconnect();
   }
 
   function scheduleReconnect() {
     if (closedByCaller) return;
     clearReconnect();
-    const delay = Math.min(30_000, 1000 * 2 ** Math.min(attempt, 5));
+    const delay = Math.min(answered ? LIVE_RETRY_ANSWERED_MS : LIVE_RETRY_MAX_MS, 1000 * 2 ** Math.min(attempt, 5));
     attempt += 1;
     reconnectTimer = window.setTimeout(() => {
       void openSocket();
@@ -574,7 +647,7 @@ export function connectLiveSocket(onEvent: (ev: LiveEvent) => void, channel?: "c
         const ok = (await tryRefreshSession()) === "ok";
         if (!ok || closedByCaller) {
           connecting = false;
-          markLineDown(line);
+          lineAway();
           scheduleReconnect();
           return;
         }
@@ -582,7 +655,7 @@ export function connectLiveSocket(onEvent: (ev: LiveEvent) => void, channel?: "c
       }
       if (!token) {
         connecting = false;
-        markLineDown(line);
+        lineAway();
         scheduleReconnect();
         return;
       }
@@ -626,7 +699,7 @@ export function connectLiveSocket(onEvent: (ev: LiveEvent) => void, channel?: "c
         // Anything from Nexternel (greeting, news, "pong") shows the line works.
         clearAnswer();
         attempt = 0;
-        markLineUp(line);
+        lineBack();
         try {
           const data = JSON.parse(String(msg.data)) as LiveEvent;
           onEvent(data);
@@ -646,7 +719,7 @@ export function connectLiveSocket(onEvent: (ev: LiveEvent) => void, channel?: "c
     } catch {
       connecting = false;
       if (!closedByCaller) {
-        markLineDown(line);
+        lineAway();
         scheduleReconnect();
       }
     }
@@ -655,6 +728,7 @@ export function connectLiveSocket(onEvent: (ev: LiveEvent) => void, channel?: "c
   function onVisibilityOrOnline() {
     if (closedByCaller) return;
     if (document.visibilityState === "hidden") return;
+    if (away) void ask();
     if (ws && ws.readyState === WebSocket.OPEN) {
       // Back from sleep or a network change: the line may look open but be gone. Ask at once.
       ws.send(JSON.stringify({ type: "ping" }));
@@ -677,6 +751,7 @@ export function connectLiveSocket(onEvent: (ev: LiveEvent) => void, channel?: "c
     closedByCaller = true;
     clearReconnect();
     dropSocket();
+    clearAsk();
     markLineUp(line);
     document.removeEventListener("visibilitychange", onVisibilityOrOnline);
     window.removeEventListener("online", onVisibilityOrOnline);

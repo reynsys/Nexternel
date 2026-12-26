@@ -1,7 +1,7 @@
 /**
  * Whether this screen's live lines to Nexternel are working (see connectLiveSocket in api.ts).
- * A screen keeps one or two lines open (changes, readings); each says when it goes down and when it
- * hears Nexternel again. The top message (MaintenanceBanner) shows "Can't reach Nexternel right now."
+ * A screen keeps one or two lines open (changes, readings); each says when it goes down and when
+ * Nexternel answers it again, on the line itself or by an ordinary request. The top message (MaintenanceBanner) shows "Can't reach Nexternel right now."
  * once a line has been down for a while.
  */
 const downSince = new Map<object, number>();
