@@ -79,7 +79,7 @@ export function GeneralWidgetEditor({ open, widget, onClose, onSave, automatic, 
   const [cameras, setCameras] = useState<CameraRecord[]>([]);
   const [clockFace, setClockFace] = useState<ClockFace>("digital");
   const [clockDial, setClockDial] = useState<ClockDial>("classic");
-  const [clockColor, setClockColor] = useState<ClockColor>("text");
+  const [clockColor, setClockColor] = useState<ClockColor>("accent");
   const [clockBold, setClockBold] = useState(true);
   const [clockItalic, setClockItalic] = useState(false);
 

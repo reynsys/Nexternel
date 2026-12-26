@@ -33,6 +33,7 @@ import { isEchartsWidgetType } from "../widgets/echarts/config";
 import { getPanelContribution } from "../plugins/registry";
 import { panelTitleIcon } from "../lib/panel-title-icon";
 import type { AutomaticTitle } from "./PanelTitleFields";
+import { useSkin } from "../skins/SkinProvider";
 import { automaticPanelHeading, minPanelRowPx, panelChromePx, panelHeading } from "../lib/panel-heading";
 import {
   panelAsGeneralWidget,
@@ -142,6 +143,7 @@ export function SectionGrid({
   onCapabilityState,
 }: Props) {
   const theme = useTheme();
+  const { letterScale } = useSkin();
   const edgeScroller = useMemo(() => createEdgeScroller(), []);
   const hostRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
@@ -211,15 +213,15 @@ export function SectionGrid({
   );
   /** This screen: exactly as arranged when it fits, otherwise flowed in order (flow-layout.ts). */
   // Rows are never shorter than the Look's panel frame and title need (thick frames, e.g. HUD, on phones).
-  const grid = flowGridForWidth(width, gridCols, minPanelRowPx(theme.nx?.panelInset));
+  const grid = flowGridForWidth(width, gridCols, minPanelRowPx(theme.nx?.panelInset, letterScale));
   const cols = grid.cols;
   const narrow = cols < gridCols;
   const squarePx = Math.max(1, grid.rowHeight);
   const rowHeight = narrow ? flowRowHeight(squarePx) : squarePx;
   const panelInset = theme.nx?.panelInset;
   const screen = useMemo<FlowScreen>(
-    () => ({ widthPx: grid.gridWidth, squarePx, chrome: panelChromePx(panelInset) }),
-    [grid.gridWidth, squarePx, panelInset]
+    () => ({ widthPx: grid.gridWidth, squarePx, chrome: panelChromePx(panelInset, letterScale) }),
+    [grid.gridWidth, squarePx, panelInset, letterScale]
   );
   const flowed = useMemo(() => flowLayout(savedItems, cols, gridCols, screen), [savedItems, cols, gridCols, screen]);
   /** How a panel is shown on this screen, for the panel itself and for its Edit menu's preview. */

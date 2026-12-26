@@ -2,6 +2,14 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.20.7 — 26/12/2026
+
+- **The top bar on phones and upright tablets** is solid in every Look, like the bottom bar.
+- **Panel titles** are no longer cut off at the bottom when the text size is Largest.
+- **Pop-ups in the Glass Look:** what is behind them no longer shows through as readable words, in every window. In HUD Glass and HUD Metal, every window now has that Look's own style.
+- **Clock panel:** the time has the same colour as the other big figures, unless you chose a colour yourself. On phones and upright tablets the panel is only as tall as the clock needs.
+- **Last updates from Nexternel,** on a device's Firmware card, can be read in full on every screen.
+
 ## V5.20.6 — 26/12/2026
 
 - **Live power panel** no longer cuts off a third source such as solar. A low panel shows the smaller sources and the devices as tiles under the two dials; the Today and Yesterday lines are there when the panel is tall enough. If the devices do not all fit, only the sources show. On phones and upright tablets the panel is as tall as everything in it needs.

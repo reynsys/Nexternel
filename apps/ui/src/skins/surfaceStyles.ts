@@ -44,7 +44,17 @@ export function chromeSurfaceSx(_gradientActive?: boolean) {
   };
 }
 
-/** Bars that stay while the page scrolls under them (top bar, bottom menu, page bar): frames too. */
+/**
+ * Solid in every Look: a phone's top bar, bottom bar and menu, which the dashboard passes under. The frame
+ * colour laid over the page colour, so nothing shows through, whatever the browser does with a blur.
+ */
+export const solidFrameStyles = (t: Theme) => ({
+  backgroundColor: t.palette.background.default,
+  backgroundImage: `linear-gradient(${t.nxScheme.surface.frame}, ${t.nxScheme.surface.frame})`,
+  backdropFilter: "none",
+});
+
+/** Bars that stay while the page scrolls under them (page bar): frames too. */
 export function barSurfaceSx(_gradientActive?: boolean) {
   return {
     bgcolor: (t: Theme) => t.nxScheme.surface.frame,

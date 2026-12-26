@@ -79,6 +79,8 @@ type SkinContextValue = {
   looksVersion: number;
   /** The text size in use as a factor (1 = Normal), for drawings that size text in pixels (charts, gauges). */
   textScale: number;
+  /** Size of the letters on screen, 1 = Normal: the Text size with the font's own scale. */
+  letterScale: number;
   /** Every colour by role, from the Appearance engine (lib/appearance). */
   scheme: Scheme;
   /** This is a phone (lib/phone-screen.ts): Appearance changes stay on this phone. */
@@ -286,7 +288,7 @@ export function SkinProvider({ children }: { children: ReactNode }) {
 }
 
 /** What the Appearance controls give; a page that only shows a Look (the Appearance preview) has none. */
-export type SkinControls = Omit<SkinContextValue, "skin" | "themePrefs" | "looksVersion" | "textScale" | "scheme">;
+export type SkinControls = Omit<SkinContextValue, "skin" | "themePrefs" | "looksVersion" | "textScale" | "letterScale" | "scheme">;
 
 /**
  * Draws one Appearance on this page: the theme every part is styled with, the Look's CSS, the page
@@ -342,11 +344,11 @@ export function LookLayer({
   const textScale = (display.active ? display.textSize : (themePrefs.textSize ?? 100)) / 100;
   // A wide or narrow font is scaled to take about the same room as the default one.
   const fontScale = look.fonts?.some((f) => f.id === themePrefs.lookFont) ? 1 : (coreFont(themePrefs.lookFont)?.scale ?? 1);
+  const letterScale = textScale * fontScale;
   useEffect(() => {
     if (box) return;
-    const size = (display.active ? display.textSize : (themePrefs.textSize ?? 100)) * fontScale;
-    document.documentElement.style.fontSize = `${Math.round(size * 10) / 10}%`;
-  }, [box, themePrefs.textSize, display.active, display.textSize, fontScale]);
+    document.documentElement.style.fontSize = `${Math.round(letterScale * 1000) / 10}%`;
+  }, [box, letterScale]);
   // Animations: the person's choice, and off when the device asks apps to reduce motion.
   useEffect(() => {
     if (box) return;
@@ -366,8 +368,8 @@ export function LookLayer({
     scheme.roles.surfaceSolid.background;
 
   const value = useMemo(
-    () => ({ ...controls, skin, themePrefs, looksVersion: lookVer, textScale, scheme }),
-    [controls, skin, themePrefs, lookVer, textScale, scheme]
+    () => ({ ...controls, skin, themePrefs, looksVersion: lookVer, textScale, letterScale, scheme }),
+    [controls, skin, themePrefs, lookVer, textScale, letterScale, scheme]
   );
 
   if (box) {

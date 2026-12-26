@@ -4,6 +4,7 @@ import SystemUpdateAltRoundedIcon from "@mui/icons-material/SystemUpdateAltRound
 import UsbRoundedIcon from "@mui/icons-material/UsbRounded";
 import { api, UNSTEADY_DROPS, type DeviceRecord } from "../../../api";
 import { refreshBoards, updateBoards, useBoardUpdates } from "../../../lib/board-updates";
+import { shortDateTime } from "../../../lib/full-date";
 import { ButtonRow } from "../../../components/ButtonRow";
 import { StepIcon } from "./BoardUpdatesCard";
 import { BoardUpdateDetailsButton } from "./BoardUpdateDetails";
@@ -26,13 +27,14 @@ export function LastBoardUpdates({ deviceId, name, refreshKey, max = 3 }: { devi
         Last updates from Nexternel
       </Typography>
       {updates.map((u) => (
-        <Stack key={u.id} direction="row" spacing={1} alignItems="center">
-          <StepIcon step={u.outcome === "failed" ? "failed" : "done"} past={u.past} />
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography variant="body2" color={u.past ? "text.disabled" : u.outcome === "failed" ? "error" : "text.secondary"} noWrap title={u.message}>
-              {new Date(u.finishedAt).toLocaleString()} — {u.message}
+        // In a narrow card the button goes under the words, so the words are never cut.
+        <Stack key={u.id} direction="row" flexWrap="wrap" useFlexGap spacing={1} alignItems="center">
+          <Stack direction="row" spacing={1} sx={{ flex: "1 1 240px", minWidth: 0 }}>
+            <StepIcon step={u.outcome === "failed" ? "failed" : "done"} past={u.past} />
+            <Typography variant="body2" color={u.past ? "text.disabled" : u.outcome === "failed" ? "error" : "text.secondary"} sx={{ minWidth: 0, overflowWrap: "anywhere" }}>
+              {shortDateTime(u.finishedAt)} — {u.message}
             </Typography>
-          </Box>
+          </Stack>
           <BoardUpdateDetailsButton logId={u.id} name={name} />
         </Stack>
       ))}

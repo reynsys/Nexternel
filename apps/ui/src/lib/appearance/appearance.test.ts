@@ -78,6 +78,8 @@ test("a panel row keeps room for the frame, the title and content", async () => 
   const { minPanelRowPx } = await import("../panel-heading.ts");
   assert.equal(minPanelRowPx("4px"), 4 + 4 + 30 + 6 + 32);
   assert.equal(minPanelRowPx("7px 8px 13px"), 7 + 13 + 30 + 6 + 32);
+  assert.equal(minPanelRowPx("4px", 1.25), Math.ceil(4 + 4 + 37.5 + 6 + 32), "the title is taller with larger text");
+  assert.equal(minPanelRowPx("4px", 0.9), minPanelRowPx("4px"));
 });
 
 test("ready-made themes: readable in Light and Dark, clear of OK/Attention/Alarm, and none alike", () => {

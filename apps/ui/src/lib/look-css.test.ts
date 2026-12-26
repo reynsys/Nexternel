@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { UiLook } from "../skins/looks/types";
-import { LOOK_SCOPE, lookStyleSheet } from "../skins/looks/look-css.ts";
+import { LOOK_SCOPE, POPUP_BOXES, lookStyleSheet } from "../skins/looks/look-css.ts";
 
 const look = (id: string, css?: string) => ({ id, label: id, description: "", frosted: false, tokens: () => ({}), css }) as UiLook;
 
@@ -11,7 +11,7 @@ test("every Look's own CSS is kept to boxes of that Look, each pack's CSS once",
   const css = lookStyleSheet([look("standard"), look("glass", glass), look("hud-line", hud), look("hud-glass", hud)], "glass", true);
   assert.ok(css.startsWith(`${LOOK_SCOPE} {`));
   assert.equal(css.split(hud).length - 1, 1, "the HUD pack's CSS is there once for its three Looks");
-  assert.ok(css.includes(glass));
+  assert.ok(css.includes(`${POPUP_BOXES} { color: blue; }`), "every window and menu gets the pop-up style, marked or not");
 });
 
 test("CSS from an older pack, written for the whole page, is used only while its Look is the page's", () => {

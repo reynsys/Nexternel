@@ -70,6 +70,8 @@ export type PanelItems = {
   gapPx?: number;
   /** Height besides the items: padding, a line of totals (px). */
   extraPx?: number;
+  /** The panel is only as tall as its items, also when it was arranged taller (one drawing, like a clock). */
+  noTaller?: boolean;
 };
 
 /** The screen a section is shown on. */
@@ -148,7 +150,7 @@ export function flowShape(panel: FlowPanel, cols: number, design = DESIGN_COLS, 
   const pitch = screen.squarePx + FLOW_CELL_GAP_PX;
   const needed = Math.ceil(((px + FLOW_CELL_GAP_PX) / pitch) * FLOW_ROW_PARTS) / FLOW_ROW_PARTS;
   // Pictures keep their own shape: a panel squeezed to the screen's width is as tall as they are.
-  const least = items.aspect && panel.w > cols ? Math.max(panel.minH ?? 1, 2) : shape.h;
+  const least = items.noTaller || (items.aspect && panel.w > cols) ? Math.max(panel.minH ?? 1, 2) : shape.h;
   return { w, h: Math.max(needed, least) };
 }
 

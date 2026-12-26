@@ -21,6 +21,13 @@ export function browserCanScope(): boolean {
 }
 
 /**
+ * What a Look's CSS means by a pop-up: every window, menu and drop-down by the building block's own class
+ * (so no window can lose the style by giving its frame settings of its own), and anything else marked as one.
+ */
+export const POPUP_BOXES = ':is(.MuiDialog-paper, .MuiPopover-paper, [data-nx-role="popup"])';
+const withPopups = (css: string) => css.replaceAll('[data-nx-role="popup"]', POPUP_BOXES);
+
+/**
  * The CSS for every Look available here, each once (the HUD Looks share one pack's CSS), limited
  * to their boxes. CSS from an older pack, written for the whole page, is used only while its Look is
  * the page's (as before): it cannot be limited to a box. A browser that cannot keep CSS to a box gets
@@ -36,5 +43,5 @@ export function lookStyleSheet(looks: UiLook[], pageLookId: string, canScope = b
   }
   const parts = [...wholePage];
   if (perBox.size) parts.push(`${LOOK_SCOPE} {\n${[...perBox].join("\n")}\n}`);
-  return parts.join("\n");
+  return withPopups(parts.join("\n"));
 }

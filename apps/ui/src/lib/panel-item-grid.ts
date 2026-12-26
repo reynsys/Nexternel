@@ -156,8 +156,8 @@ export const ITEM_NEEDS = {
   deviceRow: { minPx: 240, itemPx: 48, gapPx: 4, extraPx: 52 },
   /** A dashboard's button. */
   menuButton: { minPx: 158, itemPx: 42, gapPx: 8, extraPx: 20 },
-  /** A digital clock: its date is readable from this width. */
-  digitalClock: { minPx: 220, itemPx: 80 },
+  /** A digital clock: its date is readable from this width; as tall as its drawing, without empty space. */
+  digitalClock: { minPx: 220, itemPx: 112, noTaller: true },
   weather: { minPx: 260, itemPx: 185 },
   /** A month with dates on it, and the next days under it: names, or a table with its legend. */
   calendar: { minPx: 280, itemPx: 330 },

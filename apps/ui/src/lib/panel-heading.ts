@@ -13,11 +13,14 @@ import { readPanelWeatherConfig } from "./panel-integration";
 import { allCapabilityIds } from "./widget-bindings";
 import { energyPanelTitle, readEnergyPanel } from "./energy";
 
-/** Title tile height — every panel uses this when the title tile has text. */
-export const PANEL_TITLE_TILE_HEIGHT = "30px";
+const TITLE_TILE_PX = 30;
+/** A height that grows with the Text size (rem), so larger letters are never cut; never below its Normal height. */
+const growsWithText = (px: number) => `max(${px}px, ${px / 16}rem)`;
 
-export const PANEL_TITLE_NAME_LINE_PX = 17;
-export const PANEL_TITLE_AREA_LINE_PX = 13;
+/** Title tile height — every panel uses this when the title tile has text. */
+export const PANEL_TITLE_TILE_HEIGHT = growsWithText(TITLE_TILE_PX);
+export const PANEL_TITLE_NAME_LINE = growsWithText(17);
+export const PANEL_TITLE_AREA_LINE = growsWithText(13);
 
 /** One line, cut with an ellipsis — shared by every title tile line. */
 const singleLineSx = {
@@ -32,7 +35,7 @@ export const panelTitleNameSx = {
   width: "100%",
   fontWeight: 600,
   fontSize: "0.8125rem",
-  lineHeight: "17px",
+  lineHeight: PANEL_TITLE_NAME_LINE,
   color: "text.primary",
   margin: 0,
   // Panel titles are headings: capitals and spacing as the Look's headings.
@@ -45,7 +48,7 @@ export const panelTitleAreaSx = {
   ...singleLineSx,
   width: "100%",
   fontSize: "0.6875rem",
-  lineHeight: "13px",
+  lineHeight: PANEL_TITLE_AREA_LINE,
   fontWeight: 400,
   color: "text.secondary",
   margin: 0,
@@ -58,7 +61,7 @@ export const panelTitleRangeSx = {
   ...singleLineSx,
   flexShrink: 0,
   fontSize: "0.6875rem",
-  lineHeight: "13px",
+  lineHeight: PANEL_TITLE_AREA_LINE,
   fontWeight: 400,
   fontVariantNumeric: "tabular-nums",
   textAlign: "right",
@@ -367,20 +370,20 @@ export const PANEL_MIN_CONTENT_PX = 32;
 /** Space between a panel's title row and its content (PanelCard). */
 export const PANEL_TITLE_GAP_PX = 6;
 
-/** What a panel takes from its size in this Look: its frame on the sides; its frame, title row and gap in height. */
-export function panelChromePx(panelInset: string | undefined): { x: number; y: number } {
+/** What a panel takes from its size in this Look: its frame on the sides; its frame, title row and gap in height. `letters`: size of the letters, 1 = Normal. */
+export function panelChromePx(panelInset: string | undefined, letters = 1): { x: number; y: number } {
   const parts = String(panelInset ?? "4px").trim().split(/\s+/).map((v) => parseFloat(v) || 0);
   const top = parts[0] ?? 0;
   const right = parts[1] ?? top;
   const bottom = parts[2] ?? top;
   const left = parts[3] ?? right;
-  return { x: left + right, y: top + bottom + parseFloat(PANEL_TITLE_TILE_HEIGHT) + PANEL_TITLE_GAP_PX };
+  return { x: left + right, y: top + bottom + TITLE_TILE_PX * Math.max(1, letters) + PANEL_TITLE_GAP_PX };
 }
 
 /**
  * The least height of one grid row: the Look's panel frame room (top and bottom of panelInset), the
  * title row, the gap and room for content — so a half-height panel shows its content in every Look.
  */
-export function minPanelRowPx(panelInset: string | undefined): number {
-  return Math.ceil(panelChromePx(panelInset).y + PANEL_MIN_CONTENT_PX);
+export function minPanelRowPx(panelInset: string | undefined, letters = 1): number {
+  return Math.ceil(panelChromePx(panelInset, letters).y + PANEL_MIN_CONTENT_PX);
 }

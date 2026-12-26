@@ -262,3 +262,9 @@ test("what items need never changes what is saved or the wide arrangement", () =
   const phone = flowLayout(panels, 24, 60, PHONE);
   assert.deepEqual(pos(flowCommit(panels, phone, null, 24, 60)), { a: [0, 0, 5, 2], b: [5, 0, 5, 2] });
 });
+
+test("a single drawing (a clock) is only as tall as it needs, also when it was arranged taller", () => {
+  const clock = { ...p("c", 0, 0, 3, 3), items: { count: 1, across: 1, minPx: 220, itemPx: 112, noTaller: true } };
+  assert.deepEqual(flowShape(clock, 24, 60, PHONE), { w: 24, h: 2 });
+  assert.equal(flowShape({ ...clock, items: { ...clock.items, noTaller: undefined } }, 24, 60, PHONE).h > 2, true);
+});

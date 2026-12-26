@@ -29,6 +29,6 @@ export function parseClockConfig(config: Record<string, unknown> | undefined): C
     dial: oneOf(config?.clockDial, CLOCK_DIALS, legacyDial),
     bold: config?.clockBold === false ? false : true,
     italic: config?.clockItalic === true,
-    color: oneOf(config?.clockColor, CLOCK_COLORS, "text"),
+    color: oneOf(config?.clockColor, CLOCK_COLORS, "accent"),
   };
 }

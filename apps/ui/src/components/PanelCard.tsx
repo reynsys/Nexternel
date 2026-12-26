@@ -16,8 +16,8 @@ import { ItemIcon } from "../lib/icons/ItemIcon";
 import { chartRangeLabel, readPanelChartRange } from "../lib/panel-chart-config";
 import { normalizePanelKind } from "../lib/panel-kind";
 import {
-  PANEL_TITLE_AREA_LINE_PX,
-  PANEL_TITLE_NAME_LINE_PX,
+  PANEL_TITLE_AREA_LINE,
+  PANEL_TITLE_NAME_LINE,
   PANEL_TITLE_TILE_HEIGHT,
   panelHeading,
   panelTitleAreaSx,
@@ -135,7 +135,7 @@ function PanelTitleTile({
           component="div"
           ref={titleRef}
           title={titleLine}
-          sx={{ ...panelTitleNameSx, height: `${PANEL_TITLE_NAME_LINE_PX}px` }}
+          sx={{ ...panelTitleNameSx, height: PANEL_TITLE_NAME_LINE }}
         >
           {titleShown}
         </Box>
@@ -146,7 +146,7 @@ function PanelTitleTile({
             display: "flex",
             flexDirection: "row",
             alignItems: "center",
-            height: `${PANEL_TITLE_AREA_LINE_PX}px`,
+            height: PANEL_TITLE_AREA_LINE,
             width: "100%",
             gap: "8px",
           }}
@@ -180,7 +180,7 @@ function PanelTitleTile({
           {lightOnAreaRow ? (
             // Narrow titles draw lights smaller so they fit this line; a full-size light lines up with
             // the line's bottom and reaches up beside the name's end, so it is never cut off below.
-            <Box sx={{ display: "flex", alignItems: "flex-end", flexShrink: 0, height: `${PANEL_TITLE_AREA_LINE_PX}px` }}>{light}</Box>
+            <Box sx={{ display: "flex", alignItems: "flex-end", flexShrink: 0, height: PANEL_TITLE_AREA_LINE }}>{light}</Box>
           ) : null}
         </Box>
       ) : null}

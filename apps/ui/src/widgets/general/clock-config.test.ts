@@ -5,7 +5,7 @@ import { parseClockConfig } from "./clock-config.ts";
 test("a clock with no saved choices is a bold digital face in the theme", () => {
   const clock = parseClockConfig(undefined);
   assert.equal(clock.face, "digital");
-  assert.equal(clock.color, "text");
+  assert.equal(clock.color, "accent", "the value colour, like every other big figure");
   assert.equal(clock.bold, true);
   assert.equal(clock.italic, false);
 });

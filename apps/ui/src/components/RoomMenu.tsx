@@ -5,7 +5,7 @@ import { getDashboardIcon } from "../lib/dashboard-icons";
 import { DOCK_TILE, dockFit } from "../lib/dock-fit";
 import type { RoomNav } from "../lib/room-nav";
 import { ARRANGE_ATTR, type ArrangeDashboards } from "../lib/use-arrange-dashboards";
-import { floatingGlass } from "../skins/surfaceStyles";
+import { floatingGlass, solidFrameStyles } from "../skins/surfaceStyles";
 import { ArrangeArrows, ArrangeGrip } from "./ArrangeControls";
 
 type Props = {
@@ -288,9 +288,7 @@ function Dock({ dashboards, activeId, onGo, tools, loading, error, arrange, scro
           pb: "calc(env(safe-area-inset-bottom) + 10px)",
           borderRadius: 0,
           borderWidth: "1px 0 0",
-          backgroundColor: t.palette.background.default,
-          backgroundImage: `linear-gradient(${t.nxScheme.surface.frame}, ${t.nxScheme.surface.frame})`,
-          backdropFilter: "none",
+          ...solidFrameStyles(t),
         },
         // Slides away below the screen while the page scrolls down, back on scrolling up or stopping.
         translate: away ? "0 calc(100% + 32px)" : "0 0",

@@ -16,8 +16,7 @@ import type { RolePermissions } from "../../../lib/permissions";
 import Button from "@mui/material/Button";
 import Divider from "@mui/material/Divider";
 import { Link as RouterLink } from "react-router-dom";
-import { barSurfaceSx } from "../../surfaceStyles";
-import { useGradientActive } from "../../useSurfaceStyles";
+import { solidFrameStyles } from "../../surfaceStyles";
 import { BrandMark } from "../../../components/BrandMark";
 import { MenuFooter } from "./MenuFooter";
 
@@ -48,20 +47,19 @@ export function AppNavbar({
   onLogout,
 }: Props) {
   const [open, setOpen] = useState(false);
-  const gradientActive = useGradientActive();
   const dot = useMenuDot();
 
   return (
     <AppBar
       position="fixed"
       data-nx-floating-bar
-      sx={{
+      sx={(t) => ({
         display: { xs: "auto", md: "none" },
         boxShadow: 0,
-        ...barSurfaceSx(gradientActive),
+        ...solidFrameStyles(t),
         borderBottom: "1px solid",
         borderColor: "divider",
-      }}
+      })}
     >
       <Toolbar variant="regular">
         <Stack
@@ -110,15 +108,14 @@ export function AppNavbar({
         disableSwipeToOpen
         slotProps={{ backdrop: { sx: { bgcolor: "rgba(0, 0, 0, 0.6)" } } }}
         PaperProps={{
-          sx: {
+          sx: (t: Theme) => ({
             width: "min(272px, 78vw)",
             pb: "env(safe-area-inset-bottom)",
             // Solid, so the dashboard does not show through the menu: the frame colour laid over the page colour.
-            backgroundColor: "background.default",
-            backgroundImage: (t: Theme) => `linear-gradient(${t.nxScheme.surface.frame}, ${t.nxScheme.surface.frame})`,
+            ...solidFrameStyles(t),
             borderLeft: "1px solid",
             borderColor: "divider",
-          },
+          }),
         }}
       >
         {/* The same top as the side menu: logo and name, then the menu; only the close button is extra. */}

@@ -131,10 +131,10 @@ export function lookThemeOptions(
       // (Rey 13/12/2026: a stray click lost the window). The window only closes on a click beside it
       // when that click began there; a container that ignores mouse-down never starts one.
       MuiDialog: {
-        defaultProps: { PaperProps: role("popup"), slotProps: { container: { onMouseDown: () => undefined } } },
+        defaultProps: { slotProps: { container: { onMouseDown: () => undefined } } },
         styleOverrides: { paper: popup },
       },
-      MuiPopover: { defaultProps: { slotProps: { paper: role("popup") } }, styleOverrides: { paper: popup } },
+      MuiPopover: { styleOverrides: { paper: popup } },
       MuiMenu: { styleOverrides: { paper: popup } },
       // Every drop-down and menu is a list: a line under each choice (Rey 13/12/2026: no floating text).
       MuiMenuItem: {
