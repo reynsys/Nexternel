@@ -48,12 +48,14 @@ async function runInfluxBackup(destDir: string): Promise<{ rel: string; data: Bu
   return out;
 }
 
-async function operationalSnapshot(): Promise<OperationalBackup> {
+/** One part that cannot be read (damaged or lost files) never stops the backup of the rest: it is named in `missing`. */
+async function operationalSnapshot(): Promise<{ operational: OperationalBackup; missing: string[] }> {
   const { exportZherodius } = await import("../zherodius/store.js");
   const zherodius = await exportZherodius();
   const { exportMatter } = await import("../matter/store.js");
   const matter = await exportMatter();
-  return {
+  const missing = [...(matter && !matter.files.length ? ["Matter network"] : [])];
+  const operational: OperationalBackup = {
     mqttUsername: config.mqttUsername(),
     mqttPassword: config.mqttPassword(),
     mqttTopicPrefix: process.env.MQTT_TOPIC_PREFIX?.trim() || "nexternel",
@@ -61,6 +63,7 @@ async function operationalSnapshot(): Promise<OperationalBackup> {
     ...(zherodius ? { zherodius } : {}),
     ...(matter ? { matter } : {}),
   };
+  return { operational, missing };
 }
 
 export async function createBackupFile(opts: {
@@ -95,7 +98,7 @@ export async function createBackupFile(opts: {
   }
 
   progress("packaging", 80, "Finalising backup");
-  const operational = await operationalSnapshot();
+  const { operational, missing } = await operationalSnapshot();
   const passwd = readMosquittoPasswd();
   const { zipBuffer, manifest } = await packInnerArchive({
     domain,
@@ -104,6 +107,7 @@ export async function createBackupFile(opts: {
     operational,
     mosquittoPasswd: passwd,
     includeHistory: opts.includeHistory,
+    missing,
   });
 
   progress("encrypting", 90, "Finalising backup");

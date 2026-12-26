@@ -23,10 +23,16 @@ export function installationId(): string {
     .slice(0, 16);
 }
 
+/** The parts that are not in a backup, for the screens and the bell; null when it is complete. */
+export function missingText(missing: string[] | undefined): string | null {
+  return missing?.length ? `Not in this backup: ${missing.join(", ")}.` : null;
+}
+
 export function buildManifest(opts: {
   domain: DomainExport;
   components: BackupManifest["components"];
   historyApproxBytes?: number;
+  missing?: string[];
   payloadSha256: string;
 }): BackupManifest {
   const { panels, plugins } = countPanelsAndPlugins(opts.domain.dashboards);
@@ -53,6 +59,7 @@ export function buildManifest(opts: {
       historyIncluded: opts.components.history,
       historyApproxBytes: opts.historyApproxBytes,
     },
+    ...(opts.missing?.length ? { missing: opts.missing } : {}),
     compatibility: {
       minRestoreAppVersion: "V4.0.000",
       notes: [],
@@ -71,6 +78,7 @@ export async function packInnerArchive(files: {
   operational: OperationalBackup | null;
   mosquittoPasswd?: Buffer | null;
   includeHistory: boolean;
+  missing?: string[];
 }): Promise<{ zipBuffer: Buffer; manifest: BackupManifest }> {
   const zip = new JSZip();
   zip.file("home/domain.json", JSON.stringify(files.domain, null, 2));
@@ -113,6 +121,7 @@ export async function packInnerArchive(files: {
       operational: !!files.operational,
     },
     historyApproxBytes: historyBytes || undefined,
+    missing: files.missing,
     payloadSha256,
   });
 

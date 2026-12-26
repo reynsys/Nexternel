@@ -299,6 +299,11 @@ export function BackupRestoreSection() {
                   Backup ready
                   {createJob.filename ? `: ${createJob.filename}` : ""}
                 </Alert>
+                {createJob.manifest?.missing?.length ? (
+                  <Alert severity="warning" sx={{ mb: 1 }}>
+                    Not in this backup: {createJob.manifest.missing.join(", ")}.
+                  </Alert>
+                ) : null}
                 <Button variant="contained" onClick={() => void onDownloadBackup()}>
                   Download backup
                 </Button>

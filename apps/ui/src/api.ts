@@ -2374,6 +2374,8 @@ export type BackupManifestSummary = {
     automationsIncluded: boolean;
     historyIncluded: boolean;
   };
+  /** Parts that could not be read and are not in the backup, in words. */
+  missing?: string[];
 };
 
 export type SetupStatusResponse = {
@@ -3026,6 +3028,8 @@ export type BackupSchedule = {
   lastRunAt: string | null;
   lastOk: boolean | null;
   lastMessage: string | null;
+  /** What is not in the last backup, in words (null: it is complete). */
+  lastWithout: string | null;
 };
 
 export type StoredBackup = { name: string; sizeBytes: number; createdAt: string; automatic: boolean };

@@ -2,6 +2,7 @@ import { createBackupFile, extractZipEntries, restoreEsphomeFromZip, restoreInfl
 import { restoreDomain } from "./domain-restore.js";
 import {
   checkCompatibility,
+  missingText,
   openBackup,
   readDomainFromZip,
 } from "./format.js";
@@ -84,6 +85,8 @@ export async function inspectBackupFile(
       esphomeFiles,
     });
     const warnings = [...compat.warnings];
+    const without = missingText(manifest.missing);
+    if (without) warnings.push(without);
     if (networkAdaptation.wifiMayBeRequired) {
       warnings.push("If this server is on a different Wi-Fi network from the old one, your devices will need the new Wi-Fi details.");
     }
@@ -117,13 +120,15 @@ export async function inspectBackupFile(
   }
 }
 
-async function createSafetySnapshot(jobId: string): Promise<void> {
+/** What could not be read, in words (null: the copy is complete). */
+async function createSafetySnapshot(jobId: string): Promise<string | null> {
   const internalPassword = `safety-${jobId}`;
-  const { buffer } = await createBackupFile({
+  const { buffer, manifest } = await createBackupFile({
     password: internalPassword,
     includeHistory: false,
   });
   saveSafetySnapshot(jobId, buffer);
+  return missingText(manifest.missing);
 }
 
 export async function runCreateBackupJob(
@@ -218,8 +223,8 @@ export async function runRestoreBackupJob(
 
     updateJob(jobId, { status: "queued", percent: 8, message: "Preparing current installation" });
     try {
-      await createSafetySnapshot(jobId);
-      phases.push({ name: "Safety snapshot", ok: true });
+      const without = await createSafetySnapshot(jobId);
+      phases.push({ name: "Safety snapshot", ok: true, ...(without ? { message: without } : {}) });
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       warnings.push(`Safety snapshot skipped: ${msg}`);

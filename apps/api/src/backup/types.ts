@@ -40,6 +40,8 @@ export type BackupManifest = {
   installationId: string;
   components: BackupComponents;
   counts: BackupCounts;
+  /** Parts of this home that could not be read and are not in the backup, in words ("Zigbee network"). */
+  missing?: string[];
   compatibility: {
     minRestoreAppVersion: string;
     notes: string[];
@@ -117,7 +119,7 @@ export type MatterBackup = {
     deviceId: string; nodeId: number; maker: string | null; model: string | null; serial: string | null;
     version: string | null; network: string | null; leftOut: string[];
   }[];
-  /** name = path inside the Matter Server's folder; data = base64. */
+  /** name = path inside the Matter Server's folder; data = base64. None: they could not be read (see BackupManifest.missing). */
   files: { name: string; data: string }[];
 };
 

@@ -101,30 +101,39 @@ function filesIn(rel: string): string[] {
   });
 }
 
-/** For the backup (null: no Matter device). */
+/** The keys of this home's Matter devices; none when they are lost or cannot be read. */
+function keyFiles(): MatterBackup["files"] {
+  try {
+    // Read in one go, with nothing else running in between: the server only adds lines to these files.
+    const files = keyFolders().flatMap(filesIn).map((name) => {
+      let data = fs.readFileSync(path.join(MATTER_DIR, name));
+      // A line still being written is left out, as after a power cut.
+      if (name.endsWith(".jsonl") && data.length && data[data.length - 1] !== 10) data = data.subarray(0, data.lastIndexOf(10) + 1);
+      return { name, data: data.toString("base64") };
+    });
+    return files.some((f) => f.name.startsWith("server-")) ? files : [];
+  } catch {
+    return [];
+  }
+}
+
+/** For the backup (null: no Matter device). Without files when the keys could not be read. */
 export async function exportMatter(): Promise<MatterBackup | null> {
   const r = await getPool().query<{ device_id: string; node_id: string; maker: string | null; model: string | null; serial: string | null; version: string | null; network: string | null; left_out: string[] }>(
     `SELECT device_id, node_id, maker, model, serial, version, network, left_out FROM matter_devices ORDER BY node_id`
   );
   if (!r.rowCount) return null;
-  // Read in one go, with nothing else running in between: the server only adds lines to these files.
-  const files = keyFolders().flatMap(filesIn).map((name) => {
-    let data = fs.readFileSync(path.join(MATTER_DIR, name));
-    // A line still being written is left out, as after a power cut.
-    if (name.endsWith(".jsonl") && data.length && data[data.length - 1] !== 10) data = data.subarray(0, data.lastIndexOf(10) + 1);
-    return { name, data: data.toString("base64") };
-  });
-  if (!files.some((f) => f.name.startsWith("server-"))) throw new Error("The Matter devices' keys could not be read");
   return {
     devices: r.rows.map((x) => ({ deviceId: x.device_id, nodeId: Number(x.node_id), maker: x.maker, model: x.model, serial: x.serial, version: x.version, network: x.network, leftOut: x.left_out })),
-    files,
+    files: keyFiles(),
   };
 }
 
 /** Put a backup's keys and devices back. The Matter Server must not be running. */
 export async function restoreMatter(b: MatterBackup): Promise<number> {
   for (const f of b.files) if (!/^(config|server-[\w-]+)(\/[\w.-]+)+$/.test(f.name) || f.name.includes("..")) throw new Error("The backup's Matter files could not be read");
-  for (const folder of keyFolders()) fs.rmSync(path.join(MATTER_DIR, folder), { recursive: true, force: true });
+  // A backup made without the keys: those this server has now stay.
+  if (b.files.length) for (const folder of keyFolders()) fs.rmSync(path.join(MATTER_DIR, folder), { recursive: true, force: true });
   for (const f of b.files) {
     const to = path.join(MATTER_DIR, f.name);
     fs.mkdirSync(path.dirname(to), { recursive: true, mode: 0o700 });

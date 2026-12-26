@@ -229,10 +229,13 @@ async function checkDisk(): Promise<void> {
 
 /** Called by the backup scheduler after each automatic backup. */
 let backupFailed = false;
-export async function reportAutomaticBackup(ok: boolean, message: string): Promise<void> {
+export async function reportAutomaticBackup(ok: boolean, message: string, without: string | null): Promise<void> {
   if (!ok) {
     backupFailed = true;
     await post("backup", "alert", "The automatic backup failed", `${message}\nTry Back up now under Settings → Backup & Restore.`);
+  } else if (without) {
+    backupFailed = true;
+    await post("backup", "alert", "The automatic backup is not complete", without);
   } else if (backupFailed) {
     backupFailed = false;
     await post("backup", "info", "Automatic backups work again", message);

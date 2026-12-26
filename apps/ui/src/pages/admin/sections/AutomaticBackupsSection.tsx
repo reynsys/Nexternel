@@ -199,10 +199,10 @@ export function AutomaticBackupsSection() {
           />
         </Stack>
 
-        <Typography variant="body2" color={schedule.lastOk === false ? "error" : "text.secondary"} sx={{ mb: 2 }}>
+        <Typography variant="body2" color={schedule.lastOk === false || schedule.lastWithout ? "error" : "text.secondary"} sx={{ mb: 2 }}>
           {schedule.lastRunAt
             ? schedule.lastOk
-              ? `Last backup: ${formatWhen(schedule.lastRunAt)}`
+              ? `Last backup: ${formatWhen(schedule.lastRunAt)}${schedule.lastWithout ? `. ${schedule.lastWithout}` : ""}`
               : `Last backup failed: ${formatWhen(schedule.lastRunAt)}. ${schedule.lastMessage ?? ""}`
             : "No backup yet."}
         </Typography>

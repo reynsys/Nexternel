@@ -10,6 +10,7 @@ import path from "path";
 import { getPool } from "../db.js";
 import { APP_VERSION } from "../version.js";
 import { createBackupFile } from "./collect.js";
+import { missingText } from "./format.js";
 
 export type BackupSchedule = {
   enabled: boolean;
@@ -19,6 +20,8 @@ export type BackupSchedule = {
   lastRunAt: string | null;
   lastOk: boolean | null;
   lastMessage: string | null;
+  /** What could not be read and is not in the last backup, in words (null: it is complete). */
+  lastWithout: string | null;
 };
 
 export type StoredBackup = { name: string; sizeBytes: number; createdAt: string; automatic: boolean };
@@ -60,6 +63,9 @@ export async function ensureBackupScheduleSchema(): Promise<void> {
       last_message TEXT,
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )`);
+  await pool.query(`
+    ALTER TABLE backup_schedule ADD COLUMN IF NOT EXISTS last_without TEXT;
+    ALTER TABLE backup_schedule ADD COLUMN IF NOT EXISTS last_complete TEXT;`);
   await pool.query(
     `INSERT INTO backup_schedule (id, backup_key) VALUES (1, $1) ON CONFLICT (id) DO NOTHING`,
     [generateBackupKey()]
@@ -75,6 +81,9 @@ type Row = {
   last_run_at: Date | null;
   last_ok: boolean | null;
   last_message: string | null;
+  last_without: string | null;
+  /** File name of the newest backup with everything in it. */
+  last_complete: string | null;
 };
 
 async function readRow(): Promise<Row> {
@@ -92,6 +101,7 @@ export async function getBackupSchedule(): Promise<BackupSchedule> {
     lastRunAt: r.last_run_at ? r.last_run_at.toISOString() : null,
     lastOk: r.last_ok,
     lastMessage: r.last_message,
+    lastWithout: r.last_without,
   };
 }
 
@@ -134,13 +144,18 @@ export function listStoredBackups(): StoredBackup[] {
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
+/** The automatic backups to remove: all but the newest `keep`, and never the newest one with everything in it. */
+export function backupsToRemove(newestFirst: string[], keep: number, complete: string | null): string[] {
+  return newestFirst.slice(keep).filter((name) => name !== complete);
+}
+
 /** Keep the newest `keep` automatic backups; manual "back up now" files are never pruned. */
-export function pruneAutomaticBackups(keep: number): string[] {
+export function pruneAutomaticBackups(keep: number, complete: string | null = null): string[] {
   const removed: string[] = [];
   const auto = listStoredBackups().filter((b) => b.automatic);
-  for (const old of auto.slice(keep)) {
-    fs.rmSync(path.join(storedBackupsDir(), old.name), { force: true });
-    removed.push(old.name);
+  for (const old of backupsToRemove(auto.map((b) => b.name), keep, complete)) {
+    fs.rmSync(path.join(storedBackupsDir(), old), { force: true });
+    removed.push(old);
   }
   return removed;
 }
@@ -150,26 +165,31 @@ function stamp(d = new Date()): string {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`;
 }
 
-let running: Promise<{ ok: boolean; message: string; file?: StoredBackup }> | null = null;
+type StoredResult = { ok: boolean; message: string; without?: string | null; file?: StoredBackup };
+let running: Promise<StoredResult> | null = null;
 
 /** Make one backup with the installation key into the backups folder. */
-export function runStoredBackup(kind: "auto" | "manual"): Promise<{ ok: boolean; message: string; file?: StoredBackup }> {
+export function runStoredBackup(kind: "auto" | "manual"): Promise<StoredResult> {
   if (running) return running;
   running = (async () => {
     const r = await readRow();
     try {
-      const { buffer } = await createBackupFile({ password: r.backup_key, includeHistory: r.include_history });
+      // Before backups could leave a part out, every one kept was complete.
+      const before = r.last_complete ?? listStoredBackups().find((b) => b.automatic)?.name ?? null;
+      const { buffer, manifest } = await createBackupFile({ password: r.backup_key, includeHistory: r.include_history });
       const name = `nexternel-${kind}-${stamp()}.nexbackup`;
       fs.writeFileSync(path.join(storedBackupsDir(), name), buffer, { mode: 0o600 });
-      const removed = kind === "auto" ? pruneAutomaticBackups(r.keep) : [];
+      const without = missingText(manifest.missing);
+      const complete = without ? before : kind === "auto" ? name : r.last_complete;
+      const removed = kind === "auto" ? pruneAutomaticBackups(r.keep, complete) : [];
       const sizeMb = (buffer.length / 1_000_000).toFixed(1);
       const message = `Backup ${name} (${sizeMb} MB, ${APP_VERSION})${removed.length ? `; removed ${removed.length} older` : ""}.`;
       await getPool().query(
-        `UPDATE backup_schedule SET last_run_at = NOW(), last_ok = TRUE, last_message = $1 WHERE id = 1`,
-        [message]
+        `UPDATE backup_schedule SET last_run_at = NOW(), last_ok = TRUE, last_message = $1, last_without = $2, last_complete = $3 WHERE id = 1`,
+        [message, without, complete]
       );
       const file = listStoredBackups().find((b) => b.name === name);
-      return { ok: true, message, file };
+      return { ok: true, message, without, file };
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       await getPool().query(
@@ -203,11 +223,11 @@ export function startBackupScheduler(log: { info: (o: object, m: string) => void
       const schedule = await getBackupSchedule();
       if (!automaticBackupDue(schedule)) return;
       const result = await runStoredBackup("auto");
-      (result.ok ? log.info : log.warn)(result, "automatic backup");
+      log[result.ok ? "info" : "warn"](result, "automatic backup");
       const { logActivity } = await import("../activity/activity.js");
       void logActivity({ kind: "system", text: result.ok ? "Automatic backup made" : `Automatic backup failed: ${result.message}` });
       const { reportAutomaticBackup } = await import("../system/self-check.js");
-      await reportAutomaticBackup(result.ok, result.message);
+      await reportAutomaticBackup(result.ok, result.message, result.without ?? null);
     } catch (err) {
       log.warn({ err: err instanceof Error ? err.message : String(err) }, "automatic backup check failed");
     }
