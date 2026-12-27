@@ -51,7 +51,8 @@ The installer:
 3. downloads Nexternel into `~/nexternel`
 4. creates every service password itself (you never need to type or remember them)
 5. detects the machine's network address and time zone
-6. starts everything and shows the address to open
+6. starts everything and shows the address to open, and a setup code (the setup asks for it only when
+   it is opened from the internet)
 
 The first start takes a few minutes while the services are built. When it's done you will see
 something like:
@@ -132,12 +133,17 @@ Nexternel makes an encrypted backup every day (03:00 by default) and keeps the l
 | 80, 8080 | Nexternel in your browser | your network |
 | 443 | Secure address (https), when one is set up | your network |
 | 5353 (UDP) | Announces the name nexternel.local | your network |
-| 1883, 9001 | MQTT: devices send readings here (with a password) | your network |
+| 1883 | MQTT: devices send readings here (with a password) | your network |
 | 6052 | ESPHome, only when opened from Nexternel | your network |
 | 5013 | GPS trackers, only with the GPS Tracker extension | your network |
 | 4000 | Nexternel's server (API) | this machine only |
 | 1984 | Camera streams (go2rtc) | this machine only |
 | 5432, 8086 | Database and sensor history | this machine only |
+
+**On a rented server** all ports marked "your network" are open to the whole internet, and Ubuntu's
+firewall (ufw) does not close them, because Docker goes around it. Close them in the firewall of the
+company you rent from. The first setup asks for the setup code that the installer shows at the end.
+Without https, what you type travels unprotected.
 
 Don't open any of these on your router to the internet. To reach Nexternel from outside, use a
 VPN such as WireGuard or Tailscale.

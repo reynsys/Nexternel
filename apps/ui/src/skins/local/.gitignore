@@ -1,5 +1,4 @@
-# Ignore paid / private skin packs — keep README + gitkeep
+# Ignore paid / private skin packs — keep .gitkeep
 *
 !.gitignore
 !.gitkeep
-!README.md

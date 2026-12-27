@@ -4,7 +4,7 @@ import type { ComponentType } from "react";
 import type { Capability } from "../../api";
 import type { PanelInstance } from "../../api";
 
-/** V5 semantic responsive states (LAW 016). */
+/** V5 semantic responsive states. */
 export type PanelResponsiveState = "comfortable" | "compact" | "summary" | "insufficient";
 
 export type PanelSizingContract = {
@@ -28,7 +28,7 @@ export type PanelAccessibilityContract = {
 };
 
 /**
- * Declarative Panel metadata — serializable, no executable code (LAW 012).
+ * Declarative Panel metadata — serializable, no executable code.
  */
 export type PanelDescriptor = {
   type: string;
@@ -53,7 +53,7 @@ export type PanelDescriptor = {
 
 /**
  * V5 presentation renderer class — describes how content is laid out and rendered.
- * Not provenance (core/contribution/plugin) and not product/domain identity (LAW 031).
+ * Not provenance (core/contribution/plugin) and not product/domain identity.
  */
 export type PanelRendererClass =
   | "semantic-readings"
@@ -97,7 +97,7 @@ export type PanelRenderProps = {
 };
 
 /**
- * Trusted runtime implementation — never persisted (LAW 012).
+ * Trusted runtime implementation — never persisted.
  */
 export type PanelImplementation = {
   kind: PanelImplementationKind;

@@ -17,7 +17,7 @@ Nexternel runs each extension in its own process, away from the rest of the home
 {
   "id": "my-heater",
   "name": "My Heater",
-  "version": "1.0.1",
+  "version": "1.1.1",
   "pluginApi": 1,
   "author": "Your name",
   "minNexternel": "V5.4.1",
@@ -27,7 +27,7 @@ Nexternel runs each extension in its own process, away from the rest of the home
 ```
 
 - `id`: 2 to 40 lowercase letters, digits or dashes. It never changes.
-- `version`: looks like `1.0.1`.
+- `version`: looks like `1.1.1`.
 - `permissions`: `devices`, `read`, `control`, `notify` and `calendar`. Each one needs a short reason. The person installing the extension reads these reasons and approves each permission separately.
 - `minNexternel`: the oldest Nexternel your extension works with. Set it to `V5.4.1` or later if you rely on switch confirmation (see below).
 

@@ -4,7 +4,7 @@ import type { DashboardSection, LegacyDashboardSectionFields } from "../../api";
 type SectionWith<P> = Omit<DashboardSection, "panels"> & { panels: P[]; widgets?: P[] };
 
 /**
- * Runtime read path — canonical Panel list for a section (LAW 011 boundary).
+ * Runtime read path — canonical Panel list for a section.
  * Prefers persisted `panels[]`; falls back to legacy `widgets[]` for v2 documents.
  * Returns the same panel shape the section holds (saved in, saved out; runtime in, runtime out).
  */

@@ -28,6 +28,8 @@ apps/api/src/auth/rbac.test.ts
 apps/api/src/auth/rbac.ts
 apps/api/src/auth/roles.ts
 apps/api/src/auth/second-check.ts
+apps/api/src/auth/setup-code.test.ts
+apps/api/src/auth/setup-code.ts
 apps/api/src/auth/sign-in-record.ts
 apps/api/src/auth/theme-prefs.test.ts
 apps/api/src/auth/theme-prefs.ts
@@ -413,7 +415,6 @@ apps/ui/floor-plan-test.html
 apps/ui/index.html
 apps/ui/nginx.conf
 apps/ui/package.json
-apps/ui/package-lock.json
 apps/ui/public/apple-touch-icon.png
 apps/ui/public/favicon-32.png
 apps/ui/public/favicon.svg
@@ -886,7 +887,6 @@ apps/ui/src/skins/glass.ts
 apps/ui/src/skins/gradientPalettes.ts
 apps/ui/src/skins/local/.gitignore
 apps/ui/src/skins/local/.gitkeep
-apps/ui/src/skins/local/README.md
 apps/ui/src/skins/looks/addon-loader.ts
 apps/ui/src/skins/looks/builtin.ts
 apps/ui/src/skins/looks/free/index.ts
@@ -1003,8 +1003,9 @@ docs/CNAME
 docs/guide.html
 docs/images/dashboard-dark.webp
 docs/images/dashboard-light.webp
-docs/images/dashboard-top-dark.webp
-docs/images/dashboard-top-light.webp
+docs/images/github-floor-plan.webp
+docs/images/github-home.webp
+docs/images/github-living-room.webp
 docs/images/guide/and-allow-source.webp
 docs/images/guide/and-allow-switch.webp
 docs/images/guide/and-background.webp
@@ -1212,6 +1213,7 @@ scripts/generate-mqtt-passwd.sh
 scripts/load-env.sh
 scripts/mqtt-subscribe.sh
 scripts/run-api-tests.sh
+scripts/setup-code.sh
 scripts/setup-server.sh
 scripts/tidy-docker.sh
 scripts/update.sh

@@ -68,6 +68,7 @@ TZ=${TIMEZONE}
 EOF
 
 chmod 600 .env 2>/dev/null || true
+bash scripts/setup-code.sh
 
 echo "Created .env with random passwords for server ${SERVER_IP}."
 echo "Your own account is created in the browser on first visit."

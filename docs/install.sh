@@ -124,6 +124,7 @@ read_env() { grep -E "^$1=" .env | tail -1 | cut -d= -f2- | tr -d '\r"'; }
 SERVER_IP=$(read_env SERVER_IP)
 UI_PORT=$(read_env UI_PORT)
 API_PORT=$(read_env API_PORT)
+SETUP_CODE=$(read_env SETUP_CODE)
 wait_answer() {
   for _ in $(seq 1 120); do
     curl -sf -m 3 "http://127.0.0.1:${API_PORT:-4000}/api/v1/setup/status" >/dev/null && return 0
@@ -146,6 +147,7 @@ printf '    If that one does not open, use this one instead:\n'
 printf '    +%s+\n' "$line"
 printf '    |  \033[1m%-*s\033[0m  |\n' "$WIDTH" "$ADDR2"
 printf '    +%s+\n\n' "$line"
+printf '  If the setup asks for a code:  \033[1m%s\033[0m\n\n' "$SETUP_CODE"
 printf '  Write these down or save them as a bookmark: they are how you reach Nexternel.\n'
 printf '  The setup on screen takes you through the rest.\n\n'
 printf '  Tip: in your router, reserve the address %s for this server,\n' "${SERVER_IP:-of this server}"

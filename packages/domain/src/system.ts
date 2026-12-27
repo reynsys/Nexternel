@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-/** Stable product vocabulary — see docs/v3/08-SYSTEM-CATALOGUE.md */
+/** Stable product vocabulary */
 export const SYSTEM_IDS = [
   "lighting",
   "climate",

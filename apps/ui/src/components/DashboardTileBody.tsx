@@ -17,7 +17,7 @@ import { PanelSizeProvider } from "../lib/panel-size-context";
  *   →  SectionGrid body Box  →  DashboardTileBody  →  panel / widget root
  *
  * PanelSizeContext measures this element — the panel content box inside tile padding.
- * Visualization renderers use VisualizationSlot for the inner visualization rectangle (see docs/v5/05).
+ * Visualization renderers use VisualizationSlot for the inner visualization rectangle.
  */
 export function dashboardTileBodySx(extra?: SxProps<Theme>): SxProps<Theme> {
   return {

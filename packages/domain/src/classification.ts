@@ -4,7 +4,6 @@ import type { SystemId } from "./system.js";
 /**
  * Default System hints when installer has not assigned one.
  * Installer confirms on onboarding — auto is suggest, not silent wrong assignment.
- * See docs/v3/08-SYSTEM-CATALOGUE.md §5.2 and 25-PANEL-ARCHITECTURE-RULES.md
  */
 const DEFAULT_SYSTEM_BY_KIND: Partial<Record<CapabilityKind, SystemId>> = {
   brightness: "lighting",

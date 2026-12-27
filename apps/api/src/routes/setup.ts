@@ -1,11 +1,13 @@
 import { passwordChecks, passwordProblem } from "../auth/password-rules.js";
 import { TERMS_VERSION } from "@nexternel/domain";
+import { LoginGuard, waitText } from "../auth/login-guard.js";
 import { parseEmail } from "../auth/outside-lock.js";
+import { dockerGateways, SETUP_CODE_HEADER, setupCodeNeeded, setupCodeRight } from "../auth/setup-code.js";
 import { parseThemePrefsInput } from "../auth/theme-prefs.js";
 import { normalizeHomeName, parsePlace, recordTermsAccepted, setHome, setPlace } from "../system/home.js";
 import { placeSearchReply } from "./weather.js";
 import { boardWifiProblem, writeBoardWifi } from "../esphome/board-wifi.js";
-import type { FastifyPluginAsync } from "fastify";
+import type { FastifyPluginAsync, FastifyRequest } from "fastify";
 import { getPool } from "../db.js";
 import { hashPassword, signAccessToken, signRefreshToken } from "../auth/tokens.js";
 import { clearAuthCookies, setAuthCookies } from "../auth/plugin.js";
@@ -36,7 +38,40 @@ function welcomeRestoreRunning(): boolean {
   return false;
 }
 
+/** Slows down guessing the setup code, like passwords. */
+const codeGuard = new LoginGuard();
+
+const needsCode = (request: FastifyRequest) => setupCodeNeeded(request, config.serverIp(), dockerGateways());
+
+/** Open without the setup code: whether setup is needed, and the progress of a restore already allowed. */
+const OPEN_WITHOUT_CODE = ["/api/v1/setup/status", "/api/v1/setup/restore/jobs/:id"];
+
 export const setupRoutes: FastifyPluginAsync = async (app) => {
+  /*
+   * From the internet, everything here asks for the setup code while there is no account yet.
+   * Checked before the request's body is read, so nothing is uploaded or parsed without it.
+   */
+  app.addHook("onRequest", async (request, reply) => {
+    if (OPEN_WITHOUT_CODE.includes(request.routeOptions.url ?? "")) return;
+    if (!needsCode(request) || !(await bootstrapInstallationState()).needsSetup) return;
+    const allowed = codeGuard.check(request.ip);
+    if (!allowed.ok) {
+      return reply.code(429).send({
+        error: { code: "too_many_attempts", message: `Too many wrong codes. Try again in ${waitText(allowed.retryAfterMs)}.` },
+      });
+    }
+    const given = request.headers[SETUP_CODE_HEADER];
+    if (setupCodeRight(given, process.env.SETUP_CODE ?? "")) {
+      codeGuard.succeed(request.ip);
+      return;
+    }
+    if (given) codeGuard.fail(request.ip);
+    return reply.code(403).send({ error: { code: "setup_code", message: "The setup code is not right." } });
+  });
+
+  /** The setup code step: the check above has already refused a wrong one. */
+  app.post("/api/v1/setup/code", async () => ({ ok: true }));
+
   /*
    * Restore from the welcome screen: a new server takes over a home from its backup before any
    * account exists. Open only while setup is still needed — exactly like creating the first admin.
@@ -102,12 +137,14 @@ export const setupRoutes: FastifyPluginAsync = async (app) => {
     return { job };
   });
 
-  app.get("/api/v1/setup/status", async () => {
+  app.get("/api/v1/setup/status", async (request) => {
     const state = await bootstrapInstallationState();
     if (state.needsSetup) await refreshHostIp();
     const lanIp = config.serverIp()?.trim() || null;
     return {
       needsSetup: state.needsSetup,
+      /** Opened from the internet: the first step asks for the setup code. */
+      setupCodeNeeded: state.needsSetup && needsCode(request),
       version: APP_VERSION,
       serverIp: lanIp,
       /** The addresses to open Nexternel at home, the name first ("http://nexternel.local", then the IP). */

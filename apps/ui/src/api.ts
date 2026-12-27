@@ -227,13 +227,20 @@ async function apiDownload(path: string, fallbackName: string): Promise<{ blob: 
   return { blob: await res.blob(), filename: match?.[1] || fallbackName };
 }
 
+/** The setup code typed on the first setup screen (asked only from the internet); sent with every setup request. */
+let setupCode = "";
+export function rememberSetupCode(code: string) {
+  setupCode = code;
+}
+const setupHeaders = (): Record<string, string> => (setupCode ? { "X-Nexternel-Setup-Code": setupCode } : {});
+
 async function postWelcomeBackup<T>(path: string, opts: { file: File; password: string; termsVersion?: string }): Promise<T> {
   const form = new FormData();
   form.append("password", opts.password);
   // Text fields before the file: the server reads them as the upload arrives.
   if (opts.termsVersion) form.append("termsVersion", opts.termsVersion);
   form.append("file", opts.file);
-  const res = await fetch(apiUrl(path), { method: "POST", credentials: "include", body: form });
+  const res = await fetch(apiUrl(path), { method: "POST", credentials: "include", body: form, headers: setupHeaders() });
   if (!res.ok) throw new Error(await parseErrorMessage(res));
   return res.json() as Promise<T>;
 }
@@ -1616,6 +1623,9 @@ export const api = {
   setupStatus: () =>
     apiFetch<SetupStatusResponse>("/api/v1/setup/status"),
 
+  /** Is this the right setup code? Refused with a message when not. */
+  checkSetupCode: () => apiFetch<{ ok: true }>("/api/v1/setup/code", { method: "POST", headers: setupHeaders() }),
+
   setupComplete: (opts: {
     username: string;
     password: string;
@@ -1632,6 +1642,7 @@ export const api = {
       "/api/v1/setup/complete",
       {
         method: "POST",
+        headers: setupHeaders(),
         body: JSON.stringify(opts),
       }
     ),
@@ -1647,11 +1658,12 @@ export const api = {
   passwordCheck: (password: string, username: string) =>
     apiFetch<{ checks: PasswordCheck[] }>("/api/v1/setup/password-check", {
       method: "POST",
+      headers: setupHeaders(),
       body: JSON.stringify({ password, username }),
     }),
 
   /** Town or postcode search before any account exists (setup wizard). */
-  setupPlaces: (q: string) => apiFetch<{ results: FoundPlace[] }>(`/api/v1/setup/places?q=${encodeURIComponent(q)}`),
+  setupPlaces: (q: string) => apiFetch<{ results: FoundPlace[] }>(`/api/v1/setup/places?q=${encodeURIComponent(q)}`, { headers: setupHeaders() }),
 
   home: () => apiFetch<{ home: HomeInfo }>("/api/v1/home"),
 
@@ -2467,6 +2479,8 @@ export type BackupManifestSummary = {
 
 export type SetupStatusResponse = {
   needsSetup: boolean;
+  /** Opened from the internet: ask for the setup code first. */
+  setupCodeNeeded: boolean;
   version: string;
   serverIp: string | null;
   /** How to open Nexternel at home: the name first, then this machine's address. */

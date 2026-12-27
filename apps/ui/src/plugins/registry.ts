@@ -14,7 +14,7 @@ export function registerPlugin(manifest: PluginManifest) {
   manifestsById.set(manifest.id, manifest);
 }
 
-/** Registers into the V5 logical Panel Registry (LAW 013). */
+/** Registers into the V5 logical Panel Registry. */
 export function registerPanel(contribution: PanelContribution) {
   registerContributionPanel(contribution);
 }

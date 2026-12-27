@@ -2,6 +2,12 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.21.3 — 27/12/2026
+
+- **Safer first setup on a rented server.** When a new Nexternel is opened from the internet, the setup first asks for the code that the installer shows. At home nothing changes, also with the Raspberry Pi image.
+- **Every home gets the same parts.** An update now installs exactly the versions of the building blocks that were tested. Before, it took the newest ones of that moment.
+- **Port 9001 is closed.** Nexternel does not use it. During this update your boards disconnect for a few seconds and come back by themselves. Only if you connected your own program to port 9001: use port 1883.
+
 ## V5.21.2 — 26/12/2026
 
 - **"Can’t reach Nexternel right now."** shows only when Nexternel really does not answer. Before, it could stay for a minute or more after an update or a Wi-Fi drop, while everything worked.

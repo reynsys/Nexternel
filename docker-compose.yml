@@ -57,7 +57,6 @@ services:
       - mosquitto_log:/mosquitto/log
     ports:
       - "1883:1883"
-      - "9001:9001"
 
   esphome:
     image: ghcr.io/esphome/esphome:2026.9.1
@@ -99,6 +98,8 @@ services:
       JWT_SECRET: ${NEXTAUTH_SECRET}
       NEXTAUTH_SECRET: ${NEXTAUTH_SECRET}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      # Asked by the first setup screen when it is opened from the internet (scripts/setup-code.sh).
+      SETUP_CODE: ${SETUP_CODE:-}
       ADMIN_USERNAME: ${ADMIN_USERNAME:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       MQTT_BROKER: ${MQTT_BROKER}

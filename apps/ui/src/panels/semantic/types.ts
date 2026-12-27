@@ -1,6 +1,6 @@
 import type { ResolvedPanelCapability } from "../../api";
 
-/** Capability-agnostic presentation class (LAW 031). */
+/** Capability-agnostic presentation class. */
 export type SemanticPresentationClass =
   | "reading"
   | "control"

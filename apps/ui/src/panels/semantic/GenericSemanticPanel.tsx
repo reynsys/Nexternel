@@ -29,7 +29,7 @@ type Props = {
 /**
  * Status / Controls body. Every item is shown: as one tile each while the tiles fit at a
  * readable size, otherwise as one list. Classifies by presentation semantics, not device
- * identity (LAW 031).
+ * identity.
  */
 export function GenericSemanticPanel({
   capabilities,

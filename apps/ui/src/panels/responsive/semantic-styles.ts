@@ -2,7 +2,7 @@ import type { SxProps, Theme } from "@mui/material/styles";
 import type { PanelResponsiveState } from "./types";
 
 /**
- * Generic semantic Panel root styles — container-oriented degradation (LAW 016, LAW 031).
+ * Generic semantic Panel root styles — container-oriented degradation.
  * Uses semantic responsive state + CSS container queries; not per-capability rules.
  */
 export function semanticPanelRootSx(_state: PanelResponsiveState): SxProps<Theme> {

@@ -103,6 +103,9 @@ printf '%s\n' "$OBSOLETE" | while IFS= read -r f; do
 done
 tar -C "$TMP/new" -cf - . | tar -C "$DIR" -xf -
 
+# A setup code for servers installed before there was one (kept when there is one).
+bash scripts/setup-code.sh || true
+
 # 4. Rebuild and restart; on failure, go back.
 say "Rebuilding and restarting (this takes a few minutes)…"
 if as_docker "docker compose build && docker compose up -d --remove-orphans"; then

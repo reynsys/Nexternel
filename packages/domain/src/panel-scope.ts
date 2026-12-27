@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { SystemIdSchema } from "./system.js";
 
-/** Registered Panel kinds — see docs/v3/09-VIEW-REGISTRY.md */
+/** Registered Panel kinds. */
 export const PANEL_KINDS = [
   "panel.controls",
   "panel.status",

@@ -5,7 +5,7 @@ import type { SemanticPresentationClass } from "./types";
 const ENUM_KINDS = new Set(["enum", "alarm", "lock", "door", "motion", "binary_sensor"]);
 
 /**
- * Classify a capability by semantic presentation — never by sensor/device identity (LAW 031).
+ * Classify a capability by semantic presentation — never by sensor/device identity.
  */
 export function classifyCapabilityPresentation(
   cap: ResolvedPanelCapability

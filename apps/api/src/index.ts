@@ -143,6 +143,7 @@ await app.register(cors, {
     "Authorization",
     "X-Nexternel-Token",
     "X-Nexternel-Client",
+    "X-Nexternel-Setup-Code",
   ],
 });
 

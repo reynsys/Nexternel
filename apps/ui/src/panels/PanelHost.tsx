@@ -197,7 +197,7 @@ function PanelHostBody({
 }
 
 /**
- * V5 PanelHost — single lifecycle orchestrator for Dashboard Panels (LAW 005).
+ * V5 PanelHost — single lifecycle orchestrator for Dashboard Panels.
  */
 export function PanelHost({
   panel,

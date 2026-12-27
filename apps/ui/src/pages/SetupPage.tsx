@@ -20,7 +20,7 @@ import AddHomeRoundedIcon from "@mui/icons-material/AddHomeRounded";
 import SettingsBackupRestoreRoundedIcon from "@mui/icons-material/SettingsBackupRestoreRounded";
 import ChevronRightRoundedIcon from "@mui/icons-material/ChevronRightRounded";
 import { TERMS_SECTIONS, TERMS_SUMMARY } from "@nexternel/domain";
-import { api, rememberAuth, type BackupInspectResult, type BackupJob, type PasswordCheck, type SetupStatusResponse } from "../api";
+import { api, rememberAuth, rememberSetupCode, type BackupInspectResult, type BackupJob, type PasswordCheck, type SetupStatusResponse } from "../api";
 import { useSkin } from "../skins/SkinProvider";
 import { choiceSx, insetSx } from "../skins/surfaceStyles";
 import { ChoiceTile } from "../skins/ThemePresetTile";
@@ -39,9 +39,10 @@ import { backupSecretError, backupSecretField } from "../lib/backup-file";
  * Welcome → Terms → Your account → Your home (can skip) → Your look (can skip) → Ready.
  * "Restore from a backup" goes Welcome → Terms → backup file → check → restore, then sign-in with the
  * backup's own accounts. Nothing is saved until Finish: the server gets everything in one go.
+ * Opened from the internet, a "Setup code" step comes first (the server decides: setupCodeNeeded).
  * Full screen, without the menu (there is nothing in it yet).
  */
-type Step = "welcome" | "terms" | "account" | "home" | "devices-wifi" | "look" | "ready" | "pick-backup" | "review" | "restoring" | "restored";
+type Step = "code" | "welcome" | "terms" | "account" | "home" | "devices-wifi" | "look" | "ready" | "pick-backup" | "review" | "restoring" | "restored";
 
 const FRESH: Step[] = ["welcome", "terms", "account", "home", "devices-wifi", "look", "ready"];
 const RESTORE: Step[] = ["welcome", "terms", "pick-backup", "review", "restored"];
@@ -105,6 +106,7 @@ export function SetupPage() {
   const [status, setStatus] = useState<SetupStatusResponse | null>(null);
   const [step, setStep] = useState<Step>("welcome");
   const [path, setPath] = useState<"fresh" | "restore">("fresh");
+  const [code, setCode] = useState("");
   const [agreed, setAgreed] = useState(false);
   const [displayName, setDisplayName] = useState("");
   const [username, setUsername] = useState("");
@@ -131,6 +133,7 @@ export function SetupPage() {
           return;
         }
         setStatus(s);
+        if (s.setupCodeNeeded) setStep("code");
       })
       .catch((err) => {
         setError(err instanceof Error ? err.message : "Could not reach Nexternel");
@@ -144,12 +147,27 @@ export function SetupPage() {
     window.scrollTo({ top: 0 });
   }
 
-  const steps = path === "fresh" ? FRESH : RESTORE;
+  const steps = [...(status?.setupCodeNeeded ? (["code"] as Step[]) : []), ...(path === "fresh" ? FRESH : RESTORE)];
   const at = Math.max(steps.indexOf(step === "restoring" ? "review" : step), 0) + 1;
 
   const emailProblem = email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ? "That email address does not look right." : null;
   const accountReady =
     username.trim().length >= 2 && passwordChecksPass(checks) && password === confirmPassword && !emailProblem;
+
+  async function onCodeNext(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setBusy(true);
+    rememberSetupCode(code.trim());
+    try {
+      await api.checkSetupCode();
+      go("welcome");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not check the setup code. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   function onAccountNext(e: FormEvent) {
     e.preventDefault();
@@ -261,6 +279,30 @@ export function SetupPage() {
             {status && <Progress at={at} of={steps.length} />}
 
             {!status && error && <Alert severity="error">{error}</Alert>}
+
+            {status && step === "code" && (
+              <Stack spacing={2} component="form" onSubmit={onCodeNext}>
+                <Typography variant="h5">Setup code</Typography>
+                <TextField
+                  label="Setup code"
+                  value={code}
+                  onChange={(e) => setCode(e.target.value)}
+                  required
+                  fullWidth
+                  autoFocus
+                  disabled={busy}
+                  autoComplete="off"
+                  placeholder="XXXX-XXXX"
+                  helperText="Shown at the end of the installation. Also in the file nexternel/.env on the server, after SETUP_CODE."
+                />
+                {error && <Alert severity="error">{error}</Alert>}
+                <ButtonRow direction="row" justifyContent="flex-end">
+                  <Button type="submit" variant="contained" disabled={busy || !code.trim()}>
+                    Next
+                  </Button>
+                </ButtonRow>
+              </Stack>
+            )}
 
             {status && step === "welcome" && (
               <>

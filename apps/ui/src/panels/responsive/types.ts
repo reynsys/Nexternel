@@ -2,7 +2,7 @@ import type { PanelResponsiveState } from "../registry/types";
 
 export type { PanelResponsiveState };
 
-/** Platform responsive context supplied by PanelHost (LAW 016). */
+/** Platform responsive context supplied by PanelHost. */
 export type PanelResponsiveContextValue = {
   state: PanelResponsiveState;
   /**
