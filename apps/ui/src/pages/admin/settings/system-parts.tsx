@@ -223,6 +223,9 @@ export function Rows({ rows, nameWidth = 220 }: { rows: Row[]; nameWidth?: numbe
 export const when = (iso: string) =>
   `${shortDate(iso, false)}, ${clockTime(iso)}`;
 
+/** How long something took, to the second: "45 s", "2 min 12 s". */
+export const took = (sec: number): string => (sec < 60 ? `${sec} s` : sec < 3600 ? `${Math.floor(sec / 60)} min ${sec % 60} s` : duration(sec));
+
 /** "3 min", "4 h 12 min", "50 days 3 h". */
 export function duration(sec: number): string {
   const d = Math.floor(sec / 86400);

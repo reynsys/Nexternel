@@ -326,8 +326,12 @@ apps/api/src/system/host-ip.ts
 apps/api/src/system/https-routes.ts
 apps/api/src/system/https.test.ts
 apps/api/src/system/https.ts
+apps/api/src/system/log-keeper.ts
+apps/api/src/system/log-lines.test.ts
+apps/api/src/system/log-lines.ts
 apps/api/src/system/log-redact.test.ts
 apps/api/src/system/log-redact.ts
+apps/api/src/system/log-routes.ts
 apps/api/src/system/maintenance.test.ts
 apps/api/src/system/maintenance.ts
 apps/api/src/system/optional-services.test.ts
@@ -764,6 +768,7 @@ apps/ui/src/pages/admin/settings/ExtensionsSettingsPage.tsx
 apps/ui/src/pages/admin/settings/GeneralSettingsPage.tsx
 apps/ui/src/pages/admin/settings/HelpSection.tsx
 apps/ui/src/pages/admin/settings/LivePowerTab.tsx
+apps/ui/src/pages/admin/settings/LogsSection.tsx
 apps/ui/src/pages/admin/settings/NotificationsSettingsPage.tsx
 apps/ui/src/pages/admin/settings/plugins/PluginActivityView.tsx
 apps/ui/src/pages/admin/settings/plugins/PluginPermissionsForm.tsx

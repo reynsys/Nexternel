@@ -7,7 +7,9 @@ import { addNotification } from "../notifications/service.js";
 import { bellTopicOn } from "../notifications/topics.js";
 import { nexternelVersionAtLeast } from "../plugins/validate.js";
 import { APP_VERSION } from "../version.js";
-import { updateFailure, type UpdateFailure } from "./update-log.js";
+import { logActivity } from "../activity/activity.js";
+import { cleanText } from "./log-keeper.js";
+import { readableLog, updateFailure, updateRecord, type UpdateFailure, type UpdateRecord } from "./update-log.js";
 
 /**
  * Updates from inside Nexternel: check GitHub for a newer release (daily and on request),
@@ -61,6 +63,8 @@ export type UpdateStatus = {
     endedAt: string | null;
     /** Only for an update that did not finish: where, why, and the lines that say so. */
     failure: UpdateFailure | null;
+    /** The finished update: times, steps, what it used. */
+    record: UpdateRecord | null;
   };
   /** Local time of the nightly check, "01:15". */
   nightlyCheck: string;
@@ -75,6 +79,8 @@ type Row = {
   downloaded_version: string | null;
   run_target: string | null;
   run_started_at: Date | null;
+  /** The start time of the failed update the bell already told about. */
+  failure_told_for: Date | null;
 };
 
 export async function ensureUpdateSchema(): Promise<void> {
@@ -89,13 +95,14 @@ export async function ensureUpdateSchema(): Promise<void> {
       run_target         VARCHAR(20)
     );
     ALTER TABLE system_update ADD COLUMN IF NOT EXISTS run_started_at TIMESTAMPTZ;
+    ALTER TABLE system_update ADD COLUMN IF NOT EXISTS failure_told_for TIMESTAMPTZ;
     INSERT INTO system_update (id) VALUES (1) ON CONFLICT (id) DO NOTHING;
   `);
 }
 
 async function getRow(): Promise<Row> {
   const res = await getPool().query<Row>(
-    `SELECT last_check_at, last_error, latest, notified_version, downloaded_version, run_target, run_started_at FROM system_update WHERE id = 1`
+    `SELECT last_check_at, last_error, latest, notified_version, downloaded_version, run_target, run_started_at, failure_told_for FROM system_update WHERE id = 1`
   );
   return res.rows[0]!;
 }
@@ -282,9 +289,12 @@ export async function startUpdate(): Promise<UpdateStatus> {
 // An update that has not finished after this long has stopped without saying so.
 const UPDATE_GIVE_UP_MS = 45 * 60_000;
 
+/** Without the colours meant for a terminal, and without passwords. */
+const tidyLog = (text: string) => cleanText(text.replace(/\x1b\[[0-9;]*m/g, ""));
+
 async function readLog(): Promise<string> {
   try {
-    return (await readFile(logFile(), "utf8")).replace(/\x1b\[[0-9;]*m/g, "");
+    return tidyLog(await readFile(logFile(), "utf8"));
   } catch {
     return "";
   }
@@ -307,15 +317,58 @@ async function keepOldLog(): Promise<void> {
   for (const f of (await oldLogs()).slice(KEEP_LOGS)) await rm(path.join(updatesDir(), f), { force: true });
 }
 
-/** Every kept update log in one text, the newest first (for the download). */
-export async function allUpdateLogs(): Promise<string> {
-  const parts: string[] = [];
+/** The kept update logs, the newest first, without passwords. */
+async function keptLogs(): Promise<{ text: string; endedAt: string }[]> {
+  const found: { text: string; endedAt: string }[] = [];
   for (const f of ["update.log", ...(await oldLogs())]) {
     const file = path.join(updatesDir(), f);
     const [text, info] = await Promise.all([readFile(file, "utf8").catch(() => null), stat(file).catch(() => null)]);
-    if (text && info) parts.push(`===== Update log, ended ${info.mtime.toISOString()} =====\n${text.replace(/\x1b\[[0-9;]*m/g, "").trimEnd()}\n`);
+    if (text && info) found.push({ text: tidyLog(text), endedAt: info.mtime.toISOString() });
   }
-  return parts.join("\n");
+  return found;
+}
+
+/** The start of an update whose log has no times (before V5.22.1), when it is the one started last. */
+function withStart(record: UpdateRecord | null, row: Row): UpdateRecord | null {
+  const began = row.run_started_at;
+  if (!record || record.startedAt || !began || row.run_target !== record.to) return record;
+  const seconds = Math.round((Date.parse(record.endedAt) - began.getTime()) / 1000);
+  return seconds > 0 && seconds < UPDATE_GIVE_UP_MS / 1000 ? { ...record, startedAt: began.toISOString(), seconds } : record;
+}
+
+/** The last updates and how each went (Settings → System → Logs). */
+export async function updateHistory(): Promise<UpdateRecord[]> {
+  const row = await getRow();
+  return (await keptLogs()).flatMap((l) => withStart(updateRecord(l.text, l.endedAt), row) ?? []);
+}
+
+/** Every kept update log in one text (for the download). */
+export async function allUpdateLogs(): Promise<string> {
+  return (await keptLogs()).map((l) => `===== Update log, ended ${l.endedAt} =====\n${readableLog(l.text)}\n`).join("\n");
+}
+
+/** The whole log of the update that ended at this time. */
+export async function updateLogOf(endedAt: string): Promise<string | null> {
+  const log = (await keptLogs()).find((l) => l.endedAt === endedAt);
+  return log ? readableLog(log.text) : null;
+}
+
+/** Tell the bell and Activity once about an update that did not finish. */
+async function tellFailedUpdate(row: Row): Promise<void> {
+  if (!row.run_target || !row.run_started_at || row.failure_told_for?.getTime() === row.run_started_at.getTime()) return;
+  const log = await readLog();
+  if ((await runState(row, log)) !== "failed") return;
+  const { reason } = updateFailure(log);
+  await setRow({ failure_told_for: row.run_started_at });
+  await logActivity({ kind: "system", text: `Update to ${row.run_target} failed: ${reason}` });
+  if (!(await bellTopicOn("updates"))) return;
+  await addNotification({
+    source: "system",
+    sourceName: "Nexternel",
+    level: "warning",
+    title: `Update to ${row.run_target} did not finish`,
+    body: `${reason} Nexternel ${APP_VERSION} is running. More in Settings → System → Logs.`,
+  });
 }
 
 /** The step the update is on, from the update script's "==>" lines. */
@@ -361,9 +414,10 @@ export async function updateStatus(): Promise<UpdateStatus> {
       target: row.run_target,
       startedAt: row.run_started_at ? row.run_started_at.toISOString() : null,
       step: currentStep(log),
-      log: log.split("\n").slice(-40).join("\n"),
+      log: readableLog(log).split("\n").slice(-40).join("\n"),
       endedAt: ended ? ended.mtime.toISOString() : null,
       failure: state === "failed" ? updateFailure(log) : null,
+      record: ended ? withStart(updateRecord(log, ended.mtime.toISOString()), row) : null,
     },
     nightlyCheck: `${String(NIGHTLY_CHECK.hour).padStart(2, "0")}:${String(NIGHTLY_CHECK.minute).padStart(2, "0")}`,
     canUpdate: process.env.ALLOW_DOCKER_RESTART === "true",
@@ -391,6 +445,7 @@ export function startUpdateChecks(): void {
   const tick = async () => {
     try {
       const row = await getRow();
+      await tellFailedUpdate(row);
       if (!row.last_check_at || row.last_check_at < lastNightlySlot()) await checkForUpdate();
       // A finished update: the new version is running, so its download is no longer needed.
       if (row.downloaded_version && !isNewer(row.downloaded_version)) {

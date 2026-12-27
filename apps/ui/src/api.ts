@@ -1823,8 +1823,13 @@ export const api = {
     ),
 
   updateStatus: () => apiFetch<UpdateStatus>("/api/v1/system/update"),
-  /** The full logs of the last updates, one text file. */
-  updateLogs: async () => (await apiDownload("/api/v1/system/update/logs", "nexternel-update-logs.txt")).blob.text(),
+  /** Settings → System → Logs. */
+  systemLogs: (opts: { part?: string; before?: string } = {}) =>
+    apiFetch<SystemLogs>(`/api/v1/system/logs?${new URLSearchParams(Object.entries(opts).filter(([, v]) => v) as [string, string][])}`),
+  /** The whole log of the update that ended at this time. */
+  updateLog: (ended: string) => apiFetch<{ log: string }>(`/api/v1/system/logs/update?${new URLSearchParams({ ended })}`),
+  /** Every log in one text file, without passwords. */
+  downloadLogs: () => apiDownload("/api/v1/system/logs/download", "nexternel-logs.txt"),
   maintenance: () => apiFetch<Maintenance>("/api/v1/system/maintenance"),
   checkForUpdate: () => apiFetch<UpdateStatus>("/api/v1/system/update/check", { method: "POST" }),
   startUpdate: () => apiFetch<UpdateStatus>("/api/v1/system/update/start", { method: "POST" }),
@@ -2395,6 +2400,43 @@ export type Maintenance = {
   since: string | null;
 };
 
+export type UpdateFailure = { step: string | null; reason: string; lines: string[] };
+/** What an update used: the whole server, while it ran. */
+export type UpdateUse = {
+  cpuAverage: number | null;
+  cpuHighest: number | null;
+  memoryHighestKb: number | null;
+  memoryKb: number;
+  diskBeforeKb: number;
+  diskAfterKb: number;
+};
+export type UpdateRecord = {
+  from: string | null;
+  to: string;
+  ok: boolean;
+  /** Null for an update from before V5.22.1: its log has no times. */
+  startedAt: string | null;
+  seconds: number | null;
+  endedAt: string;
+  steps: { name: string; at: string | null; seconds: number | null }[];
+  use: UpdateUse | null;
+  lines: number;
+  failure: UpdateFailure | null;
+};
+export type PartLogEntry = {
+  id: string;
+  part: string;
+  partName: string;
+  level: "error" | "warning";
+  text: string;
+  /** The message in plain words, when it is a known one. */
+  meaning: string | null;
+  firstAt: string;
+  lastAt: string;
+  times: number;
+};
+export type SystemLogs = { updates: UpdateRecord[]; entries: PartLogEntry[]; parts: { id: string; name: string }[]; more: boolean };
+
 export type UpdateStatus = {
   current: string;
   latest: { version: string; notes: string; publishedAt: string | null; size: number | null } | null;
@@ -2410,7 +2452,9 @@ export type UpdateStatus = {
     log: string;
     endedAt: string | null;
     /** Only for an update that did not finish. */
-    failure: { step: string | null; reason: string; lines: string[] } | null;
+    failure: UpdateFailure | null;
+    /** The finished update: times, steps, what it used. */
+    record?: UpdateRecord | null;
   };
   /** Local time of the nightly check, "01:15". */
   nightlyCheck: string;

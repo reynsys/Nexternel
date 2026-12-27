@@ -2,6 +2,15 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.22.1 — 27/12/2026
+
+- **New: Logs.** Settings → System → **Logs** shows how each update went, and the errors of every part of Nexternel, with the time. Known errors are explained in plain words. They are kept for 30 days, also through updates.
+- **Every update shows its times:** when it started, how long each step took, what the server used (processor, memory, disk), and the whole log with a time on every line.
+- **Download logs** saves everything in one file, without passwords.
+- **The bell tells you when an update did not finish,** and why.
+- **Safer updates:** if a new version starts but does not answer, the previous version now comes back by itself. Before, that only happened when the new version could not be made.
+- **Every new version is now tried on several servers before it is published:** a clean one, one with old files left in its folder, and a new install.
+
 ## V5.21.4 — 27/12/2026
 
 - **The update to V5.21.3 could stop** on a server whose Nexternel folder was once filled by hand, and the previous version came back. Fixed: old files in that folder no longer matter.

@@ -1,3 +1,4 @@
+import { readLogsNow } from "../system/log-keeper.js";
 import { getPool } from "../db.js";
 import { LIVE_CAPABILITY_PRESENCE_MS } from "../devices/presence.js";
 import { getAllLiveStates, seedLiveState, type LiveCapabilityState } from "./state-cache.js";
@@ -70,8 +71,8 @@ export function startKeepingStates(log: { warn: (obj: unknown, msg: string) => v
       const stop = () => process.exit(0);
       // Never hold up stopping for long: at most 3 seconds.
       const guard = setTimeout(stop, 3000);
-      void saveKeptStates()
-        .catch(() => {})
+      // The logs too: an update throws a part's log away together with the part.
+      void Promise.allSettled([saveKeptStates(), readLogsNow()])
         .finally(() => {
           clearTimeout(guard);
           stop();

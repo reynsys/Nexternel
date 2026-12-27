@@ -55,6 +55,16 @@ export async function copyTextToClipboard(text: string): Promise<CopyTextResult>
   return { ok: false, error: "Clipboard not available in this browser" };
 }
 
+/** Save a file that came from the server in this device's downloads. */
+export function saveBlob({ blob, filename }: { blob: Blob; filename: string }) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
 export function downloadTextFile(filename: string, text: string): void {
   const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
   const url = URL.createObjectURL(blob);

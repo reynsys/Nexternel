@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { updateFailure } from "./update-log.js";
+import { readableLog, updateFailure, updateRecord } from "./update-log.js";
 
 const START = "Updating to V5.21.3…\n==> Getting the latest Nexternel…\n==> Updating V5.21.2 → V5.21.3\n";
 const BACK = `==> The update failed — putting V5.21.2 back…
@@ -44,4 +44,45 @@ test("a version that starts but does not answer", () => {
 test("without any error line the last lines are shown, and an empty log does not break it", () => {
   assert.deepEqual(updateFailure(`${START}==> Rebuilding…\none\ntwo\n`).lines, ["one", "two"]);
   assert.deepEqual(updateFailure(""), { step: null, reason: "The update stopped before it was finished.", lines: [] });
+});
+
+test("the list of updates: from, to and how it went", () => {
+  const ok = updateRecord("Updating to V5.21.4…\n==> Updating V5.21.2 → V5.21.4\n==> Update finished.\nUPDATE-EXIT 0\n", "2026-12-27T12:00:00.000Z");
+  assert.equal(ok?.from, "V5.21.2");
+  assert.equal(ok?.to, "V5.21.4");
+  assert.equal(ok?.ok, true);
+  assert.equal(ok?.failure, null);
+  // Logs from before V5.22.1 have no times: said as unknown, never guessed.
+  assert.deepEqual([ok?.startedAt, ok?.seconds, ok?.use, ok?.steps[0]], [null, null, null, { name: "Updating V5.21.2 → V5.21.4", at: null, seconds: null }]);
+  assert.equal(updateRecord(`${START}#1 error: x\n${BACK}`, "2026-12-27T12:00:00.000Z")?.ok, false);
+  assert.equal(updateRecord(START, "2026-12-27T12:00:00.000Z"), null);
+});
+
+test("a version that never answered: its own last messages, and the old one back", () => {
+  const f = updateFailure(`${START}==> Rebuilding and restarting (this takes a few minutes)…\nNexternel V5.21.3 started but did not answer. Its last messages:\napi  | Error: relation "x" does not exist\n${BACK}`);
+  assert.equal(f.reason, "The new version started but did not answer.");
+  assert.ok(f.lines.some((l) => l.includes('relation "x"')));
+});
+
+test("times, steps and what the update used", () => {
+  const log = `Updating to V5.22.1…
+==> Updating V5.21.4 → V5.22.1
+2026-12-27T12:00:02Z (step)
+==> Rebuilding and restarting (this takes a few minutes)…
+2026-12-27T12:00:05Z (step)
+2026-12-27T12:00:09Z #31 3.352 src/a.ts(1,1): error TS1: wrong
+==> The update failed — putting V5.21.4 back…
+2026-12-27T12:01:05Z (step)
+2026-12-27T12:01:40Z  X  Update to V5.22.1 failed; V5.21.4 is running again.
+UPDATE-SUMMARY {"began":${Date.parse("2026-12-27T12:00:00Z") / 1000},"ended":${Date.parse("2026-12-27T12:01:41Z") / 1000},"cpuAverage":43,"cpuHighest":97,"memoryHighestKb":2900000,"memoryKb":14745600,"diskBeforeKb":100,"diskAfterKb":120}
+UPDATE-EXIT 1
+`;
+  const r = updateRecord(log, "2026-12-27T12:01:41.500Z")!;
+  assert.equal(r.startedAt, "2026-12-27T12:00:00.000Z");
+  assert.equal(r.seconds, 101);
+  assert.deepEqual(r.steps.map((s) => s.seconds), [3, 60, 36]);
+  assert.equal(r.use?.cpuHighest, 97);
+  assert.deepEqual(r.failure?.lines, ["src/a.ts(1,1): error TS1: wrong"]);
+  const text = readableLog(log);
+  assert.ok(text.includes("2026-12-27T12:00:05Z ==> Rebuilding") && !text.includes("(step)") && !text.includes("UPDATE-SUMMARY"));
 });

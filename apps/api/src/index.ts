@@ -110,6 +110,8 @@ import { ensureRadioSchema } from "./radio/store.js";
 import { ensureRadioStateSchema } from "./radio/shared.js";
 import { ensureSystemReadingsSchema, startSystemReadings } from "./system/readings.js";
 import { automations } from "./automations/service.js";
+import { logRoutes } from "./system/log-routes.js";
+import { ensureLogSchema, startLogKeeper } from "./system/log-keeper.js";
 import { ensureActivitySchema, logActivity } from "./activity/activity.js";
 import { ensureBoardHealthSchema } from "./devices/board-health-history.js";
 import { maintenanceGuard } from "./system/maintenance.js";
@@ -224,6 +226,7 @@ await app.register(async (api) => {
   await api.register(migrateRoutes);
   await api.register(backupRoutes);
   await api.register(setupRoutes);
+  await api.register(logRoutes);
   await api.register(weatherRoutes);
   await api.register(homeRoutes);
   await api.register(homeNetworkRoutes);
@@ -296,6 +299,7 @@ try {
     app.log.warn({ err }, "plugin folder not writable — plugins cannot run");
   }
   await ensureUpdateSchema();
+  await ensureLogSchema();
   await ensureCameraSchema();
   await ensureOctopusSchema();
   await ensureBackupScheduleSchema();
@@ -497,6 +501,7 @@ try {
   await switchTimers.start(app.log);
   await automations.start(app.log);
   startUpdateChecks();
+  startLogKeeper(app.log);
   void ensurePluginServicesAtStart().catch((err) => app.log.error(err, "plugin services did not start"));
   startAddonChecks();
   startAnywhereRenewal();

@@ -5,6 +5,7 @@ import { SystemOverview } from "./SystemOverview";
 import { UpdatesSection } from "./UpdatesSection";
 import { AddressesSection } from "./AddressesSection";
 import { HelpSection } from "./HelpSection";
+import { LogsSection } from "./LogsSection";
 import { ActivityList } from "../../../components/ActivityList";
 import { hasPermission } from "../../../lib/permissions";
 import { useShellAuth } from "../../../skins/useShellAuth";
@@ -14,19 +15,21 @@ const TABS = [
   { id: "overview", label: "Overview" },
   { id: "addresses", label: "Addresses" },
   { id: "activity", label: "Activity" },
+  { id: "logs", label: "Logs" },
   { id: "help", label: "Help & troubleshooting" },
 ] as const;
 type SystemTab = (typeof TABS)[number]["id"];
 
 /**
  * Settings → System, in tabs so it is not one long page: Overview (health, readings, the computer, updates),
- * Addresses (how to open Nexternel), Activity (what happened), Help & troubleshooting.
+ * Addresses (how to open Nexternel), Activity (what happened), Logs (updates and errors), Help & troubleshooting.
  */
 export function SystemStatusPage() {
   const [params, setParams] = useSearchParams();
   const { permissions, isAdmin } = useShellAuth();
   const canSeeActivity = hasPermission(permissions ?? null, "viewDevices", Boolean(isAdmin));
-  const tabs = TABS.filter((t) => t.id !== "activity" || canSeeActivity);
+  const canSeeLogs = hasPermission(permissions ?? null, "manageUsers", Boolean(isAdmin));
+  const tabs = TABS.filter((t) => (t.id !== "activity" || canSeeActivity) && (t.id !== "logs" || canSeeLogs));
   const asked = (params.get("tab") ?? "overview") as SystemTab;
   const tab: SystemTab = tabs.some((t) => t.id === asked) ? asked : "overview";
   const openTab = (id: SystemTab) => setParams(id === "overview" ? {} : { tab: id }, { replace: true });
@@ -49,6 +52,7 @@ export function SystemStatusPage() {
         ) : null}
         {tab === "addresses" ? <AddressesSection /> : null}
         {tab === "activity" ? <ActivityList /> : null}
+        {tab === "logs" ? <LogsSection /> : null}
         {tab === "help" ? <HelpSection /> : null}
       </CardContent>
     </Card>

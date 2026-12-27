@@ -22,15 +22,7 @@ import { api, type BackupSchedule, type StoredBackup } from "../../../api";
 import { useConfirm } from "../../../components/confirm";
 import { useContentSurfaceSx } from "../../../skins/useSurfaceStyles";
 import { ButtonRow } from "../../../components/ButtonRow";
-
-function saveBlob({ blob, filename }: { blob: Blob; filename: string }) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
-}
+import { saveBlob } from "../../../lib/copyText";
 
 /** 14 KB, 3.2 MB, 1.4 GB: never "0.0 MB" for a small backup. */
 const formatSize = (bytes: number) =>

@@ -13,6 +13,23 @@
 # Your home data lives in the databases; Nexternel's automatic backups protect it.
 # =============================================================================
 set -euo pipefail
+
+# In the log (not on a terminal) every line gets its time, in UTC; the screen shows it in the home's time.
+# The step lines ("==>") stay as they are, because Nexternel reads the step from them, and are followed by
+# a line with the time the step began.
+if [ -z "${UPDATE_STAMPED:-}" ] && [ ! -t 1 ]; then
+  export UPDATE_STAMPED=1
+  set +e
+  bash "$0" "$@" 2>&1 | while IFS= read -r line || [ -n "$line" ]; do
+    TZ=UTC printf -v now '%(%Y-%m-%dT%H:%M:%SZ)T' -1
+    case "$line" in
+      *'==>'*) printf '%s\n%s (step)\n' "$line" "$now" ;;
+      UPDATE-SUMMARY*) printf '%s\n' "$line" ;;
+      *) printf '%s %s\n' "$now" "$line" ;;
+    esac
+  done
+  exit "${PIPESTATUS[0]}"
+fi
 # Plain byte order for sort and comm, whatever the machine's language settings.
 export LC_ALL=C
 
@@ -32,7 +49,39 @@ as_docker() {
 
 CURRENT="$(cat VERSION 2>/dev/null || echo "an older version")"
 TMP="$(mktemp -d)"
-trap 'rm -rf "$TMP"' EXIT
+
+# What the update used: the whole computer's processor and memory every 3 seconds, and the disk before and
+# after. Written as one line at the end, whatever the result. Never a reason for an update to fail.
+disk_used() { df -Pk "$DIR" 2>/dev/null | awk 'NR == 2 { print $3 }'; }
+BEGAN="$(date +%s)"
+DISK_BEFORE="$(disk_used || true)"
+watch_use() {
+  local a b c d e f g h total idle last_total=0 last_idle=0 free
+  while [ -d "$TMP" ]; do
+    read -r _ a b c d e f g h _ </proc/stat || return 0
+    total=$((a + b + c + d + e + f + g + h)); idle=$((d + e))
+    free="$(awk '/^MemAvailable/ { print $2 }' /proc/meminfo)"
+    [ "$last_total" -eq 0 ] || [ "$total" -le "$last_total" ] \
+      || echo "$((100 - 100 * (idle - last_idle) / (total - last_total))) $free" >>"$TMP/use"
+    last_total=$total; last_idle=$idle
+    sleep 3
+  done
+}
+watch_use >/dev/null 2>&1 &
+WATCHER=$!
+summary() {
+  local all
+  kill "$WATCHER" 2>/dev/null || true
+  all="$(awk '/^MemTotal/ { print $2 }' /proc/meminfo)"
+  awk -v began="$BEGAN" -v ended="$(date +%s)" -v all="$all" -v before="${DISK_BEFORE:-0}" -v after="$(disk_used || echo 0)" '
+    { n++; cpu += $1; if ($1 > top) top = $1; if (low == "" || $2 < low) low = $2 }
+    END {
+      printf "UPDATE-SUMMARY {\"began\":%d,\"ended\":%d,\"cpuAverage\":%s,\"cpuHighest\":%s,\"memoryHighestKb\":%s,\"memoryKb\":%d,\"diskBeforeKb\":%d,\"diskAfterKb\":%d}\n",
+        began, ended, n ? int(cpu / n + 0.5) : "null", n ? top : "null", n ? all - low : "null", all, before, after
+    }' "$TMP/use" 2>/dev/null || true
+}
+touch "$TMP/use"
+trap 'summary; rm -rf "$TMP"' EXIT
 # Never stop silently: say which step failed.
 trap 'printf "\033[1;31m X\033[0m  The update stopped at line %s (%s). Nothing after that step was changed.\n" "$LINENO" "$BASH_COMMAND" >&2' ERR
 mkdir -p "$TMP/new"
@@ -110,7 +159,8 @@ bash scripts/setup-code.sh || true
 say "Rebuilding and restarting (this takes a few minutes)…"
 if as_docker "docker compose build && docker compose up -d --remove-orphans"; then
   API_PORT="$(grep -E '^API_PORT=' .env | tail -1 | cut -d= -f2 | tr -d '\r"' || true)"
-  for _ in $(seq 1 60); do
+  # 5 minutes (ANSWER_TRIES: shorter in the update test, release/test-update.sh).
+  for _ in $(seq 1 "${ANSWER_TRIES:-100}"); do
     if curl -sf -m 3 "http://127.0.0.1:${API_PORT:-4000}/api/v1/health" >/dev/null 2>&1; then
       say "Nexternel $NEW is running."
       # Versions before V5.12.12 reloaded the message service with `docker kill -s HUP`, which Docker
@@ -149,7 +199,9 @@ if as_docker "docker compose build && docker compose up -d --remove-orphans"; th
     fi
     sleep 3
   done
-  die "Nexternel $NEW started but does not answer yet. Check: docker compose ps"
+  # It started but never answered: say so with what it wrote, then go back like any other failure.
+  printf '%s\n' "Nexternel $NEW started but did not answer. Its last messages:"
+  as_docker "docker compose ps -a; docker compose logs --no-color --tail 60 api" 2>&1 | cut -c1-600 || true
 fi
 
 if [ -f "$TMP/previous.tar.gz" ]; then

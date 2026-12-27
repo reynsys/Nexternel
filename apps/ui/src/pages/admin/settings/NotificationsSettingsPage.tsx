@@ -16,7 +16,7 @@ const TOPICS: { key: keyof BellTopics; label: string }[] = [
   { key: "mqtt", label: "Device messages stopped" },
   { key: "disk", label: "Disk getting full" },
   { key: "backup", label: "Automatic backup failed" },
-  { key: "updates", label: "New Nexternel version" },
+  { key: "updates", label: "New Nexternel version, and an update that failed" },
   { key: "automations", label: "Automation problems" },
 ];
 
