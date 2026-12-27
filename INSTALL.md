@@ -16,10 +16,9 @@ router, and a computer with a card reader.
 4. Wait 10 minutes, then open `http://nexternel.local` and choose **Start fresh** or
    **Restore from a backup**.
 5. The image is not renewed with every version. Go to **Settings → System → Overview** and press
-   **Install update** if it is there.
+   **Install update** if it is there (about 7 minutes on a Pi).
 
-Each Pi makes its own passwords at its first start. To update, open Nexternel and go to
-**Settings → System → Overview → Updates** and press **Install update** (it takes about 7 minutes on a Pi). If another Nexternel already uses the name on your network, it shows the name
+Each Pi makes its own passwords at its first start. If another Nexternel already uses the name on your network, it shows the name
 it got instead, for example `http://nexternel-2.local`.
 
 The rest of this page is for installing on a mini PC, laptop or server with Debian, Ubuntu or
@@ -77,9 +76,9 @@ can't find it, use the number address.
 Open that address on any phone, tablet or computer on the same network. The welcome screen offers:
 
 - **Start fresh:** choose the username and password you'll sign in with. You start with a Home
-  dashboard (clock, calendar, devices and server information). Then add your rooms under
+  dashboard (clock, calendar, devices and server information). Then add the areas of your home under
   **Areas** and your devices under **Devices**.
-- **Restore from backup:** choose a `.nexbackup` file and enter its password. For automatic
+- **Restore from a backup:** choose a `.nexbackup` file and enter its password. For automatic
   backups, that's the **backup key** from your emergency kit. Nexternel shows what's inside before
   restoring. Afterwards you sign in with the same username and password as before.
 
@@ -98,23 +97,22 @@ search for your router's model and "DHCP reservation" if you can't find it.
 3. In your router, give the new machine the **old server's address**. Your ESP32 boards and Shelly
    switches have that address stored in them, so they reconnect by themselves, with nothing to
    update. If the address has to change, each device needs updating once afterwards.
-4. Install Nexternel on the new machine (step 1) and choose **Restore from backup**.
+4. Install Nexternel on the new machine (step 1) and choose **Restore from a backup**.
 
-## Updating
+## New versions
+
+Nexternel looks for a new version every night. When there is one, go to
+**Settings → System → Overview** and press **Install update**. The progress shows there.
+
+Nexternel saves a copy of your settings, downloads the new version and starts it. Your settings,
+backups and device files are never replaced. If the new version does not start, the previous one is
+put back.
+
+If Nexternel itself does not open, the same update can be started in a terminal on the server:
 
 ```bash
 cd ~/nexternel && ./scripts/update.sh
 ```
-
-The update script:
-
-- saves a copy of your settings in `backups/`
-- downloads the latest version
-- removes files the new version no longer uses
-- rebuilds and restarts
-
-Your settings, backups and device files are never replaced. If the new version fails to start, the
-previous one is put back.
 
 ## Backups
 
@@ -134,10 +132,11 @@ Nexternel makes an encrypted backup every day (03:00 by default) and keeps the l
 | 80, 8080 | Nexternel in your browser | your network |
 | 443 | Secure address (https), when one is set up | your network |
 | 5353 (UDP) | Announces the name nexternel.local | your network |
-| 4000 | Nexternel's server (API) | your network |
-| 1883 | MQTT: devices send readings here | your network |
-| 6052 | ESPHome dashboard (device firmware) | your network |
-| 1984 | Camera streams (go2rtc) | your network |
+| 1883, 9001 | MQTT: devices send readings here (with a password) | your network |
+| 6052 | ESPHome, only when opened from Nexternel | your network |
+| 5013 | GPS trackers, only with the GPS Tracker extension | your network |
+| 4000 | Nexternel's server (API) | this machine only |
+| 1984 | Camera streams (go2rtc) | this machine only |
 | 5432, 8086 | Database and sensor history | this machine only |
 
 Don't open any of these on your router to the internet. To reach Nexternel from outside, use a
