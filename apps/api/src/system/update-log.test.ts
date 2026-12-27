@@ -86,3 +86,11 @@ UPDATE-EXIT 1
   const text = readableLog(log);
   assert.ok(text.includes("2026-12-27T12:00:05Z ==> Rebuilding") && !text.includes("(step)") && !text.includes("UPDATE-SUMMARY"));
 });
+
+test("a download that fails: said as such, in every way it can fail", () => {
+  const at = (line: string) => updateFailure(`${START}==> Downloading Nexternel V5.23.1 (this version keeps running)…\n${line}\nerror: nexternel:api-V5.23.1 could not be downloaded\n X  Nexternel V5.23.1 could not be downloaded. Nothing was changed; V5.22.1 is still running.\nUPDATE-EXIT 1\n`).reason;
+  assert.match(at("Error response from daemon: Get \"https://ghcr.io/v2/\": dial tcp: lookup ghcr.io: no such host"), /internet connection/);
+  assert.match(at("dial tcp 127.0.0.1:5999: connect: connection refused"), /internet connection/);
+  assert.equal(at("Error response from daemon: manifest unknown"), "The new version could not be downloaded. Try again later.");
+  assert.equal(at("failed to register layer: no space left on device"), "The server's disk is full.");
+});

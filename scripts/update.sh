@@ -7,7 +7,8 @@
 # - keeps your settings (.env), backups, device files and camera list untouched
 # - saves a safety copy of your settings in backups/ first
 # - removes files the new version no longer uses
-# - rebuilds and restarts; if that fails, puts the previous version back
+# - downloads all of the new version's parts first; until they are here nothing is touched
+# - starts the new version; if it does not answer, the previous one (still on the server) comes back
 #
 # Options: NEXTERNEL_SOURCE (a release .tar.gz URL or file), FORCE=1 (reinstall the same version)
 # Your home data lives in the databases; Nexternel's automatic backups protect it.
@@ -88,9 +89,18 @@ mkdir -p "$TMP/new"
 
 say "Getting the latest Nexternel…"
 if [ -f "$SOURCE" ]; then
-  tar -xzf "$SOURCE" -C "$TMP/new" --strip-components=1
+  tar -xzf "$SOURCE" -C "$TMP/new" --strip-components=1   # from the button: Nexternel has checked its signature
 else
-  curl -fsSL "$SOURCE" | tar -xz -C "$TMP/new" --strip-components=1
+  # Only what Nexternel's own key signed is installed. The key is the one this version came with.
+  curl -fsSL -o "$TMP/new.tar.gz" "$SOURCE"
+  curl -fsSL -o "$TMP/new.sig" "$SOURCE.sig" || die "The download has no signature, so it was not installed."
+  { echo "-----BEGIN PUBLIC KEY-----"
+    sed -nE 's/^export const RELEASE_KEY = "([^"]+)".*/\1/p' apps/api/src/system/release-key.ts
+    echo "-----END PUBLIC KEY-----"; } >"$TMP/key.pem"
+  base64 -d "$TMP/new.sig" >"$TMP/new.sig.raw" 2>/dev/null || true
+  openssl pkeyutl -verify -pubin -inkey "$TMP/key.pem" -rawin -in "$TMP/new.tar.gz" -sigfile "$TMP/new.sig.raw" >/dev/null 2>&1 \
+    || die "The download is not signed by Nexternel, so it was not installed."
+  tar -xzf "$TMP/new.tar.gz" -C "$TMP/new" --strip-components=1
 fi
 [ -f "$TMP/new/VERSION" ] && [ -f "$TMP/new/.release-files" ] || die "The download is not a Nexternel release."
 NEW="$(cat "$TMP/new/VERSION")"
@@ -100,6 +110,12 @@ if [ "$NEW" = "$CURRENT" ] && [ "${FORCE:-}" != "1" ]; then
   exit 0
 fi
 say "Updating $CURRENT → $NEW"
+
+# 0. Everything the new version needs. This version keeps running, and nothing in this folder changes, until
+# it is all here; without internet the update simply stops.
+say "Downloading Nexternel $NEW (this version keeps running)…"
+as_docker "bash '$TMP/new/scripts/get-parts.sh' '$TMP/new/docker-compose.yml' '$DIR'" \
+  || die "Nexternel $NEW could not be downloaded. Nothing was changed; $CURRENT is still running."
 
 # Files the user (or Nexternel at run time) owns: never replaced by a release.
 KEEP_IF_PRESENT=(go2rtc/go2rtc.yaml mosquitto/config/mosquitto.conf caddy/Caddyfile)
@@ -155,9 +171,9 @@ tar -C "$TMP/new" -cf - . | tar -C "$DIR" -xf -
 # A setup code for servers installed before there was one (kept when there is one).
 bash scripts/setup-code.sh || true
 
-# 4. Rebuild and restart; on failure, go back.
-say "Rebuilding and restarting (this takes a few minutes)…"
-if as_docker "docker compose build && docker compose up -d --remove-orphans"; then
+# 4. Start the new version; on failure, go back.
+say "Starting Nexternel $NEW…"
+if as_docker "docker compose up -d --remove-orphans"; then
   API_PORT="$(grep -E '^API_PORT=' .env | tail -1 | cut -d= -f2 | tr -d '\r"' || true)"
   # 5 minutes (ANSWER_TRIES: shorter in the update test, release/test-update.sh).
   for _ in $(seq 1 "${ANSWER_TRIES:-100}"); do
@@ -190,9 +206,8 @@ if as_docker "docker compose build && docker compose up -d --remove-orphans"; th
           say "Older settings copies kept: they could not be removed."
         fi
       fi
-      # Old build files and program versions grow with every update: clear them (never fails).
-      # Nexternel is already running; the first time this can take several minutes.
-      say "Clearing old build files (Nexternel is already running)…"
+      # The previous version's parts and old program versions: clear them (never fails).
+      say "Clearing what the previous version used (Nexternel is already running)…"
       as_docker "bash scripts/tidy-docker.sh" 2>/dev/null || true
       say "Update finished."
       exit 0
@@ -210,6 +225,7 @@ if [ -f "$TMP/previous.tar.gz" ]; then
     if [ -n "$f" ] && [ -f "$f" ]; then rm -f -- "$f"; fi
   done
   tar -xzf "$TMP/previous.tar.gz" -C "$DIR"
-  as_docker "docker compose build && docker compose up -d --remove-orphans" && die "Update to $NEW failed; $CURRENT is running again."
+  # Its parts are still on the server, also when that version was built here: they are only started again.
+  as_docker "docker compose up -d --remove-orphans" && die "Update to $NEW failed; $CURRENT is running again."
 fi
 die "Update to $NEW failed. Your settings copy is in backups/pre-update-$STAMP.tar.gz."

@@ -121,8 +121,8 @@ export function UpdatesSection() {
     const ok = await confirm({
       title: `Update to ${version}?`,
       message:
-        "Nexternel is unavailable for a few minutes. Settings, devices and dashboards are kept; if anything goes wrong, " +
-        "the previous version comes back by itself.",
+        "Nexternel keeps running while the new version is downloaded, then it is unavailable for about a minute. " +
+        "Settings, devices and dashboards are kept; if anything goes wrong, the previous version comes back by itself.",
       confirmLabel: "Update now",
       destructive: false,
     });
@@ -176,7 +176,7 @@ export function UpdatesSection() {
     tone = "bad";
     value = "Update did not finish";
     // The link first: the line is cut off at its end when the tile is narrow.
-    sub = <>{logLink}{r.target ? `${r.target}: ` : ""}previous version is back.</>;
+    sub = <>{logLink}{r.target ? `${r.target}: ` : ""}{/^(Getting|Downloading)/.test(r.failure?.step ?? "") ? "nothing was changed." : "previous version is back."}</>;
   } else if (status.updateAvailable && latest) {
     tone = "warn";
     value = `${latest.version} ready to install`;

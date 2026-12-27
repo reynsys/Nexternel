@@ -35,9 +35,10 @@ const MAX_LINES = 12;
 const REASONS: [RegExp, string][] = [
   [/no space left on device|disk quota exceeded/i, "The server's disk is full."],
   [
-    /ETIMEDOUT|ENOTFOUND|EAI_AGAIN|ECONNRESET|ECONNREFUSED|temporary failure in name resolution|no such host|could not resolve host|tls handshake timeout|i\/o timeout|network is unreachable|curl: \(\d+\)/i,
+    /ETIMEDOUT|ENOTFOUND|EAI_AGAIN|ECONNRESET|ECONNREFUSED|temporary failure in name resolution|no such host|could not resolve host|tls handshake timeout|i\/o timeout|network is unreachable|connection refused|unexpected EOF|curl: \(\d+\)/i,
     "The server could not download what the update needs. Check its internet connection, then try again.",
   ],
+  [/digest mismatch|failed to verify|unexpected commit digest|failed size validation/i, "The download was damaged. Try again."],
   [/toomanyrequests|too many requests|\b429\b/i, "The download service asked to wait. Try again in an hour."],
   [/out of memory|\bOOM\b|ENOMEM|signal: killed|exit code: 137/i, "The server ran out of memory during the update."],
   [/not a Nexternel release/i, "The download was not complete. Try again."],
@@ -58,13 +59,16 @@ export function updateFailure(log: string): UpdateFailure {
     .map(clean)
     .filter((l) => l.trim() && !/^UPDATE-(?:EXIT|SUMMARY)|^\(step\)$/.test(l) && !/\bnpm notice\b|\bnpm warn\b/i.test(l));
   // The first errors are the cause; what follows them is mostly the same thing said again.
-  const errors = [...new Set(part.filter((l) => /\berror\b|\bfailed\b|\bdenied\b|cannot |could not |no space left|timed? ?out|killed|did not answer|^ ?X /i.test(l)))];
+  const errors = [...new Set(part.filter((l) => /\berror\b|\bfailed\b|\bdenied\b|cannot |could not |no space left|timed? ?out|killed|did not answer|refused|unreachable|^ ?X /i.test(l)))];
   const lines = errors.length ? errors.slice(0, MAX_LINES) : part.slice(-MAX_LINES);
   const text = errors.join("\n") || lines.join("\n");
   const known = REASONS.find(([rx]) => rx.test(text));
   const reason =
     known?.[1] ??
-    (step?.startsWith("Rebuilding") ? "The new version could not be built on this server." : "The update stopped before it was finished.");
+    (step?.startsWith("Downloading") ? "The new version could not be downloaded. Try again later."
+    : step?.startsWith("Starting") ? "The new version could not be started."
+    : step?.startsWith("Rebuilding") ? "The new version could not be built on this server." // up to V5.22.1
+    : "The update stopped before it was finished.");
   return { step, reason, lines };
 }
 

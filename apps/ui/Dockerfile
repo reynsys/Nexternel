@@ -1,5 +1,5 @@
-# Nexternel UI — build from repo root
-FROM node:22.23.3-alpine AS builder
+# Nexternel UI. Made once by release/build-parts.sh; homes download it.
+FROM --platform=$BUILDPLATFORM node:22.23.3-alpine AS builder
 WORKDIR /app
 
 # One list of package versions for everything (package-lock.json at the top): every home gets exactly

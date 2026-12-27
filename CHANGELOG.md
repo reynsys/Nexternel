@@ -2,6 +2,14 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.23.1 — 27/12/2026
+
+- **Updates are quicker and lighter.** Your server no longer builds Nexternel itself: it downloads ready-made parts. They are the same parts that were tested.
+- **Nexternel keeps running during the download.** If the download fails, nothing is changed. If the new version does not answer, the previous one starts again; it stays on the server until then.
+- **Only real Nexternel versions can be installed.** Every version is signed with Nexternel's own key, and your server checks it before every update after this one.
+- **More free disk space:** the old build files are cleared, about 2 GB on most servers.
+- **An installation that stopped half way** carries on when you run the install line again.
+
 ## V5.22.1 — 27/12/2026
 
 - **New: Logs.** Settings → System → **Logs** shows how each update went, and the errors of every part of Nexternel, with the time. Known errors are explained in plain words. They are kept for 30 days, also through updates.

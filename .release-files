@@ -337,6 +337,8 @@ apps/api/src/system/maintenance.ts
 apps/api/src/system/optional-services.test.ts
 apps/api/src/system/optional-services.ts
 apps/api/src/system/readings.ts
+apps/api/src/system/release-key.test.ts
+apps/api/src/system/release-key.ts
 apps/api/src/system/repair-live-data.test.ts
 apps/api/src/system/repair-mqtt.ts
 apps/api/src/system/self-check.test.ts
@@ -1216,6 +1218,7 @@ README.md
 .release-files
 scripts/generate-env.sh
 scripts/generate-mqtt-passwd.sh
+scripts/get-parts.sh
 scripts/load-env.sh
 scripts/mqtt-subscribe.sh
 scripts/run-api-tests.sh

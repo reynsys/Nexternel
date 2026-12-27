@@ -56,7 +56,9 @@ case "$(uname -m)" in
   *) die "This server's processor ($(uname -m)) is not supported: a 64-bit system is needed." ;;
 esac
 [ "$(id -u)" -ne 0 ] || die "Run this as your normal user, not as root. It asks for your password when it needs to."
-[ ! -f "$DIR/docker-compose.yml" ] || die "Nexternel is already installed in $DIR."
+# An installation that stopped half way (no internet, for example) carries on when the line is run again.
+UNFINISHED="$DIR/.installing"
+[ ! -f "$DIR/docker-compose.yml" ] || [ -f "$UNFINISHED" ] || die "Nexternel is already installed in $DIR."
 
 MEM_MB=$(awk '/MemTotal/ { print int($2 / 1024) }' /proc/meminfo)
 [ "$MEM_MB" -ge 1800 ] || warn "This server has ${MEM_MB} MB of memory; 2 GB or more is recommended."
@@ -113,11 +115,12 @@ get_files() {
   fi
   [ -f "$DIR/docker-compose.yml" ]
 }
+touch "$UNFINISHED"
 step "Downloading Nexternel" "Nexternel could not be downloaded. Check this server's internet connection, then run the install line again." get_files
 
 # --- 4. Passwords, settings, and start ---------------------------------------------------
 cd "$DIR"
-step "Starting Nexternel (the first start takes a few minutes)" "Nexternel did not start." as_docker "bash scripts/setup-server.sh"
+step "Downloading and starting Nexternel's parts (this takes a few minutes)" "Nexternel did not start. Check this server's internet connection, then run the install line again." as_docker "bash scripts/setup-server.sh"
 
 # --- 5. Wait until it answers ------------------------------------------------------------
 read_env() { grep -E "^$1=" .env | tail -1 | cut -d= -f2- | tr -d '\r"'; }
@@ -133,6 +136,8 @@ wait_answer() {
   return 1
 }
 step "Waiting for Nexternel to answer" "Nexternel did not answer within 6 minutes. Restart this server, wait 5 minutes, then open http://nexternel.local in a browser. Keep the details file: it shows what went wrong." wait_answer
+
+rm -f "$UNFINISHED"
 
 ADDR1="http://nexternel.local"
 ADDR2="http://${SERVER_IP:-this-server}"

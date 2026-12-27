@@ -16,7 +16,7 @@ router, and a computer with a card reader.
 4. Wait 10 minutes, then open `http://nexternel.local` and choose **Start fresh** or
    **Restore from a backup**.
 5. The image is not renewed with every version. Go to **Settings → System → Overview** and press
-   **Install update** if it is there (about 7 minutes on a Pi).
+   **Install update** if it is there.
 
 Each Pi makes its own passwords at its first start. If another Nexternel already uses the name on your network, it shows the name
 it got instead, for example `http://nexternel-2.local`.
@@ -54,7 +54,7 @@ The installer:
 6. starts everything and shows the address to open, and a setup code (the setup asks for it only when
    it is opened from the internet)
 
-The first start takes a few minutes while the services are built. When it's done you will see
+The first start takes a few minutes while Nexternel's parts are downloaded. When it's done you will see
 something like:
 
 ```

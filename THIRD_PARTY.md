@@ -20,6 +20,11 @@ Nexternel stands on the work of many open-source projects. Each keeps its own li
 
 The exact versions are pinned in `docker-compose.yml` and the `Dockerfile`s.
 
+Nexternel's own ready-made parts (`ghcr.io/reynsys/nexternel`) are built from this repository. They contain
+Node.js or nginx on [Alpine Linux](https://alpinelinux.org) (several licenses, listed per package there), and the
+server part also contains Mosquitto's password tool, the [InfluxDB command line](https://github.com/influxdata/influx-cli)
+(MIT) and the [Docker command line](https://github.com/docker/cli) (Apache-2.0).
+
 ## Libraries (built into Nexternel)
 
 | Library | Used for | License | Copyright |

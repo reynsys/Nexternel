@@ -9,12 +9,13 @@ import { nexternelVersionAtLeast } from "../plugins/validate.js";
 import { APP_VERSION } from "../version.js";
 import { logActivity } from "../activity/activity.js";
 import { cleanText } from "./log-keeper.js";
+import { releaseKey, signedBy } from "./release-key.js";
 import { readableLog, updateFailure, updateRecord, type UpdateFailure, type UpdateRecord } from "./update-log.js";
 
 /**
  * Updates from inside Nexternel: check GitHub for a newer release (daily and on request),
  * download it, and install it with the release's own update script. The update runs in a
- * separate short-lived container, because it rebuilds and restarts this one.
+ * separate short-lived container, because it replaces this one.
  */
 const execFileAsync = promisify(execFile);
 
@@ -43,6 +44,8 @@ export type ReleaseInfo = {
   downloadUrl: string;
   sha256: string | null;
   size: number | null;
+  /** Where its signature is; every version since V5.23.1 has one. */
+  signatureUrl?: string | null;
 };
 
 export type UpdateStatus = {
@@ -145,6 +148,7 @@ export async function checkForUpdate(): Promise<UpdateStatus> {
       downloadUrl: asset.browser_download_url,
       sha256: asset.digest?.startsWith("sha256:") ? asset.digest.slice(7) : null,
       size: asset.size ?? null,
+      signatureUrl: r.assets?.find((a) => a.name === "nexternel.tar.gz.sig")?.browser_download_url ?? null,
     };
     const row = await getRow();
     await setRow({ last_check_at: new Date(), last_error: null, latest });
@@ -178,13 +182,18 @@ async function downloadUpdate(): Promise<void> {
   // About 1 MB: read it whole (streaming to disk hit a crash in Node's fetch on some servers).
   const data = Buffer.from(await res.arrayBuffer());
   if (data.length > 200 * 1024 * 1024) throw new Error("The download is unexpectedly large.");
+  if (latest.sha256) {
+    const { createHash } = await import("crypto");
+    const sum = createHash("sha256").update(data).digest("hex");
+    if (sum !== latest.sha256) throw new Error("The download is damaged (checksum differs). Try again.");
+  }
+  // Only what Nexternel's own key signed is installed (release-key.ts).
+  if (!latest.signatureUrl) throw new Error(`${latest.version} has no Nexternel signature, so it was not installed.`);
+  const sig = await fetch(latest.signatureUrl, { redirect: "follow", signal: AbortSignal.timeout(60_000) });
+  if (!sig.ok) throw new Error(`Download failed (${sig.status})`);
+  if (!signedBy(releaseKey(), data, await sig.text())) throw new Error(`${latest.version} is not signed by Nexternel, so it was not installed.`);
   await writeFile(partial, data);
   try {
-    if (latest.sha256) {
-      const { createHash } = await import("crypto");
-      const sum = createHash("sha256").update(data).digest("hex");
-      if (sum !== latest.sha256) throw new Error("The download is damaged (checksum differs). Try again.");
-    }
     const { stdout } = await execFileAsync("tar", ["-xzOf", partial, "nexternel/VERSION"], { timeout: 60_000 });
     if (stdout.trim() !== latest.version) throw new Error(`The download is not ${latest.version} (it says ${stdout.trim() || "nothing"}).`);
     await execFileAsync("tar", ["-xzOf", partial, "nexternel/scripts/update.sh"], { timeout: 60_000, maxBuffer: 10_000_000 });
@@ -231,7 +240,7 @@ function logFile(): string {
 
 /**
  * Start the update in its own container: it unpacks the release's update script into the
- * Nexternel folder and runs it (settings copy, rebuild, automatic return to this version on failure).
+ * Nexternel folder and runs it (download, settings copy, start, automatic return to this version on failure).
  */
 export async function startUpdate(): Promise<UpdateStatus> {
   if (process.env.ALLOW_DOCKER_RESTART !== "true") throw new Error("Updating from Nexternel is not enabled on this server.");

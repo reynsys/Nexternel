@@ -87,8 +87,14 @@ done
 rm -rf nodered
 
 # --- Build and start stack ---
-echo -e "${YELLOW}Building and starting Docker containers (this may take several minutes)...${NC}"
-docker compose up -d --build --remove-orphans
+if grep -qE '^ +build:' docker-compose.yml; then
+    # The working copy: its parts are built here. A release names ready-made parts instead.
+    docker compose up -d --build --remove-orphans
+else
+    echo -e "${YELLOW}Downloading Nexternel's parts...${NC}"
+    bash scripts/get-parts.sh docker-compose.yml .
+    docker compose up -d --remove-orphans
+fi
 
 echo -e "${YELLOW}Waiting for services to become healthy...${NC}"
 sleep 15
