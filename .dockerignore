@@ -1,0 +1,9 @@
+# What Docker must never take from this folder when it builds Nexternel's parts: packages and build
+# results left behind by an earlier way of working (a server once filled by hand kept an old "zod" in
+# packages/domain/node_modules, and the update to V5.21.3 stopped on it). Builds use package-lock.json only.
+# This is the only .dockerignore Docker reads: every part is built from this folder.
+**/node_modules
+**/dist
+**/*.log
+**/.env
+**/.env.local

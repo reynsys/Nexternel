@@ -18,6 +18,7 @@ import { api, type UpdateStatus } from "../../../api";
 import { useConfirm } from "../../../components/confirm";
 import { useShellAuth } from "../../../skins/useShellAuth";
 import { usePoll } from "../../../lib/usePanelPoll";
+import { downloadTextFile } from "../../../lib/copyText";
 import { hasPermission } from "../../../lib/permissions";
 import { ButtonRow } from "../../../components/ButtonRow";
 import { Tile, when, type Tone } from "./system-parts";
@@ -46,6 +47,18 @@ function Notes({ text }: { text: string }) {
   );
 }
 
+/** One fact about an update that did not finish: what it is, and under it what it says. */
+function Fact({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <Box>
+      <Typography variant="caption" color="text.secondary" component="div">
+        {label}
+      </Typography>
+      <Typography variant="body1">{children}</Typography>
+    </Box>
+  );
+}
+
 /** A link inside a tile that opens a window. */
 function OpenLink({ onClick, children }: { onClick: () => void; children: string }) {
   return (
@@ -68,6 +81,7 @@ export function UpdatesSection() {
   const [busy, setBusy] = useState<"check" | "start" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [window_, setWindow] = useState<"notes" | "log" | null>(null);
+  const [logError, setLogError] = useState<string | null>(null);
   const [restarting, setRestarting] = useState(false);
   const target = useRef<string | null>(null);
 
@@ -111,6 +125,15 @@ export function UpdatesSection() {
       setError(err instanceof Error ? err.message : "Something went wrong");
     } finally {
       setBusy(null);
+    }
+  }
+
+  async function downloadLogs() {
+    setLogError(null);
+    try {
+      downloadTextFile("nexternel-update-logs.txt", await api.updateLogs());
+    } catch (err) {
+      setLogError(err instanceof Error ? err.message : "The logs could not be downloaded");
     }
   }
 
@@ -174,11 +197,12 @@ export function UpdatesSection() {
   } else if (r.state === "failed") {
     tone = "bad";
     value = "Update did not finish";
-    sub = <>{r.target ? `${r.target}: ` : ""}previous version is back. {logLink}</>;
+    // The link first: the line is cut off at its end when the tile is narrow.
+    sub = <>{logLink}{r.target ? `${r.target}: ` : ""}previous version is back.</>;
   } else if (status.updateAvailable && latest) {
     tone = "warn";
     value = `${latest.version} ready to install`;
-    sub = status.canUpdate ? notesLink : <>Updating from here is switched off on this server. {notesLink}</>;
+    sub = status.canUpdate ? notesLink : <>{notesLink}Updating from here is switched off on this server.</>;
   } else if (status.lastCheckedAt) {
     tone = "good";
     value = "Up to date";
@@ -242,13 +266,24 @@ export function UpdatesSection() {
         </DialogActions>
       </Dialog>
       <Dialog open={window_ === "log"} onClose={() => setWindow(null)} maxWidth="md" fullWidth>
-        <DialogTitle>Update to {r.target ?? status.current}: details</DialogTitle>
+        <DialogTitle>{r.failure ? `Update to ${r.target} did not finish` : `Update to ${r.target ?? status.current}: details`}</DialogTitle>
         <DialogContent>
-          <Box component="pre" sx={{ m: 0, p: 1.5, borderRadius: 1, bgcolor: "action.hover", ...CODE_TEXT, whiteSpace: "pre-wrap" }}>
-            {r.log}
+          {r.failure ? (
+            <Stack spacing={1.5} sx={{ mb: 1.5 }}>
+              <Fact label="Reason">{r.failure.reason}</Fact>
+              {r.failure.step ? <Fact label="Stopped at">{r.failure.step.replace(/…$/, "")}</Fact> : null}
+              {r.endedAt ? <Fact label="Time">{when(r.endedAt)}</Fact> : null}
+              <Fact label="Running now">Nexternel {status.current}</Fact>
+              {r.failure.lines.length ? <Typography variant="caption" color="text.secondary">Error</Typography> : null}
+            </Stack>
+          ) : null}
+          <Box component="pre" sx={{ m: 0, p: 1.5, borderRadius: 1, bgcolor: "action.hover", ...CODE_TEXT, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+            {r.failure ? r.failure.lines.join("\n") : r.log}
           </Box>
+          {logError ? <Alert severity="error" sx={{ mt: 1.5 }}>{logError}</Alert> : null}
         </DialogContent>
         <DialogActions>
+          <Button onClick={() => void downloadLogs()}>Download logs</Button>
           <Button onClick={() => setWindow(null)}>Close</Button>
         </DialogActions>
       </Dialog>

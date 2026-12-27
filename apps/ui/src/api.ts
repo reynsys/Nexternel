@@ -1823,6 +1823,8 @@ export const api = {
     ),
 
   updateStatus: () => apiFetch<UpdateStatus>("/api/v1/system/update"),
+  /** The full logs of the last updates, one text file. */
+  updateLogs: async () => (await apiDownload("/api/v1/system/update/logs", "nexternel-update-logs.txt")).blob.text(),
   maintenance: () => apiFetch<Maintenance>("/api/v1/system/maintenance"),
   checkForUpdate: () => apiFetch<UpdateStatus>("/api/v1/system/update/check", { method: "POST" }),
   startUpdate: () => apiFetch<UpdateStatus>("/api/v1/system/update/start", { method: "POST" }),
@@ -2406,6 +2408,9 @@ export type UpdateStatus = {
     startedAt: string | null;
     step: string | null;
     log: string;
+    endedAt: string | null;
+    /** Only for an update that did not finish. */
+    failure: { step: string | null; reason: string; lines: string[] } | null;
   };
   /** Local time of the nightly check, "01:15". */
   nightlyCheck: string;

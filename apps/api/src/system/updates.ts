@@ -7,6 +7,7 @@ import { addNotification } from "../notifications/service.js";
 import { bellTopicOn } from "../notifications/topics.js";
 import { nexternelVersionAtLeast } from "../plugins/validate.js";
 import { APP_VERSION } from "../version.js";
+import { updateFailure, type UpdateFailure } from "./update-log.js";
 
 /**
  * Updates from inside Nexternel: check GitHub for a newer release (daily and on request),
@@ -56,6 +57,10 @@ export type UpdateStatus = {
     startedAt: string | null;
     step: string | null;
     log: string;
+    /** When the log was last written: for a finished update, when it ended. */
+    endedAt: string | null;
+    /** Only for an update that did not finish: where, why, and the lines that say so. */
+    failure: UpdateFailure | null;
   };
   /** Local time of the nightly check, "01:15". */
   nightlyCheck: string;
@@ -257,7 +262,7 @@ export async function startUpdate(): Promise<UpdateStatus> {
     'echo "UPDATE-EXIT $code"',
   ].join("\n");
   await mkdir(updatesDir(), { recursive: true });
-  await rm(logFile(), { force: true });
+  await keepOldLog();
   await execFileAsync(
     "docker",
     [
@@ -283,6 +288,34 @@ async function readLog(): Promise<string> {
   } catch {
     return "";
   }
+}
+
+const KEEP_LOGS = 10;
+const OLD_LOG = /^update-\d{4}-\d{2}-\d{2}-\d{6}\.log$/;
+
+async function oldLogs(): Promise<string[]> {
+  const { readdir } = await import("fs/promises");
+  return (await readdir(updatesDir()).catch(() => [] as string[])).filter((f) => OLD_LOG.test(f)).sort().reverse();
+}
+
+/** The log of the update before is kept under its own date, the newest 10: a later update must not wipe out why one failed. */
+async function keepOldLog(): Promise<void> {
+  const info = await stat(logFile()).catch(() => null);
+  if (!info) return;
+  const at = info.mtime.toISOString().replace(/T/, "-").replace(/:/g, "").slice(0, 17);
+  await rename(logFile(), path.join(updatesDir(), `update-${at}.log`)).catch(() => rm(logFile(), { force: true }));
+  for (const f of (await oldLogs()).slice(KEEP_LOGS)) await rm(path.join(updatesDir(), f), { force: true });
+}
+
+/** Every kept update log in one text, the newest first (for the download). */
+export async function allUpdateLogs(): Promise<string> {
+  const parts: string[] = [];
+  for (const f of ["update.log", ...(await oldLogs())]) {
+    const file = path.join(updatesDir(), f);
+    const [text, info] = await Promise.all([readFile(file, "utf8").catch(() => null), stat(file).catch(() => null)]);
+    if (text && info) parts.push(`===== Update log, ended ${info.mtime.toISOString()} =====\n${text.replace(/\x1b\[[0-9;]*m/g, "").trimEnd()}\n`);
+  }
+  return parts.join("\n");
 }
 
 /** The step the update is on, from the update script's "==>" lines. */
@@ -311,6 +344,7 @@ export async function updateStatus(): Promise<UpdateStatus> {
   const row = await getRow();
   const log = await readLog();
   const state = await runState(row, log);
+  const ended = state === "failed" || state === "succeeded" ? await stat(logFile()).catch(() => null) : null;
   const latest = row.latest;
   const downloaded =
     row.downloaded_version && isNewer(row.downloaded_version) ? row.downloaded_version : null;
@@ -328,6 +362,8 @@ export async function updateStatus(): Promise<UpdateStatus> {
       startedAt: row.run_started_at ? row.run_started_at.toISOString() : null,
       step: currentStep(log),
       log: log.split("\n").slice(-40).join("\n"),
+      endedAt: ended ? ended.mtime.toISOString() : null,
+      failure: state === "failed" ? updateFailure(log) : null,
     },
     nightlyCheck: `${String(NIGHTLY_CHECK.hour).padStart(2, "0")}:${String(NIGHTLY_CHECK.minute).padStart(2, "0")}`,
     canUpdate: process.env.ALLOW_DOCKER_RESTART === "true",

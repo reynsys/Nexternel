@@ -1,5 +1,4 @@
 apps/api/Dockerfile
-apps/api/.dockerignore
 apps/api/openapi/openapi.yaml
 apps/api/package.json
 apps/api/src/activity/activity.ts
@@ -339,6 +338,8 @@ apps/api/src/system/repair-mqtt.ts
 apps/api/src/system/self-check.test.ts
 apps/api/src/system/self-check.ts
 apps/api/src/systems/ensure-schema.ts
+apps/api/src/system/update-log.test.ts
+apps/api/src/system/update-log.ts
 apps/api/src/system/update-routes.ts
 apps/api/src/system/updates.ts
 apps/api/src/telemetry/broker-log.test.ts
@@ -409,7 +410,6 @@ apps/plugin-host/host.mjs
 apps/plugin-host/runner.mjs
 apps/ui/camera-proxy.inc
 apps/ui/Dockerfile
-apps/ui/.dockerignore
 apps/ui/echarts-lab.html
 apps/ui/floor-plan-test.html
 apps/ui/index.html
@@ -997,6 +997,7 @@ db/migrations/015_v4_system_labels.sql
 db/migrations/016_esphome_device_builder.sql
 db/migrations/017_device_mqtt_availability.sql
 docker-compose.yml
+.dockerignore
 docs/android/index.html
 docs/android/Nexternel.apk
 docs/CNAME

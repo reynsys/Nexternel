@@ -2,6 +2,12 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.21.4 — 27/12/2026
+
+- **The update to V5.21.3 could stop** on a server whose Nexternel folder was once filled by hand, and the previous version came back. Fixed: old files in that folder no longer matter.
+- **When an update does not finish, you see why.** Settings → System → Overview → **Details** shows the reason, the time and the error.
+- **Download logs:** the same window saves the full logs of the last updates in one file. They used to be erased by the next update.
+
 ## V5.21.3 — 27/12/2026
 
 - **Safer first setup on a rented server.** When a new Nexternel is opened from the internet, the setup first asks for the code that the installer shows. At home nothing changes, also with the Raspberry Pi image.
