@@ -85,7 +85,7 @@ services:
 
   # --- Nexternel (api + ui) — V2 Next.js `web` retired in Phase 10 ---
   api:
-    image: ${NEXTERNEL_PARTS:-ghcr.io/reynsys/nexternel}:api-V5.23.2@sha256:04317c199962347441948ea5a75bfd6b15d3816845196bb0cc1e04f62cea7263
+    image: ${NEXTERNEL_PARTS:-ghcr.io/reynsys/nexternel}:api-V5.23.3@sha256:7bc9df95f771c19751d808f3650c78d650aea80fdff01dc43d4cbcc13167349c
     container_name: nexternel-api
     restart: unless-stopped
     environment:
@@ -169,7 +169,7 @@ services:
         condition: service_started
 
   ui:
-    image: ${NEXTERNEL_PARTS:-ghcr.io/reynsys/nexternel}:ui-V5.23.2@sha256:324d0acacc5bb5fd4afb81c8b0ac4536db461721f60eab328d06eb1f5bb610e7
+    image: ${NEXTERNEL_PARTS:-ghcr.io/reynsys/nexternel}:ui-V5.23.3@sha256:5856e4a791fadea16c21ee263dd53c887ef07f7558ef7f27459dc7d5d4f9aaf2
     container_name: nexternel-ui
     restart: unless-stopped
     environment:
@@ -186,7 +186,7 @@ services:
   # Also the home network search (Devices → Add device): it hears what devices on the network
   # say about themselves and answers the api through a socket file, never on the network.
   local-name:
-    image: ${NEXTERNEL_PARTS:-ghcr.io/reynsys/nexternel}:local-name-V5.23.2@sha256:2f06ab77bf8a63580a636963065770c1d103b7358b5ae7a95f884995fb440414
+    image: ${NEXTERNEL_PARTS:-ghcr.io/reynsys/nexternel}:local-name-V5.23.3@sha256:2f06ab77bf8a63580a636963065770c1d103b7358b5ae7a95f884995fb440414
     container_name: nexternel-local-name
     restart: unless-stopped
     network_mode: host
@@ -222,7 +222,7 @@ services:
   # Reynsys' door and brings visitors in to Caddy's outside entrance. Does nothing until it is
   # switched on in Settings → System → Nexternel Anywhere. Opens no port on the server.
   door-link:
-    image: ${NEXTERNEL_PARTS:-ghcr.io/reynsys/nexternel}:door-link-V5.23.2@sha256:52450a3e3ef8b26b81d17428411561ba3fed0ac9ffcb148fe23b7b8a9d459614
+    image: ${NEXTERNEL_PARTS:-ghcr.io/reynsys/nexternel}:door-link-V5.23.3@sha256:84534f8f9cdd3b5f2e3e193ceac982320c04e8fe2284df426a86982fec821e18
     container_name: nexternel-door-link
     restart: unless-stopped
     environment:
@@ -255,7 +255,7 @@ services:
   # Plugins run here, each as its own user. On its own network, the only Nexternel service
   # it can reach is the API's plugin doorway (plus the home network and internet).
   plugins:
-    image: ${NEXTERNEL_PARTS:-ghcr.io/reynsys/nexternel}:plugins-V5.23.2@sha256:1f2b8f9b8f7b35088d61b7b1be255fafc3a818c969f92fb5f6d28a92cdf59439
+    image: ${NEXTERNEL_PARTS:-ghcr.io/reynsys/nexternel}:plugins-V5.23.3@sha256:1f2b8f9b8f7b35088d61b7b1be255fafc3a818c969f92fb5f6d28a92cdf59439
     container_name: nexternel-plugins
     restart: unless-stopped
     init: true

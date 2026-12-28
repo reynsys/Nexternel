@@ -31,8 +31,12 @@ const RINGS = [
   { w: 560, h: 190, a: 0.24, b: 2 },
 ];
 
+/** A small phone: the words and wide spaces make room for the sign-in box, so nothing needs scrolling. */
+const smallPhone = (t: Theme) => `${t.breakpoints.down("md")} and (max-height: 660px)`;
+
 /**
- * The sign-in screen: a welcome side and the sign-in box, side by side (stacked on a phone).
+ * The sign-in screen: a welcome side and the sign-in box, side by side. On a phone stacked, and all on
+ * one page without scrolling: the welcome part takes only the height the sign-in box leaves.
  * Always light (SignInLight). The welcome side shows this device's Appearance — its background and effect, drawn page-wide by
  * SkinProvider — or, with none chosen, a calm tint of the main colour. The sign-in box is always
  * solid, so a busy background never makes it hard to read.
@@ -120,18 +124,18 @@ export function LoginPage() {
     t.palette.mode === "dark" ? "0 1px 14px rgba(0, 0, 0, 0.55)" : "0 1px 12px rgba(255, 255, 255, 0.7)";
 
   return (
-    <Box sx={{ minHeight: ["100vh", "100dvh"], display: "flex", flexWrap: "wrap" }}>
+    <Box sx={{ minHeight: ["100vh", "100dvh"], display: "flex", flexDirection: { xs: "column", md: "row" }, flexWrap: { xs: "nowrap", md: "wrap" } }}>
       <Box
         sx={{
           position: "relative",
           overflow: "hidden",
-          flex: "1 1 520px",
-          minHeight: { xs: 220, md: "auto" },
+          flex: { xs: "1 1 auto", md: "1 1 520px" },
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          gap: 3,
-          p: { xs: 3, md: 6 },
+          gap: { xs: 1, md: 3 },
+          px: { xs: 2, md: 6 },
+          py: { xs: 1.5, md: 6 },
           boxSizing: "border-box",
           bgcolor: (t) => (backdrop ? "transparent" : t.nxScheme.main.soft),
           color: "text.primary",
@@ -167,7 +171,15 @@ export function LoginPage() {
           <BrandMark size={240} />
         </Box>
         <Stack spacing={1.25} sx={{ position: "relative", maxWidth: 480 }}>
-          <Typography variant="h3" component="p" sx={{ fontWeight: "fontWeightBold" }}>
+          <Typography
+            variant="h3"
+            component="p"
+            sx={(t) => ({
+              fontWeight: "fontWeightBold",
+              [t.breakpoints.down("md")]: { fontSize: t.typography.h4.fontSize },
+              [smallPhone(t)]: { display: "none" },
+            })}
+          >
             Everything
             <br />
             in one place.
@@ -176,19 +188,20 @@ export function LoginPage() {
       </Box>
 
       <Box
-        sx={{
-          flex: "1 1 420px",
+        sx={(t) => ({
+          flex: { xs: "0 0 auto", md: "1 1 420px" },
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
           px: 2,
-          py: { xs: 4, md: 6 },
+          py: { xs: 2, md: 6 },
+          [smallPhone(t)]: { py: 1 },
           boxSizing: "border-box",
           bgcolor: (t) => t.nxScheme.surfaceSolid.frame,
           borderLeft: (t) => ({ md: `1px solid ${t.nxScheme.line.edge}` }),
-        }}
+        })}
       >
-        <Stack component="form" onSubmit={onSubmit} spacing={2.25} sx={{ width: "100%", maxWidth: 380 }}>
+        <Stack component="form" onSubmit={onSubmit} useFlexGap sx={(t) => ({ width: "100%", maxWidth: 380, gap: { xs: 1.5, md: 2.25 }, [smallPhone(t)]: { gap: 1 } })}>
           <Typography variant="h4" component="h1">
             Welcome
           </Typography>
@@ -196,7 +209,7 @@ export function LoginPage() {
             <AppAddress
               action={
                 typeof bridge.changeHome === "function" ? (
-                  <Button type="button" variant="outlined" fullWidth onClick={() => bridge.changeHome?.()} disabled={busy}>
+                  <Button type="button" variant="outlined" onClick={() => bridge.changeHome?.()} disabled={busy}>
                     Change address
                   </Button>
                 ) : null
@@ -283,7 +296,7 @@ export function LoginPage() {
           )}
           <ButtonRow justifyContent="space-between" sx={{ pt: 1.5, borderTop: (t) => `1px solid ${t.nxScheme.line.divider}` }}>
             <Typography variant="caption" color="text.secondary">
-              {bridge ? `App ${app.current ?? ""}` : `Nexternel ${APP_VERSION}`}
+              {bridge ? `App version ${app.current ?? ""}` : `Nexternel ${APP_VERSION}`}
             </Typography>
             <Button type="button" size="small" onClick={clearSavedLogin} disabled={busy}>
               Forget saved sign-in

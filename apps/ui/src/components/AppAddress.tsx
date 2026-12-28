@@ -21,8 +21,8 @@ export function AppAddress({ action }: { action?: ReactNode }) {
     }
   }, ASK_MS);
   return (
-    <Paper variant="inset" sx={{ px: 1.5, py: 1.25, minWidth: 0 }}>
-      <Box sx={{ display: "flex", alignItems: "center", gap: 1.25, minWidth: 0 }}>
+    <Paper variant="inset" sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 1.5, rowGap: 1, px: 1.5, py: 1.25, minWidth: 0 }}>
+      <Box sx={{ display: "flex", alignItems: "center", gap: 1.25, minWidth: 0, flex: "1 1 auto" }}>
         <HomeOutlinedIcon aria-hidden sx={{ color: "primary.main", flexShrink: 0 }} />
         <Box sx={{ minWidth: 0 }}>
           <Typography variant="body1" sx={{ fontWeight: "fontWeightMedium", overflowWrap: "anywhere" }}>
@@ -33,7 +33,7 @@ export function AppAddress({ action }: { action?: ReactNode }) {
           </Typography>
         </Box>
       </Box>
-      {action ? <Box sx={{ mt: 1.25 }}>{action}</Box> : null}
+      {action}
     </Paper>
   );
 }

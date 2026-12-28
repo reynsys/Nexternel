@@ -2,6 +2,11 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.23.3 — 28/12/2026
+
+- **The sign-in screen fits on one page on a phone,** without scrolling.
+- **Android app:** the bottom of the sign-in screen now says **App version**.
+
 ## V5.23.2 — 28/12/2026
 
 - **Android app: the sign-in screen shows which Nexternel you are signing in to,** its address and its version, with a **Change address** button. Before, there was no way to see or change it after signing out.
