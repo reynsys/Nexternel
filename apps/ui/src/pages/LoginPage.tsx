@@ -20,6 +20,8 @@ import { useSkin } from "../skins/SkinProvider";
 import { isGradientActive } from "../skins/surfaceStyles";
 import { ButtonRow } from "../components/ButtonRow";
 import { BrandMark } from "../components/BrandMark";
+import { AppAddress } from "../components/AppAddress";
+import { useAppUpdate } from "../components/AppFrame";
 import { APP_VERSION } from "../version";
 
 /** Faint rings behind the welcome side, tilted like the logo's ring. */
@@ -34,6 +36,7 @@ const RINGS = [
  * Always light (SignInLight). The welcome side shows this device's Appearance — its background and effect, drawn page-wide by
  * SkinProvider — or, with none chosen, a calm tint of the main colour. The sign-in box is always
  * solid, so a busy background never makes it hard to read.
+ * Inside the App there is no address bar: the box says which Nexternel this is and can change it.
  */
 export function LoginPage() {
   const location = useLocation();
@@ -51,6 +54,7 @@ export function LoginPage() {
   const [code, setCode] = useState("");
   const [trust, setTrust] = useState(true);
   const backdrop = isGradientActive(themePrefs);
+  const { bridge, state: app } = useAppUpdate();
 
   /** Back to the page that asked for signing in (only addresses inside Nexternel), else the start. */
   function goOn() {
@@ -188,6 +192,17 @@ export function LoginPage() {
           <Typography variant="h4" component="h1">
             Welcome
           </Typography>
+          {bridge ? (
+            <AppAddress
+              action={
+                typeof bridge.changeHome === "function" ? (
+                  <Button type="button" variant="outlined" fullWidth onClick={() => bridge.changeHome?.()} disabled={busy}>
+                    Change address
+                  </Button>
+                ) : null
+              }
+            />
+          ) : null}
           {error && <Alert severity="error">{error}</Alert>}
           {cleared && <Alert severity="success">Saved sign-in forgotten.</Alert>}
           {ticket ? (
@@ -226,7 +241,8 @@ export function LoginPage() {
             value={username}
             onChange={(e) => setUsername(e.target.value)}
             autoComplete="username"
-            autoFocus
+            // In the App the keyboard would cover which Nexternel this is.
+            autoFocus={!bridge}
             required
             fullWidth
             disabled={busy}
@@ -267,7 +283,7 @@ export function LoginPage() {
           )}
           <ButtonRow justifyContent="space-between" sx={{ pt: 1.5, borderTop: (t) => `1px solid ${t.nxScheme.line.divider}` }}>
             <Typography variant="caption" color="text.secondary">
-              Nexternel {APP_VERSION}
+              {bridge ? `App ${app.current ?? ""}` : `Nexternel ${APP_VERSION}`}
             </Typography>
             <Button type="button" size="small" onClick={clearSavedLogin} disabled={busy}>
               Forget saved sign-in

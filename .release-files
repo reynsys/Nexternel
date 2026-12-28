@@ -437,6 +437,7 @@ apps/ui/src/components/AdaptiveReading.tsx
 apps/ui/src/components/AddPanelSteps.tsx
 apps/ui/src/components/AddPanelTypePicker.tsx
 apps/ui/src/components/AnywhereStatus.tsx
+apps/ui/src/components/AppAddress.tsx
 apps/ui/src/components/appearance/AppearancePreview.tsx
 apps/ui/src/components/appearance/InTurn.tsx
 apps/ui/src/components/appearance/LookSampleBox.tsx

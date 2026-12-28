@@ -11,16 +11,15 @@ import {
   DialogContent,
   DialogTitle,
   FormControlLabel,
-  Paper,
   Stack,
   Switch,
   Typography,
 } from "@mui/material";
-import HomeOutlinedIcon from "@mui/icons-material/HomeOutlined";
 import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
 import OpenInNewRoundedIcon from "@mui/icons-material/OpenInNewRounded";
 import { PageHeader } from "../components/PageHeader";
 import { ButtonRow } from "../components/ButtonRow";
+import { AppAddress } from "../components/AppAddress";
 import { startPhoneMessages, useAppUpdate, usePhoneMessages, type AppBridge } from "../components/AppFrame";
 import { useContentSurfaceSx } from "../skins/useSurfaceStyles";
 
@@ -231,12 +230,7 @@ function HomeCard({ bridge, surfaceSx }: { bridge: AppBridge; surfaceSx: object 
       <CardContent>
         <Stack spacing={1.5}>
           <Typography variant="h6">Address</Typography>
-          <Paper variant="inset" sx={{ display: "flex", alignItems: "center", gap: 1.25, px: 1.5, py: 1.25, minWidth: 0 }}>
-            <HomeOutlinedIcon aria-hidden sx={{ color: "primary.main", flexShrink: 0 }} />
-            <Typography variant="body1" sx={{ fontWeight: "fontWeightMedium", overflowWrap: "anywhere" }}>
-              {window.location.host}
-            </Typography>
-          </Paper>
+          <AppAddress />
           <ButtonRow direction="row">
             <Button variant="outlined" onClick={() => setAsking(true)}>
               Change address

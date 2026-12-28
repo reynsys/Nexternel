@@ -2,6 +2,11 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.23.2 — 28/12/2026
+
+- **Android app: the sign-in screen shows which Nexternel you are signing in to,** its address and its version, with a **Change address** button. Before, there was no way to see or change it after signing out.
+- **The version of the app** is at the bottom of the same screen.
+
 ## V5.23.1 — 27/12/2026
 
 - **Updates are quicker and lighter.** Your server no longer builds Nexternel itself: it downloads ready-made parts. They are the same parts that were tested.
