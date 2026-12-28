@@ -94,6 +94,7 @@ export function parseDeviceDefs(raw: unknown): { ok: true; devices: PluginDevice
 export async function definePluginDevices(pluginId: string, devices: PluginDeviceDef[]): Promise<void> {
   const pool = getPool();
   const client = await pool.connect();
+  const changed: string[] = [];
   try {
     await client.query("BEGIN");
     const keepSlugs: string[] = [];
@@ -110,6 +111,7 @@ export async function definePluginDevices(pluginId: string, devices: PluginDevic
         [dev.name, slug]
       );
       const deviceId = row.rows[0]!.id;
+      changed.push(deviceId);
       const sensorKeys = dev.items.filter((i) => !i.control && !i.controlType).map((i) => i.key);
       const relayKeys = dev.items.filter((i) => i.control).map((i) => i.key);
       const controlKeys = dev.items.filter((i) => i.controlType).map((i) => i.key);
@@ -169,7 +171,7 @@ export async function definePluginDevices(pluginId: string, devices: PluginDevic
   } finally {
     client.release();
   }
-  await syncCapabilitiesFromLegacy();
+  await syncCapabilitiesFromLegacy(changed);
   itemCache.delete(pluginId);
 }
 

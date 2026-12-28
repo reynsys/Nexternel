@@ -4,7 +4,7 @@ import { requireUser } from "../auth/plugin.js";
 import { automations } from "../automations/service.js";
 import { changeGeneral, general } from "../system/general.js";
 
-/** Settings → General: time zone, clock, dates, first day of the week, wind. */
+/** Settings → General: time zone, clock, dates, first day of the week, wind, temperature. */
 export const generalRoutes: FastifyPluginAsync = async (app) => {
   app.get("/api/v1/general", async (request, reply) => {
     if (!requireUser(request, reply)) return;

@@ -44,6 +44,7 @@ export function asSwitchCapability(cap: ResolvedPanelCapability): Capability {
     kind: cap.kind,
     name: cap.name,
     unit: cap.unit,
+    difference: cap.difference,
     sourceType: cap.sourceType,
     hasCommand: cap.hasCommand,
     state: cap.state,

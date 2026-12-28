@@ -1,3 +1,4 @@
+import { shownUnit, toShown } from "@nexternel/domain";
 import { useEffect, useMemo, useState } from "react";
 import { Box, CircularProgress, Typography, useTheme } from "@mui/material";
 import ReactECharts from "echarts-for-react";
@@ -6,7 +7,7 @@ import { ICON_SIZE } from "../lib/appearance/type";
 import type { HistoryPoint, HistoryRange, ResolvedPanelCapability } from "../api";
 import { echartsInitTheme, echartsPaletteFromTheme } from "../widgets/echarts/chart-theme";
 import { applySafeChartTooltip } from "../widgets/echarts/chart-tooltip";
-import { defaultRangeForKind } from "../widgets/echarts/config";
+import { shownRangeForKind } from "../widgets/echarts/config";
 import { buildFinalOption } from "../widgets/echarts/merge-option";
 import { getEchartsPreset } from "../widgets/echarts";
 import { EChartsHost, useEChartsHost } from "../widgets/echarts/EChartsHost";
@@ -17,6 +18,7 @@ import { VisualizationSlot } from "../components/VisualizationSlot";
 import { PanelValueSummary } from "./PanelValueSummary";
 import { usePanelResponsiveSemanticState } from "./responsive";
 import { parseCapabilityReading } from "./parse-capability-reading";
+import { shownPoints } from "../widgets/echarts/types";
 import { useSkin } from "../skins/SkinProvider";
 import { usePanelData } from "../lib/sample-data";
 
@@ -45,6 +47,7 @@ type Props = {
   capability: ResolvedPanelCapability;
   range: HistoryRange;
   presetId?: string;
+  /** The typed range, in the home's own unit. */
   chartMin?: number;
   chartMax?: number;
   /** Parent-loaded history (Charts panel batch request). */
@@ -58,7 +61,7 @@ function resolvePanelChartMinMax(
   chartMin?: number,
   chartMax?: number
 ): { min: number; max: number } {
-  const fallback = defaultRangeForKind(capability.kind);
+  const fallback = shownRangeForKind(capability.kind, capability);
   let { min, max } = fallback;
   if (chartMin !== undefined) min = chartMin;
   if (chartMax !== undefined) max = chartMax;
@@ -98,14 +101,14 @@ function CapabilityHistoryChartCanvas({
     const { min, max } = resolvePanelChartMinMax(capability, chartMin, chartMax);
     const built = preset.buildOption({
       value: 0,
-      unit: capability.unit ?? "",
+      unit: shownUnit(capability),
       title: capability.name,
       kind: capability.kind,
       min,
       max,
       rangeSet: chartMin !== undefined || chartMax !== undefined,
       palette: chartPalette,
-      points,
+      points: shownPoints(points, capability),
       range,
       textScale,
     });
@@ -221,8 +224,8 @@ export function CapabilityHistoryChart({
   if (showSummary) {
     const reading = latestPoint
       ? {
-          value: String(latestPoint.v),
-          unit: capability.unit ?? "",
+          value: String(toShown(latestPoint.v, capability)),
+          unit: shownUnit(capability),
         }
       : parseCapabilityReading(capability);
     return (

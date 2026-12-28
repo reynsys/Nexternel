@@ -1,4 +1,5 @@
 import type { WidgetCategoryId } from "@nexternel/plugin-sdk";
+import { isDegrees, toShown, type Measure } from "@nexternel/domain";
 import type { HistoryRange } from "../../api";
 import type { EchartsThemePalette } from "./chart-theme";
 
@@ -34,6 +35,10 @@ export type EchartsBuildCtx = {
   /** Settings → Appearance → Text size as a factor (1 = Normal); chart text follows it. */
   textScale?: number;
 };
+
+/** Past values in the home's own unit. */
+export const shownPoints = (points: HistoryPoint[], measure: Measure): HistoryPoint[] =>
+  isDegrees(measure.unit) ? points.map((p) => ({ ...p, v: toShown(p.v, measure) })) : points;
 
 /** Smallest chart/dial text that stays readable (px at Normal text size). */
 export const MIN_CHART_FONT = 11;

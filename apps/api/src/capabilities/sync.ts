@@ -6,8 +6,9 @@ import { migrateShellyDevicePrefixes } from "../shelly/migrate-prefixes.js";
 /**
  * Upsert capabilities + bindings from sensors / relays tables.
  * Safe to run repeatedly (idempotent on source_type + source_id).
+ * `changed`: only these devices' items are written again ([] after a device was removed); without it, every device's.
  */
-export async function syncCapabilitiesFromLegacy(): Promise<{
+export async function syncCapabilitiesFromLegacy(changed?: readonly string[]): Promise<{
   sensors: number;
   relays: number;
   topicAlignment: Awaited<ReturnType<typeof alignInstallationMqttTopics>>;
@@ -28,6 +29,11 @@ export async function syncCapabilitiesFromLegacy(): Promise<{
     }
   }
   const pool = getPool();
+  // Message addresses that were put right can belong to any device: then all of them are read again.
+  const moved =
+    topicAlignment.devicesUpdated + topicAlignment.sensorsUpdated + topicAlignment.relaysUpdated + shellyPrefixMigration.devicesUpdated + shellyPrefixMigration.relaysUpdated > 0;
+  const only = changed && !moved ? [...new Set(changed)] : null;
+  const ONLY = "($1::uuid[] IS NULL OR device_id = ANY($1::uuid[]))";
 
   const sensors = await pool.query<{
     id: string;
@@ -41,7 +47,8 @@ export async function syncCapabilitiesFromLegacy(): Promise<{
   }>(
     `SELECT id, device_id, name, sensor_type, unit, mqtt_state_topic,
             COALESCE(is_enabled, TRUE) AS is_enabled, value_map
-     FROM sensors`
+     FROM sensors WHERE ${ONLY}`,
+    [only]
   );
 
   let sensorCount = 0;
@@ -88,7 +95,8 @@ export async function syncCapabilitiesFromLegacy(): Promise<{
   }>(
     `SELECT id, device_id, name, mqtt_state_topic, mqtt_command_topic,
             COALESCE(is_enabled, TRUE) AS is_enabled, value_map
-     FROM relays`
+     FROM relays WHERE ${ONLY}`,
+    [only]
   );
 
   let relayCount = 0;
@@ -122,7 +130,7 @@ export async function syncCapabilitiesFromLegacy(): Promise<{
 
   const controls = await pool.query<{
     id: string; device_id: string; name: string; control_type: string; state_topic: string; command_topic: string; is_enabled: boolean;
-  }>(`SELECT id, device_id, name, control_type, state_topic, command_topic, is_enabled FROM device_controls`);
+  }>(`SELECT id, device_id, name, control_type, state_topic, command_topic, is_enabled FROM device_controls WHERE ${ONLY}`, [only]);
   for (const c of controls.rows) {
     const cap = await pool.query<{ id: string }>(
       `INSERT INTO capabilities (device_id, kind, name, unit, source_type, source_id, is_enabled)
@@ -170,7 +178,7 @@ export async function syncCapabilitiesFromLegacy(): Promise<{
   const { assignStarterIcons } = await import("./settings.js");
   await assignStarterIcons();
 
-  const { syncCapabilityAreasFromDevices, classifyAllCapabilities } = await import(
+  const { syncCapabilityAreasFromDevices, classifyAllCapabilities, classifyCapabilitiesForDevice } = await import(
     "./classify.js"
   );
   const { backfillSensorEntityIdsFromMqttTopics } = await import(
@@ -178,7 +186,8 @@ export async function syncCapabilitiesFromLegacy(): Promise<{
   );
   await backfillSensorEntityIdsFromMqttTopics();
   await syncCapabilityAreasFromDevices();
-  await classifyAllCapabilities();
+  if (only) for (const id of only) await classifyCapabilitiesForDevice(id);
+  else await classifyAllCapabilities();
 
   try {
     const { refreshTelemetrySubscriptions } = await import("../telemetry/mqtt.js");

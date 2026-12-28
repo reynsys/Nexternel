@@ -22,7 +22,7 @@ let started: Promise<void> | null = null;
 async function loadItems(): Promise<void> {
   const rows = await listCapabilities();
   items = new Map(rows.map((c) => [c.id, c]));
-  words = rows.map((c) => ({ id: c.id, name: c.name, deviceName: c.device_name, customName: c.custom_name, kind: c.kind, unit: c.unit }));
+  words = rows.map((c) => ({ id: c.id, name: c.name, deviceName: c.device_name, customName: c.custom_name, kind: c.kind, unit: c.unit, difference: c.difference }));
 }
 
 /** Which devices are online: the same rule as the Devices page. */

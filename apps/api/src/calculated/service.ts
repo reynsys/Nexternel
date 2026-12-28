@@ -210,17 +210,18 @@ export const calculatedReadings = {
         name: i.name,
         kind: i.kind,
         unit: i.unit,
+        difference: i.difference,
         ...now(i.id),
         madeFrom: rows.find((r) => r.itemId === i.id)?.sources ?? null,
       }));
   },
 
   /** Add one; its past is filled in from its readings' history. Gives the new device's id. */
-  async add(body: unknown, sync: () => Promise<void>, who: string | null): Promise<string> {
+  async add(body: unknown, sync: (changed: string[]) => Promise<void>, who: string | null): Promise<string> {
     await knownItems.load();
     const input = checked(body, null);
     const id = await insertCalculated(input);
-    await sync();
+    await sync([id]);
     await reload();
     const row = rows.find((r) => r.deviceId === id);
     if (row) void fillPast(row).catch(warn("the past of a calculated reading not filled in"));
@@ -229,13 +230,13 @@ export const calculatedReadings = {
   },
 
   /** Change one. Its kind and unit stay, so panels, limits and charts keep their meaning. */
-  async change(deviceId: string, body: unknown, sync: () => Promise<void>, who: string | null): Promise<boolean> {
+  async change(deviceId: string, body: unknown, sync: (changed: string[]) => Promise<void>, who: string | null): Promise<boolean> {
     await reload();
     const row = rows.find((r) => r.deviceId === deviceId);
     if (!row) return false;
     const input = checked(body, row);
     await updateCalculated(deviceId, input);
-    await sync();
+    await sync([deviceId]);
     await reload();
     void logActivity({ kind: "device", deviceId, text: `${input.name} changed (calculated reading)`, who });
     return true;

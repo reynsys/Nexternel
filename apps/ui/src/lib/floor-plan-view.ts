@@ -9,7 +9,7 @@ import { autoLampSpot } from "./floor-plan-edit";
 import { parseCapabilityReading } from "../panels/parse-capability-reading";
 
 /** What the plan needs to know about an item. */
-export type PlanItem = { id: string; name: string; kind: string; icon?: string | null; unit?: string | null; areaId?: string | null; roomId?: string | null; state: { value: unknown; quality?: string } | null };
+export type PlanItem = { id: string; name: string; kind: string; icon?: string | null; unit?: string | null; difference?: boolean; areaId?: string | null; roomId?: string | null; state: { value: unknown; quality?: string } | null };
 
 const WARM = "#ffc878";
 
@@ -64,7 +64,7 @@ export function readingsToAdd(items: readonly PlanItem[], areaId: string, plan: 
 
 /** A reading's value as its tile shows it ("21.5 °C"; "—" while it has none). */
 export function readingText(item: PlanItem): string {
-  const { value, unit } = parseCapabilityReading({ kind: item.kind as never, unit: item.unit ?? null, state: item.state as never });
+  const { value, unit } = parseCapabilityReading({ kind: item.kind as never, unit: item.unit ?? null, difference: item.difference, state: item.state as never });
   return unit ? `${value} ${unit}` : value;
 }
 

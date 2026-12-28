@@ -1,11 +1,11 @@
 /**
  * Settings → General: what is the same for the whole home (Rey 16/12: one place for it, not spread over
  * pages), in three groups side by side. Each choice has its own window. The home's name is not here: that is
- * its Nexternel Anywhere name. Nor is °F: readings, limits and automations all work in the sensors' own unit.
+ * its Nexternel Anywhere name.
  */
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Alert, Autocomplete, Box, Button, Card, CardContent, FormControl, InputLabel, MenuItem, Paper, Select, TextField, Typography } from "@mui/material";
-import { CLOCKS, CURRENCIES, currencyOf, DATE_ORDERS, WEEK_STARTS, WIND_UNITS, type HomeFormat } from "@nexternel/domain";
+import { CLOCKS, CURRENCIES, currencyOf, DATE_ORDERS, TEMPERATURE_UNITS, WEEK_STARTS, WIND_UNITS, type HomeFormat } from "@nexternel/domain";
 import { api, type DashboardSummary, type General } from "../../../api";
 import { EditWindow } from "../../../components/EditWindow";
 import { PlaceSearch, type ChosenPlace } from "../../../components/PlaceSearch";
@@ -21,7 +21,7 @@ const DATE_WORDS: Record<HomeFormat["date"], string> = { dmy: "Day first (31/12/
 const DAY_WORDS: Record<HomeFormat["weekStart"], string> = { 1: "Monday", 0: "Sunday", 6: "Saturday" };
 const zoneWords = (zone: string) => zone.replace(/_/g, " ");
 
-type Open = "place" | "zone" | "dashboard" | "currency" | "clock" | "date" | "weekStart" | "wind";
+type Open = "place" | "zone" | "dashboard" | "currency" | "clock" | "date" | "weekStart" | "wind" | "temperature";
 
 export function GeneralSettingsPage() {
   const surfaceSx = useContentSurfaceSx();
@@ -91,6 +91,7 @@ export function GeneralSettingsPage() {
             <Group title="Units">
               {row("currency", "Currency", `${currency.name} (${currency.symbol})`)}
               {row("wind", "Wind speed", general.wind)}
+              {row("temperature", "Temperature", general.temperature)}
             </Group>
           </Box>
         </CardContent>
@@ -125,6 +126,7 @@ export function GeneralSettingsPage() {
       {open === "date" ? pick("date", "Date", DATE_ORDERS, (v) => DATE_WORDS[v]) : null}
       {open === "weekStart" ? pick("weekStart", "Week starts on", WEEK_STARTS, (v) => DAY_WORDS[v]) : null}
       {open === "wind" ? pick("wind", "Wind speed", WIND_UNITS, (v) => v) : null}
+      {open === "temperature" ? pick("temperature", "Temperature", TEMPERATURE_UNITS, (v) => v) : null}
     </>
   );
 }

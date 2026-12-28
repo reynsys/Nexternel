@@ -69,7 +69,7 @@ export const mqttDeviceRoutes: FastifyPluginAsync = async (app) => {
       throw err;
     }
     const deviceId = await createMqttDevice(input);
-    await afterDeviceMutation();
+    await afterDeviceMutation([deviceId]);
     await giveHistoryPlaces(deviceId);
     await refreshTelemetrySubscriptions();
     void logActivity({ kind: "device", deviceId, text: `${input.name} added (MQTT device)`, who: request.user?.username ?? null });

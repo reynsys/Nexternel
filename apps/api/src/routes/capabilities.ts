@@ -43,6 +43,7 @@ export const capabilitiesRoutes: FastifyPluginAsync = async (app) => {
           customName: c.custom_name,
           icon: c.icon,
           unit: c.unit,
+          difference: c.difference,
           sourceType: c.source_type,
           sourceId: c.source_id,
           hasCommand: canCommand(c),

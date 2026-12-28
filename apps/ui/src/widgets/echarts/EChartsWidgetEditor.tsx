@@ -3,7 +3,7 @@ import { CODE_TEXT } from "../../lib/appearance/type";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { PanelEditorShell } from "../../components/panel-editor/PanelEditorShell";
 import { readingCanHaveLight } from "../../lib/status-light-show";
-import { readPanelStatusLight, type PanelStatusLight } from "@nexternel/domain";
+import { readPanelStatusLight, type PanelStatusLight, fromShown } from "@nexternel/domain";
 import { StatusLightEditorSection, statusLightConfig } from "../../components/status-light/StatusLightFields";
 import {
   Box,
@@ -31,7 +31,7 @@ import {
 } from "../../lib/widget-title";
 import { isPluginPanelType } from "@nexternel/domain";
 import { GAUGE_WIDGET_TYPE } from "../gauge/manifest";
-import { parseEchartsConfig } from "./config";
+import { parseEchartsConfig, shownBounds } from "./config";
 import type { EchartsPreset } from "./types";
 import {
   getEchartsFamilyMeta,
@@ -129,8 +129,9 @@ export function EChartsWidgetEditor({
     setStatusLight(readPanelStatusLight(widget.config));
     setMotion(readPanelMotion(widget.config));
     setCapabilityId(capId);
-    setMinStr(cfg.min !== undefined ? String(cfg.min) : "");
-    setMaxStr(cfg.max !== undefined ? String(cfg.max) : "");
+    const bounds = shownBounds(cfg, cap ?? {});
+    setMinStr(bounds.min !== undefined ? String(bounds.min) : "");
+    setMaxStr(bounds.max !== undefined ? String(bounds.max) : "");
     setAccent(cfg.accent ?? "");
     setRange(cfg.range ?? "24h");
     setOverrideText(cfg.optionOverride ? JSON.stringify(cfg.optionOverride, null, 2) : "");
@@ -196,8 +197,8 @@ export function EChartsWidgetEditor({
             presetId,
             range: preset.dataMode === "history" ? range : undefined,
             accent: accent.trim() || undefined,
-            min,
-            max,
+            min: min === undefined ? undefined : fromShown(min, cap ?? {}),
+            max: max === undefined ? undefined : fromShown(max, cap ?? {}),
             optionOverride,
             ...statusLightConfig(statusLight),
           },
@@ -432,7 +433,7 @@ export function EChartsWidgetEditor({
               showHeading={false}
             value={statusLight}
             onChange={setStatusLight}
-            readings={[{ id: cap.id, name: cap.name, unit: cap.unit, kind: cap.kind }]}
+            readings={[{ id: cap.id, name: cap.name, unit: cap.unit, difference: cap.difference, kind: cap.kind }]}
           />
                       </>
             ) : null,

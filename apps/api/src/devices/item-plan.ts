@@ -88,6 +88,6 @@ export async function syncPlannedItems(deviceId: string, plan: ItemPlan[], opts:
   } finally {
     client.release();
   }
-  await syncCapabilitiesFromLegacy();
+  await syncCapabilitiesFromLegacy([deviceId]);
   return itemsOf(deviceId);
 }

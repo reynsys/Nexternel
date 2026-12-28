@@ -1,3 +1,4 @@
+import { CELSIUS, shownUnit, toShown } from "@nexternel/domain";
 import { Box, Stack, Typography } from "@mui/material";
 import { api, type SystemInfo, type WidgetInstance } from "../../api";
 import { APP_VERSION } from "../../version";
@@ -77,7 +78,7 @@ export function SystemInfoWidget({ widget }: { widget: WidgetInstance }) {
           label="Temperature"
           value={
             info?.temperatureC != null && Number.isFinite(info.temperatureC)
-              ? `${info.temperatureC}°C`
+              ? `${toShown(info.temperatureC, CELSIUS)}${shownUnit(CELSIUS)}`
               : "—"
           }
         />

@@ -15,7 +15,7 @@
  *
  * Everything outside (clock, database, devices, bell) comes in through EngineDeps, so tests drive time.
  */
-import { pressWord, undoOf, type AutomationAction, type AutomationCheck, type AutomationDefinition, type AutomationNotify, timeText } from "@nexternel/domain";
+import { pressWord, undoOf, type AutomationAction, type AutomationCheck, type AutomationDefinition, type AutomationNotify, roomDegreesText, timeText } from "@nexternel/domain";
 import { reportConfirms, type ControlState } from "../devices/controls.js";
 import { OFF_AGAIN_FOR_MS, OFF_AGAIN_MS, tryTimes, TRIES } from "./tries.js";
 
@@ -184,7 +184,7 @@ function doneText(a: Exclude<AutomationAction, { type: "notify" }>): string {
   const c = a.change;
   if (c.position !== undefined) return c.position === 0 ? "closed" : `${c.position}% open`;
   if (c.on === false) return "off";
-  return [c.on ? "on" : "", c.brightness !== undefined ? `${c.brightness}%` : "", c.speed !== undefined ? `${c.speed}%` : "", c.target !== undefined ? `${c.target} °C` : "", c.preset ?? ""]
+  return [c.on ? "on" : "", c.brightness !== undefined ? `${c.brightness}%` : "", c.speed !== undefined ? `${c.speed}%` : "", c.target !== undefined ? roomDegreesText(c.target) : "", c.preset ?? ""]
     .filter(Boolean)
     .join(", ");
 }

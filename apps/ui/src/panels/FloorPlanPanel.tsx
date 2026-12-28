@@ -20,7 +20,7 @@ import { FloorPlanAreaTiles } from "./FloorPlanAreaTiles";
 
 type Loaded = { plan: FloorPlan; areaNames: Map<string, string>; sun: SunTimes };
 
-const toItem = (c: Capability): PlanItem => ({ id: c.id, name: c.name, kind: c.kind, icon: c.icon, unit: c.unit, areaId: c.areaId, roomId: c.roomId, state: c.state });
+const toItem = (c: Capability): PlanItem => ({ id: c.id, name: c.name, kind: c.kind, icon: c.icon, unit: c.unit, difference: c.difference, areaId: c.areaId, roomId: c.roomId, state: c.state });
 
 export function FloorPlanPanel({ config }: { title?: string; config?: Record<string, unknown> }) {
   const theme = useTheme();

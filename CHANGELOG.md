@@ -2,6 +2,13 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.24.1 — 28/12/2026
+
+- **New: temperatures in °C or °F.** Choose it once in Settings → General → **Temperature**. Readings, gauges, charts, heating, the weather, limits, automations and the floor plan all follow. Your saved limits and automations keep their meaning when you change it. A home in a United States time zone that has not chosen starts with °F.
+- **Saving a change to a device is much quicker** in homes with many devices.
+- **A new MQTT address for a Shelly device now stays.** On newer Shelly models the old address could come back by itself.
+- **The Extensions page no longer redraws itself every few seconds.**
+
 ## V5.23.4 — 28/12/2026
 
 - **The left menu matches the rest in every Look.** In 3D and HUD it had a flat colour of its own; now the page background shows behind it, as it does behind the dashboard.

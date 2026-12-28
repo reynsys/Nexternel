@@ -1,3 +1,4 @@
+import { roomDegrees } from "@nexternel/domain";
 import { Box } from "@mui/material";
 import { useRef, useState, type PointerEvent } from "react";
 import { clampToStep, dialShare, shareFromPoint, splitTemperature } from "./control-view";
@@ -44,7 +45,7 @@ export function TemperatureDial({ value, current, min, max, step, enabled, word,
   const share = shown === undefined || word ? 0 : dialShare(shown, min, max);
   const lit = shown === undefined || word ? -1 : Math.round(share * (TICKS - 1));
   const [hx, hy] = at(angleOf(share), 102.5);
-  const parts = shown === undefined ? null : splitTemperature(shown);
+  const parts = shown === undefined ? null : splitTemperature(roomDegrees(shown));
 
   function move(e: PointerEvent<HTMLElement>) {
     const r = e.currentTarget.getBoundingClientRect();
@@ -105,7 +106,7 @@ export function TemperatureDial({ value, current, min, max, step, enabled, word,
           <Box sx={{ ...CTRL.caption, display: "flex", gap: "0.3em", justifyContent: "center", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
             <span>Currently</span>
             {/* A fixed width, so the line stays still when .5 comes and goes. */}
-            <Box component="b" sx={{ width: "2.9em", textAlign: "left", color: "text.primary", fontWeight: "fontWeightBold" }}>{current}°</Box>
+            <Box component="b" sx={{ width: "2.9em", textAlign: "left", color: "text.primary", fontWeight: "fontWeightBold" }}>{roomDegrees(current)}°</Box>
           </Box>
         ) : null}
       </Box>

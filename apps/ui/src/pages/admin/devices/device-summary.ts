@@ -34,7 +34,7 @@ export function deviceStatus(d: DeviceRecord, board?: BoardStatus | null, values
 }
 
 /** "21.4 °C" — a reading's live value as the panels show it ("—" when there is none). */
-export function readingValue(cap: Pick<Capability, "state" | "unit" | "kind"> | undefined): string {
+export function readingValue(cap: Pick<Capability, "state" | "unit" | "kind" | "difference"> | undefined): string {
   const r = parseCapabilityReading(cap ?? undefined);
   return r.unit ? `${r.value} ${r.unit}` : r.value;
 }

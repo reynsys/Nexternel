@@ -1,4 +1,4 @@
-import { pressWord } from "@nexternel/domain";
+import { pressWord, shownUnit, toShown } from "@nexternel/domain";
 import type { ResolvedPanelCapability } from "../api";
 import { controlSummary, type ControlState } from "../widgets/control/control-view";
 
@@ -28,7 +28,7 @@ export function yesNoWord(kind: string | null | undefined, yes: boolean): string
 
 /** Split live capability state into a display value and unit for panel tiles. */
 export function parseCapabilityReading(
-  cap: Pick<ResolvedPanelCapability, "state" | "unit" | "kind"> | undefined
+  cap: Pick<ResolvedPanelCapability, "state" | "unit" | "kind" | "difference"> | undefined
 ): ParsedCapabilityReading {
   if (!cap?.state) return { value: "—", unit: "" };
   if (cap.state.quality === "stale" || cap.state.quality === "unknown") {
@@ -39,8 +39,8 @@ export function parseCapabilityReading(
   const v = cap.state.value;
   if (typeof v === "boolean") return { value: yesNoWord(cap.kind, v), unit: "" };
   if (typeof v === "number") {
-    const value = Number.isInteger(v) ? String(v) : v.toFixed(1);
-    return { value, unit: cap.unit?.trim() ?? "" };
+    const n = toShown(v, cap);
+    return { value: Number.isInteger(n) ? String(n) : n.toFixed(1), unit: shownUnit(cap) };
   }
   // Heating, lights, blinds, fans, air conditioning report several values at once: the same short
   // words as a panel's compact list ("21°", "60%", "Medium", "Off").

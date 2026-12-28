@@ -3,7 +3,8 @@
  * the screen that makes them, and one way to put them in words, so the sentence an owner reads is
  * made from exactly what Nexternel will do.
  */
-import { clockText } from "./home-format.js";
+import { roomDegrees, shownText } from "./degrees.js";
+import { clockText, homeFormat } from "./home-format.js";
 
 export type AutomationWhen =
   /** A number passing a limit, for at least `forMin` minutes. */
@@ -73,6 +74,8 @@ export type AutomationItem = {
   customName?: string | null;
   kind: string;
   unit: string | null;
+  /** How far apart two temperatures are (a calculated reading): degrees.ts. */
+  difference?: boolean;
 };
 
 const YES_NO_KINDS = new Set(["door", "motion", "binary_sensor", "alarm"]);
@@ -248,7 +251,7 @@ function parseAfter(raw: unknown, when: AutomationWhen, then: AutomationAction[]
     const forMin = minutes(a.forMin, at(P, "after.forMin"), 0);
     if (when.type !== "reading") return { type: "back", forMin };
     const value = number(a.value, at(P, "after.value"));
-    if (when.is === "above" ? value > when.value : value < when.value) fail(at(P, "after.value"), `the value cannot be ${when.is} ${when.value}`);
+    if (when.is === "above" ? value > when.value : value < when.value) fail(at(P, "after.value"), `the value cannot be ${when.is} the one in the Trigger`);
     return { type: "back", value, forMin };
   }
   return { type: "stay" };
@@ -312,7 +315,12 @@ function joined(parts: string[]): string {
   return parts.length < 2 ? (parts[0] ?? "") : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
 }
 const held = (min: number) => (min > 0 ? ` for ${min} min` : "");
-const unitText = (unit: string | null | undefined) => (unit ? (unit === "%" ? "%" : ` ${unit}`) : "");
+/** A reading's value in a sentence, in the home's own unit ("70%", "21.5 °C"). */
+function valueText(value: number, item: AutomationItem | undefined): string {
+  return item?.unit === "%" ? `${value}%` : shownText(value, { unit: item?.unit, difference: item?.difference });
+}
+/** What heating is set to, in words. */
+export const roomDegreesText = (celsius: number): string => `${roomDegrees(celsius)} ${homeFormat().temperature}`;
 
 /** A yes/no item being so, in words ("is open"). */
 export function stateText(kind: string | undefined, is: boolean): string {
@@ -344,7 +352,7 @@ export function actionText(a: AutomationAction, items: readonly AutomationItem[]
   const to = [
     c.brightness !== undefined ? `${c.brightness}%` : "",
     c.speed !== undefined ? `${c.speed}%` : "",
-    c.target !== undefined ? `${c.target} °C` : "",
+    c.target !== undefined ? roomDegreesText(c.target) : "",
     c.preset ?? "",
   ].filter(Boolean);
   return to.length ? `${c.on ? "turn on" : "set"} ${name} ${c.on ? "at" : "to"} ${joined(to)}` : `turn on ${name}`;
@@ -354,12 +362,12 @@ const UNDO_WORDS: Record<AutomationUndo, string> = { off: "turn off", on: "turn 
 
 export function describeAutomation(d: AutomationDefinition, items: readonly AutomationItem[], names: AutomationNames = {}): AutomationWords {
   const label = (id: string) => automationItemLabel(id, items);
-  const unit = (id: string) => unitText(items.find((i) => i.id === id)?.unit);
+  const value = (id: string, v: number) => valueText(v, items.find((i) => i.id === id));
   const kind = (id: string) => items.find((i) => i.id === id)?.kind;
   const w = d.when;
   const when =
     w.type === "reading"
-      ? `${label(w.itemId)} is ${w.is} ${w.value}${unit(w.itemId)}${held(w.forMin)}`
+      ? `${label(w.itemId)} is ${w.is} ${value(w.itemId, w.value)}${held(w.forMin)}`
       : w.type === "state"
         ? `${label(w.itemId)} ${stateText(kind(w.itemId), w.is)}${held(w.forMin)}`
         : w.type === "switch"
@@ -377,7 +385,7 @@ export function describeAutomation(d: AutomationDefinition, items: readonly Auto
     c.type === "time"
       ? `between ${clockText(c.from)} and ${clockText(c.until)}`
       : c.type === "reading"
-        ? `${label(c.itemId)} is ${c.is} ${c.value}${unit(c.itemId)}`
+        ? `${label(c.itemId)} is ${c.is} ${value(c.itemId, c.value)}`
         : `${label(c.itemId)} ${stateText(kind(c.itemId), c.is)}`
   );
   const actions = d.then.map((a) => actionText(a, items, names));
@@ -392,7 +400,7 @@ export function describeAutomation(d: AutomationDefinition, items: readonly Auto
       : f.type === "at"
         ? `at ${clockText(f.at)}`
         : f.type === "back" && w.type === "reading"
-          ? `when ${label(w.itemId)} is ${w.is === "above" ? "below" : "above"} ${f.value}${unit(w.itemId)}${held(f.forMin)}`
+          ? `when ${label(w.itemId)} is ${w.is === "above" ? "below" : "above"} ${value(w.itemId, f.value ?? 0)}${held(f.forMin)}`
           : f.type === "back" && (w.type === "state" || w.type === "switch")
             ? `when ${label(w.itemId)} ${stateText(kind(w.itemId), !w.is)}${held(f.forMin)}`
             : f.type === "back" && w.type === "remote"

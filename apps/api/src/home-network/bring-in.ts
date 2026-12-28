@@ -72,7 +72,7 @@ async function bringInShelly(found: FoundDevice, opts: BringInChoices = {}): Pro
     ipAddress: ip,
     macAddress: normaliseMac(facts.mac),
   });
-  await afterDeviceMutation();
+  await afterDeviceMutation([device.id]);
 
   const parts = [`Brought in as “${device.name}”. It restarts and shows up in a few seconds.`];
   if (previousServer) parts.push(`It used to report to another message service (${previousServer}); it reports to Nexternel now.`);
@@ -142,7 +142,7 @@ async function bringInBoard(found: FoundDevice): Promise<BringInResult> {
       `The board didn't take the new firmware. “${found.name}” is in Devices: check it has power, then open it and press Install.`
     );
   }
-  await afterDeviceMutation();
+  await afterDeviceMutation([deviceId]);
   return {
     deviceId,
     name: found.name,

@@ -23,8 +23,8 @@ export function useCalcReadings(again = ""): CalcReading[] | null {
   return readings;
 }
 
-export function calcValueText(value: number | null, unit: string | null, kind: string): string {
-  return readingValue({ state: value === null ? null : { value, quality: "good", updatedAt: "" }, unit, kind });
+export function calcValueText({ value, unit, kind, difference }: Pick<CalcReading, "value" | "unit" | "kind" | "difference">): string {
+  return readingValue({ state: value === null ? null : { value, quality: "good", updatedAt: "" }, unit, kind, difference });
 }
 
 /** Its device, and its own name too when the device has more than one in this list. */

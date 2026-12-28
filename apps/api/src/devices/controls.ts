@@ -6,6 +6,8 @@
  *
  * Pure rules, no database: see control-commands.ts for sending.
  */
+import { roomDegrees } from "@nexternel/domain";
+
 export const CONTROL_TYPES = ["thermostat", "light", "climate", "cover", "fan"] as const;
 export type ControlType = (typeof CONTROL_TYPES)[number];
 
@@ -196,7 +198,7 @@ export function describeControlChange(change: ControlState): string {
   const parts: string[] = [];
   if (change.on === true) parts.push("turned on");
   if (change.on === false) parts.push("turned off");
-  if (change.target !== undefined) parts.push(`set to ${change.target}°`);
+  if (change.target !== undefined) parts.push(`set to ${roomDegrees(change.target)}°`);
   if (change.preset) parts.push(change.preset);
   if (change.position !== undefined) parts.push(`${change.position}% open`);
   if (change.speed !== undefined) parts.push(`speed ${change.speed}%`);

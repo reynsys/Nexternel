@@ -1,3 +1,4 @@
+import { roomDegrees } from "@nexternel/domain";
 import AcUnitRoundedIcon from "@mui/icons-material/AcUnitRounded";
 import AirRoundedIcon from "@mui/icons-material/AirRounded";
 import AutorenewRoundedIcon from "@mui/icons-material/AutorenewRounded";
@@ -12,7 +13,7 @@ import { useNarrowScreen } from "../../lib/panel-items-context";
 import { useSkin } from "../../skins/SkinProvider";
 import { ColourWheel } from "./ColourWheel";
 import { TemperatureDial } from "./TemperatureDial";
-import { FAN_STEPS, WHITE_LIGHT, clampToStep, colorCss, controlIsOn, controlToggle, deviceColour, fanWord, isWhiteLight, splitTemperature, temperatureIsFixed, type ControlState } from "./control-view";
+import { FAN_STEPS, WHITE_LIGHT, colorCss, controlIsOn, controlToggle, deviceColour, fanWord, isWhiteLight, splitTemperature, stepTemperature, temperatureIsFixed, type ControlState } from "./control-view";
 import { CONTROL_TEXT, VALUE_WEIGHT } from "../../lib/appearance/type";
 import { choiceSx } from "../../skins/surfaceStyles";
 import { BLIND_SLATS, BLIND_VIEW, CONTROL_LINE_DESIGN, CTRL, controlFitsOneLine, controlScale } from "./control-style";
@@ -198,12 +199,12 @@ function Temperature(view: View) {
   const on = state.on !== false;
   const noTemperature = climate && state.mode === "fan";
   const bump = (d: -1 | 1) => {
-    if (state.target !== undefined) changeSoon({ target: clampToStep(state.target + d * step, min, max, step) });
+    if (state.target !== undefined) changeSoon({ target: stepTemperature(state.target, d, min, max, step) });
   };
   const stats = [
     state.heating !== undefined ? <Stat key="now" value={state.heating ? "Heating" : "Idle"} label="Right now" lit={state.heating} /> : null,
     state.humidity !== undefined ? <Stat key="hum" value={`${state.humidity}%`} label="Humidity" /> : null,
-    state.outside !== undefined ? <Stat key="out" value={`${state.outside}°`} label="Outside" /> : null,
+    state.outside !== undefined ? <Stat key="out" value={`${roomDegrees(state.outside)}°`} label="Outside" /> : null,
   ].filter(Boolean);
   return (
     <Panel
@@ -391,7 +392,7 @@ function Device(view: View) {
 
 /** The set temperature: the whole degrees never move, ° and .5 have fixed places beside them. */
 function LineTemperature({ value }: { value: number }) {
-  const { whole, half } = splitTemperature(value);
+  const { whole, half } = splitTemperature(roomDegrees(value));
   return (
     <Box sx={{ display: "flex", alignItems: "stretch", color: "var(--c)", fontVariantNumeric: "tabular-nums", fontWeight: VALUE_WEIGHT }}>
       <Box component="span" sx={{ fontSize: CONTROL_TEXT.lineTemperature, lineHeight: 1.1 }}>{whole}</Box>
@@ -442,7 +443,7 @@ function LineMiddle({ cap, ctl }: View) {
     const max = features.max ?? 30;
     const step = features.step ?? (climate ? 1 : 0.5);
     const bump = (d: -1 | 1) => {
-      if (state.target !== undefined) changeSoon({ target: clampToStep(state.target + d * step, min, max, step) });
+      if (state.target !== undefined) changeSoon({ target: stepTemperature(state.target, d, min, max, step) });
     };
     const mode = climate && state.mode ? WORD[state.mode] ?? state.mode : "";
     return (
@@ -463,7 +464,7 @@ function LineMiddle({ cap, ctl }: View) {
           <Box sx={{ display: "flex", justifyContent: "center", gap: "4px", fontSize: CONTROL_TEXT.row, fontWeight: "fontWeightBold", color: "text.secondary", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
             {mode ? <Box component="span" sx={{ width: "3.6em", textAlign: "right" }}>{mode} ·</Box> : null}
             <span>Currently</span>
-            <Box component="span" sx={{ width: "3em", textAlign: "left" }}>{state.current}°</Box>
+            <Box component="span" sx={{ width: "3em", textAlign: "left" }}>{roomDegrees(state.current)}°</Box>
           </Box>
         ) : null}
       </Box>

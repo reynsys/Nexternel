@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { PanelEditorShell } from "../../components/panel-editor/PanelEditorShell";
 import { readingCanHaveLight } from "../../lib/status-light-show";
-import { readPanelStatusLight, type PanelStatusLight } from "@nexternel/domain";
+import { fromShown, readPanelStatusLight, type PanelStatusLight } from "@nexternel/domain";
 import { StatusLightEditorSection, statusLightConfig } from "../../components/status-light/StatusLightFields";
 
 import {
@@ -88,6 +88,8 @@ import { isControllableResolvedCapability } from "../../panels/panel-capabilitie
 import { itemCanHaveTimer, readPanelTimerButton } from "../../lib/panel-timer-button";
 import { SwitchStylePicker } from "../../components/switch-styles/SwitchStylePicker";
 import { PanelMotionField } from "../../components/PanelMotionField";
+import { isDeviceControlKind } from "../control/control-view";
+import { measureOfAll, shownBounds } from "../echarts/config";
 import { readPanelMotion, type PanelMotion } from "../../lib/motion";
 
 
@@ -218,12 +220,21 @@ export function PanelWidgetEditor({
 
   const [chartPresetId, setChartPresetId] = useState(readPanelChartPreset(widget.config));
 
-  const [chartMinStr, setChartMinStr] = useState("");
+  // null: as saved. What is typed is in the home's own unit, what is saved in the readings'.
+  const [chartMinTyped, setChartMinStr] = useState<string | null>(null);
 
-  const [chartMaxStr, setChartMaxStr] = useState("");
+  const [chartMaxTyped, setChartMaxStr] = useState<string | null>(null);
 
 
   const [scopeCapabilities, setScopeCapabilities] = useState<ResolvedPanelCapability[]>([]);
+
+  const chartMeasure = measureOfAll(
+    (capabilityIds.length ? scopeCapabilities.filter((c) => capabilityIds.includes(c.id)) : scopeCapabilities).filter((c) => c.kind !== "switch" && !isDeviceControlKind(c.kind))
+  );
+  const savedBounds = readPanelChartMinMax(widget.config);
+  const shownChart = shownBounds(savedBounds, chartMeasure);
+  const chartMinStr = chartMinTyped ?? String(shownChart.min ?? "");
+  const chartMaxStr = chartMaxTyped ?? String(shownChart.max ?? "");
 
   const itemCount = isCamera ? cameraIds.length : capabilityIds.length;
 
@@ -320,13 +331,11 @@ export function PanelWidgetEditor({
 
     setChartRange(readPanelChartRange(widget.config));
 
-    const chartBounds = readPanelChartMinMax(widget.config);
-
     setChartPresetId(readPanelChartPreset(widget.config));
 
-    setChartMinStr(chartBounds.min !== undefined ? String(chartBounds.min) : "");
+    setChartMinStr(null);
 
-    setChartMaxStr(chartBounds.max !== undefined ? String(chartBounds.max) : "");
+    setChartMaxStr(null);
 
 
 
@@ -474,9 +483,10 @@ export function PanelWidgetEditor({
 
         : {};
 
-    const chartMin = chartMinStr.trim() ? Number(chartMinStr) : undefined;
+    const kept = (typed: string | null, saved: number | undefined) => (typed === null ? saved : typed.trim() ? fromShown(Number(typed), chartMeasure) : undefined);
+    const chartMin = kept(chartMinTyped, savedBounds.min);
 
-    const chartMax = chartMaxStr.trim() ? Number(chartMaxStr) : undefined;
+    const chartMax = kept(chartMaxTyped, savedBounds.max);
 
     const nextConfig: Record<string, unknown> = {
       ...widget.config,
@@ -542,7 +552,7 @@ export function PanelWidgetEditor({
   const lightReadings = (capabilityIds.length
     ? scopeCapabilities.filter((c) => capabilityIds.includes(c.id))
     : scopeCapabilities
-  ).map((c) => ({ id: c.id, name: c.name, unit: c.unit, kind: c.kind }));
+  ).map((c) => ({ id: c.id, name: c.name, unit: c.unit, difference: c.difference, kind: c.kind }));
   const hasSwitches =
     showArrange &&
     (capabilityIds.length ? scopeCapabilities.filter((c) => capabilityIds.includes(c.id)) : scopeCapabilities).some(

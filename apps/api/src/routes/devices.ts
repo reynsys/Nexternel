@@ -38,8 +38,9 @@ function pgErrorCode(err: unknown): string {
   return "";
 }
 
-export async function afterDeviceMutation() {
-  await syncCapabilitiesFromLegacy();
+/** `changed`: the devices whose items to write again ([] after a device was removed); without it, every device's. */
+export async function afterDeviceMutation(changed?: readonly string[]) {
+  await syncCapabilitiesFromLegacy(changed);
   const { repairDashboardCapabilityBindings } = await import(
     "../migrate/repair-dashboard-bindings.js"
   );
@@ -256,7 +257,7 @@ export const devicesRoutes: FastifyPluginAsync = async (app) => {
         sensors: Array.isArray(body.sensors) ? body.sensors : [],
         relays: Array.isArray(body.relays) ? body.relays : [],
       });
-      await afterDeviceMutation();
+      await afterDeviceMutation([device.id]);
       return reply.code(201).send({ device });
     } catch (err) {
       if (pgErrorCode(err) === "23505") {
@@ -315,7 +316,7 @@ export const devicesRoutes: FastifyPluginAsync = async (app) => {
           error: { code: "not_found", message: "Device not found" },
         });
       }
-      await afterDeviceMutation();
+      await afterDeviceMutation([device.id]);
       return { device };
     } catch (err) {
       if (pgErrorCode(err) === "23505") {
@@ -364,7 +365,7 @@ export const devicesRoutes: FastifyPluginAsync = async (app) => {
         error: { code: "not_found", message: "Device not found" },
       });
     }
-    await afterDeviceMutation();
+    await afterDeviceMutation([]);
     return { ok: true };
   });
 
@@ -389,7 +390,7 @@ export const devicesRoutes: FastifyPluginAsync = async (app) => {
     }
 
     const stats = await syncDeviceFromEsphomeSuggestion(id, suggestion);
-    await afterDeviceMutation();
+    await afterDeviceMutation([id]);
     const updated = await getDeviceDetailed(id);
     return {
       ...stats,
@@ -414,7 +415,7 @@ export const devicesRoutes: FastifyPluginAsync = async (app) => {
         error: { code: "not_found", message: "Sensor not found" },
       });
     }
-    await afterDeviceMutation();
+    await afterDeviceMutation([deviceId]);
     return { ok: true };
   });
 
@@ -430,7 +431,7 @@ export const devicesRoutes: FastifyPluginAsync = async (app) => {
         error: { code: "not_found", message: "Relay not found" },
       });
     }
-    await afterDeviceMutation();
+    await afterDeviceMutation([deviceId]);
     return { ok: true };
   });
 

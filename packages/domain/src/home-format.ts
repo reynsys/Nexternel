@@ -1,5 +1,5 @@
 /**
- * How this home writes times, dates and wind, and the day its weeks start on (Settings → General). One choice
+ * How this home writes times, dates, wind and temperatures, and the day its weeks start on (Settings → General). One choice
  * for the whole home, used by the screens and by what the server writes (bell, activity, phone messages).
  */
 export const CLOCKS = ["24", "12"] as const;
@@ -7,12 +7,15 @@ export const DATE_ORDERS = ["dmy", "mdy", "ymd"] as const;
 /** 0 = Sunday, as in Date. */
 export const WEEK_STARTS = [1, 0, 6] as const;
 export const WIND_UNITS = ["mph", "km/h", "m/s", "knots"] as const;
+/** What turns into them: degrees.ts. */
+export const TEMPERATURE_UNITS = ["°C", "°F"] as const;
 
 export type HomeFormat = {
   clock: (typeof CLOCKS)[number];
   date: (typeof DATE_ORDERS)[number];
   weekStart: (typeof WEEK_STARTS)[number];
   wind: (typeof WIND_UNITS)[number];
+  temperature: (typeof TEMPERATURE_UNITS)[number];
 };
 
 const TWELVE_HOURS = /^(America|US|Canada|Australia)\/|^Pacific\/(Auckland|Honolulu)$|^Asia\/(Kolkata|Calcutta|Manila|Karachi|Dhaka)$/;
@@ -28,6 +31,7 @@ export function homeFormatOfZone(zone: string): HomeFormat {
     date: america ? "mdy" : "dmy",
     weekStart: sunday ? 0 : 1,
     wind: america || zone === "Europe/London" ? "mph" : "km/h",
+    temperature: america ? "°F" : "°C",
   };
 }
 
@@ -41,7 +45,7 @@ export function setHomeFormat(next: HomeFormat): void {
 export function readHomeFormat(raw: unknown, base: HomeFormat): HomeFormat {
   const o = (raw ?? {}) as Record<string, unknown>;
   const pick = <K extends keyof HomeFormat>(key: K, from: readonly HomeFormat[K][]): HomeFormat[K] => (from.includes(o[key] as HomeFormat[K]) ? (o[key] as HomeFormat[K]) : base[key]);
-  return { clock: pick("clock", CLOCKS), date: pick("date", DATE_ORDERS), weekStart: pick("weekStart", WEEK_STARTS), wind: pick("wind", WIND_UNITS) };
+  return { clock: pick("clock", CLOCKS), date: pick("date", DATE_ORDERS), weekStart: pick("weekStart", WEEK_STARTS), wind: pick("wind", WIND_UNITS), temperature: pick("temperature", TEMPERATURE_UNITS) };
 }
 
 const two = (n: number) => String(n).padStart(2, "0");

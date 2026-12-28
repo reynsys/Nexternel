@@ -3,7 +3,10 @@ import { Box, Tooltip } from "@mui/material";
 import { keyframes } from "@mui/material/styles";
 import {
   STATUS_WORDS,
+  shownUnit,
   statusReason,
+  toShown,
+  type Measure,
   type PanelStatusLight,
   type StatusLightPosition,
   type StatusLightStyle,
@@ -88,14 +91,15 @@ function useLiveValue(capabilityId: string): unknown {
 }
 
 /** "28.4 °C, above 27 °C: alarm" */
-export function statusTooltip(status: CapabilityStatus, value: unknown, unit: string | null | undefined): string {
+export function statusTooltip(status: CapabilityStatus, value: unknown, measure: Measure): string {
   if (!status.state) return "";
   if (status.state === "stale") return "No recent reading";
   const v = typeof value === "number" ? value : Number(value);
   if (!Number.isFinite(v) || !status.settings) return STATUS_WORDS[status.state];
-  const shown = `${Math.round(v * 10) / 10}${unit ? ` ${unit}` : ""}`;
+  const unit = shownUnit(measure);
+  const shown = `${Math.round(toShown(v, measure) * 10) / 10}${unit ? ` ${unit}` : ""}`;
   if (status.state === "ok") return `${shown}: normal`;
-  return `${shown}, ${statusReason(v, status.settings.limits, status.state, unit)}: ${STATUS_WORDS[status.state]}`;
+  return `${shown}, ${statusReason(v, status.settings.limits, status.state, measure)}: ${STATUS_WORDS[status.state]}`;
 }
 
 type Props = {
@@ -103,6 +107,7 @@ type Props = {
   /** The kind of reading (temperature, power, switch…): decides whether it can have a light. */
   kind: string | null | undefined;
   unit?: string | null;
+  difference?: boolean;
   look: StatusLook;
   /**
    * Where it sits. "inline" = in a title row; "under-title" = bar along the title's bottom edge;
@@ -124,7 +129,7 @@ type Props = {
  * One reading's status light. Draws nothing for readings without a light (switched off, not a
  * number) and outside a dashboard; a reading without limits shows its empty light only while editing.
  */
-export function StatusLight({ capabilityId, kind, unit, look, placement, edge = "box", showUnset }: Props) {
+export function StatusLight({ capabilityId, kind, unit, difference, look, placement, edge = "box", showUnset }: Props) {
   const status = useCapabilityStatus(capabilityId);
   const value = useLiveValue(capabilityId ?? "");
   const editing = useDashboardTileChrome().editing ?? false;
@@ -137,7 +142,7 @@ export function StatusLight({ capabilityId, kind, unit, look, placement, edge = 
     look.blink && state === "alert"
       ? { animation: `${actNowFlash} 1s step-end infinite`, "@media (prefers-reduced-motion: reduce)": { animation: "none" } }
       : {};
-  const label = state === "stale" || !status ? "No recent reading" : statusTooltip(status, value, unit);
+  const label = state === "stale" || !status ? "No recent reading" : statusTooltip(status, value, { unit, difference });
   const centred = placement === "in-tile" ? ({ position: "absolute", bottom: 8, left: "50%", transform: "translateX(-50%)", zIndex: 2 } as const) : {};
 
   const common = { role: "img", "aria-label": label, "data-nx-status-light": state };

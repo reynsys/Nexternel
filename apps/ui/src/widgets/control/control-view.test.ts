@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { clampToStep, colorFromPoint, controlIsOn, controlStateOf, controlSummary, controlToggle, deviceColour, dialShare, fanWord, isDeviceControlKind, isWhiteLight, shareFromPoint, splitTemperature } from "./control-view.ts";
+import { clampToStep, colorFromPoint, controlIsOn, controlStateOf, controlSummary, controlToggle, deviceColour, dialShare, fanWord, isDeviceControlKind, isWhiteLight, shareFromPoint, splitTemperature, stepTemperature } from "./control-view.ts";
+import { homeFormat, setHomeFormat } from "@nexternel/domain";
 import { controlFitsOneLine } from "./control-style.ts";
 
 test("the whole degrees stay the same with and without a half", () => {
@@ -77,4 +78,23 @@ test("a narrow screen shows the whole control only when it can be read; a wide o
   assert.equal(controlFitsOneLine(300, 135), false);
   assert.equal(controlFitsOneLine(300, 135, true), true);
   assert.equal(controlFitsOneLine(300, 225, true), false);
+});
+
+test("in a °F home heating is set in whole °F and stays on the device's own steps", () => {
+  const was = homeFormat();
+  setHomeFormat({ ...was, temperature: "°F" });
+  try {
+    let t = 21;
+    const seen: string[] = [];
+    for (let i = 0; i < 6; i++) {
+      seen.push(controlSummary("thermostat", { on: true, target: t }));
+      t = stepTemperature(t, 1, 10, 30, 0.5);
+      assert.equal((t * 2) % 1, 0);
+    }
+    assert.deepEqual(seen, ["70°", "71°", "72°", "73°", "74°", "75°"]);
+    // Air conditioning in whole °C: every press moves, both ways.
+    assert.equal(stepTemperature(22, -1, 16, 30, 1), 21);
+  } finally {
+    setHomeFormat(was);
+  }
 });

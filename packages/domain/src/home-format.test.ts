@@ -5,9 +5,9 @@ import { clockText, dateWords, daysIntoWeek, homeFormatOfZone, numberDate, readH
 const uk = homeFormatOfZone("Europe/London");
 
 test("what is usual where the home is", () => {
-  assert.deepEqual(uk, { clock: "24", date: "dmy", weekStart: 1, wind: "mph" });
-  assert.deepEqual(homeFormatOfZone("America/New_York"), { clock: "12", date: "mdy", weekStart: 0, wind: "mph" });
-  assert.deepEqual(homeFormatOfZone("Europe/Paris"), { clock: "24", date: "dmy", weekStart: 1, wind: "km/h" });
+  assert.deepEqual(uk, { clock: "24", date: "dmy", weekStart: 1, wind: "mph", temperature: "°C" });
+  assert.deepEqual(homeFormatOfZone("America/New_York"), { clock: "12", date: "mdy", weekStart: 0, wind: "mph", temperature: "°F" });
+  assert.deepEqual(homeFormatOfZone("Europe/Paris"), { clock: "24", date: "dmy", weekStart: 1, wind: "km/h", temperature: "°C" });
   assert.equal(homeFormatOfZone("America/Sao_Paulo").clock, "24");
 });
 

@@ -264,7 +264,7 @@ function DashboardPageContent() {
       : Object.values(addPanelSlotValues)
           .map((id) => capabilities.find((c) => c.id === id))
           .filter((c): c is Capability => Boolean(c));
-    return picked.map((c) => ({ id: c.id, name: c.name, unit: c.unit, kind: c.kind }));
+    return picked.map((c) => ({ id: c.id, name: c.name, unit: c.unit, difference: c.difference, kind: c.kind }));
   }, [addPanelIsCore, addPanelType, addPanelContentMode, addPanelScopeCapabilities, addPanelCapabilityIds, addPanelSlotValues, capabilities]);
   const addPanelShowsSystemFilter = addPanelIsCore && panelUsesCapabilityScope(addPanelType);
   const addPanelShowsCameraContent = addPanelIsCore && addPanelType === "panel.camera";

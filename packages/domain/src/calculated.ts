@@ -76,7 +76,7 @@ const UNITS: Record<string, readonly [string, number, number]> = {
 };
 
 /** The same unit written another way. */
-function plainUnit(unit: string | null | undefined): string {
+export function plainUnit(unit: string | null | undefined): string {
   const u = (unit ?? "").trim().replace(/μ/g, "µ");
   if (u === "C" || u === "ºC") return "°C";
   if (u === "F" || u === "ºF") return "°F";

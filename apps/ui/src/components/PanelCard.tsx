@@ -291,6 +291,7 @@ export function PanelCard({
         capabilityId={lightCap.id}
         kind={lightCap.kind}
         unit={lightCap.unit}
+        difference={lightCap.difference}
         look={statusLook}
         placement={placement}
         // The title light's glowing border goes round the whole panel; the reading's round its tile.

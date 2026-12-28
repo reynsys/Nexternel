@@ -380,6 +380,8 @@ export type Capability = {
   unit: string | null;
   sourceType: string;
   sourceId?: string;
+  /** A calculated difference: how far apart two readings are (domain degrees.ts). */
+  difference?: boolean;
   hasCommand: boolean;
   /** What a device control can do. */
   features?: Record<string, unknown> | null;
@@ -407,6 +409,8 @@ export type ResolvedPanelCapability = {
   unit: string | null;
   sourceType: string;
   sourceEntityId?: string | null;
+  /** A calculated difference: how far apart two readings are (domain degrees.ts). */
+  difference?: boolean;
   hasCommand: boolean;
   features?: Record<string, unknown> | null;
   systemId: string | null;
@@ -2928,6 +2932,8 @@ export type CalcReading = {
   kind: string;
   unit: string | null;
   value: number | null;
+  /** How far apart two readings are. */
+  difference?: boolean;
   /** Why it has no value ("Offline"). */
   short: string | null;
   /** A calculated reading: the readings it is made from. */

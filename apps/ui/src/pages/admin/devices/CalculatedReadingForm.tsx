@@ -10,6 +10,7 @@ import {
   unitFamily,
   type CalcOp,
   type CalcWhenMissing,
+  shownUnit,
 } from "@nexternel/domain";
 import { api, type CalcReading, type DeviceRecord } from "../../../api";
 import { ButtonRow } from "../../../components/ButtonRow";
@@ -58,7 +59,7 @@ export function CalculatedReadingForm(props: {
     return [...found].map(([key, list]) => {
       const kind = list[0]!.kind;
       const several = [...found.values()].filter((l) => l[0]!.kind === kind).length > 1;
-      return { key, kind, label: `${capabilityKindLabel(kind)}${several && list[0]!.unit ? ` (${list[0]!.unit})` : ""}`, list };
+      return { key, kind, label: `${capabilityKindLabel(kind)}${several && list[0]!.unit ? ` (${shownUnit(list[0]!)})` : ""}`, list };
     });
   }, [usable]);
   // One reading alone gives nothing to calculate.
@@ -166,7 +167,7 @@ export function CalculatedReadingForm(props: {
           <Select labelId="calc-first" label="Start with" value={start ? first : ""} onChange={(e) => setFirst(e.target.value)}>
             {list.map((r) => (
               <MenuItem key={r.id} value={r.id}>
-                {calcReadingName(r, list)} · {r.value === null ? r.short : calcValueText(r.value, r.unit, r.kind)}
+                {calcReadingName(r, list)} · {r.value === null ? r.short : calcValueText(r)}
               </MenuItem>
             ))}
           </Select>
@@ -199,7 +200,7 @@ export function CalculatedReadingForm(props: {
                   ) : null}
                 </Typography>
                 <Typography variant="body2" color={r.value === null ? "warning.main" : "text.secondary"} sx={{ flexShrink: 0, pr: 1, fontVariantNumeric: "tabular-nums" }}>
-                  {r.value === null ? r.short : calcValueText(r.value, r.unit, r.kind)}
+                  {r.value === null ? r.short : calcValueText(r)}
                 </Typography>
               </ListItemButton>
             );
@@ -218,7 +219,7 @@ export function CalculatedReadingForm(props: {
       <Paper variant="inset" sx={{ borderRadius: 1.5, px: 2, py: 1.25, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 2 }}>
         <Typography>Result now</Typography>
         <Typography variant="h6" data-testid="calc-result">
-          {ready && result === null ? "No value" : calcValueText(result, unit, chosen.kind)}
+          {ready && result === null ? "No value" : calcValueText({ value: result, unit, kind: chosen.kind, difference: opNow === "difference" })}
         </Typography>
       </Paper>
 

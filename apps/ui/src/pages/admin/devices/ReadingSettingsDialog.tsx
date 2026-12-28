@@ -24,6 +24,7 @@ export type ReadingToEdit = {
   icon: string | null;
   kind: string;
   unit?: string | null;
+  difference?: boolean;
   /** Its name is set somewhere else (a calculated reading, a Nexternel switch: Change). */
   nameElsewhere?: boolean;
 };
@@ -142,6 +143,7 @@ export function ReadingSettingsDialog({
             id: reading.capabilityId,
             name: name.trim() || reading.originalName,
             unit: reading.unit ?? null,
+            difference: reading.difference,
             kind: reading.kind,
           }}
           onClose={() => setLimitsOpen(false)}

@@ -22,6 +22,8 @@ export type CapabilityRow = {
   /** Icon id, or "auto" (chosen by the kind of reading). */
   icon: string | null;
   unit: string | null;
+  /** A calculated difference: how far apart two readings are (degrees.ts). */
+  difference: boolean;
   source_type: string;
   source_id: string;
   is_enabled: boolean;
@@ -42,7 +44,8 @@ export async function listCapabilities(): Promise<CapabilityRow[]> {
   const result = await getPool().query<CapabilityRow>(
     `SELECT c.id, c.device_id, d.name AS device_name, d.room_id, r.name AS room_name,
             c.kind, COALESCE(NULLIF(c.custom_name, ''), c.name) AS name, c.name AS original_name, c.custom_name, c.icon,
-            c.unit, c.source_type, c.source_id, c.is_enabled,
+            c.unit, EXISTS (SELECT 1 FROM calculated_readings cr WHERE cr.device_id = c.device_id AND cr.op = 'difference') AS difference,
+            c.source_type, c.source_id, c.is_enabled,
             c.system_id, c.area_id, c.group_id, c.service_id,
             b.state_topic, b.command_topic,
             COALESCE(d.firmware_type, 'esphome') AS firmware_type, d.connection,
@@ -63,7 +66,8 @@ export async function getCapabilityById(id: string): Promise<CapabilityRow | nul
   const result = await getPool().query<CapabilityRow>(
     `SELECT c.id, c.device_id, d.name AS device_name, d.room_id, r.name AS room_name,
             c.kind, COALESCE(NULLIF(c.custom_name, ''), c.name) AS name, c.name AS original_name, c.custom_name, c.icon,
-            c.unit, c.source_type, c.source_id, c.is_enabled,
+            c.unit, EXISTS (SELECT 1 FROM calculated_readings cr WHERE cr.device_id = c.device_id AND cr.op = 'difference') AS difference,
+            c.source_type, c.source_id, c.is_enabled,
             c.system_id, c.area_id, c.group_id, c.service_id,
             b.state_topic, b.command_topic,
             COALESCE(d.firmware_type, 'esphome') AS firmware_type, d.connection

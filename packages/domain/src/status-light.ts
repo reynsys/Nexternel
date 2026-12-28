@@ -4,6 +4,9 @@
  * and bell alerts use the same limits.
  */
 
+import { convertUnit, plainUnit } from "./calculated.js";
+import { shownText, type Measure } from "./degrees.js";
+
 export type StatusState = "ok" | "watch" | "alert" | "stale";
 
 /** Any band can be left out: CO2 only has "too high" limits, temperature has both sides. */
@@ -53,6 +56,10 @@ const QUIET_KINDS = new Set(["power"]);
 export function defaultStatusLimits(kind: string, unit?: string | null): StatusLimits | null {
   const limits = DEFAULT_STATUS_LIMITS[kind];
   if (!limits) return null;
+  // The table is in °C; a °F sensor's limits are kept in °F, like every reading's.
+  if (kind === "temperature" && plainUnit(unit) === "°F") {
+    return Object.fromEntries(Object.entries(limits).map(([k, v]) => [k, typeof v === "number" ? Number(convertUnit(v, "°C", "°F")!.toFixed(2)) : v]));
+  }
   const factors = UNIT_FACTOR[kind];
   if (!factors) return { ...limits };
   const factor = factors[(unit ?? "").trim()];
@@ -110,15 +117,15 @@ export function checkStatusLimits(l: StatusLimits): string | null {
 }
 
 /** "above 27 °C" / "below 16 °C": why a reading is in its state. */
-export function statusReason(value: number, limits: StatusLimits, state: StatusState, unit?: string | null): string {
-  const u = unit ? ` ${unit}` : "";
+export function statusReason(value: number, limits: StatusLimits, state: StatusState, measure: Measure = {}): string {
+  const text = (limit: number | null | undefined) => shownText(limit as number, measure);
   if (state === "alert") {
-    if (num(limits.alertLow) !== null && value < (limits.alertLow as number)) return `below ${limits.alertLow}${u}`;
-    if (num(limits.alertHigh) !== null) return `above ${limits.alertHigh}${u}`;
+    if (num(limits.alertLow) !== null && value < (limits.alertLow as number)) return `below ${text(limits.alertLow)}`;
+    if (num(limits.alertHigh) !== null) return `above ${text(limits.alertHigh)}`;
   }
   if (state === "watch") {
-    if (num(limits.watchLow) !== null && value < (limits.watchLow as number)) return `below ${limits.watchLow}${u}`;
-    if (num(limits.watchHigh) !== null) return `above ${limits.watchHigh}${u}`;
+    if (num(limits.watchLow) !== null && value < (limits.watchLow as number)) return `below ${text(limits.watchLow)}`;
+    if (num(limits.watchHigh) !== null) return `above ${text(limits.watchHigh)}`;
   }
   return "within its normal range";
 }

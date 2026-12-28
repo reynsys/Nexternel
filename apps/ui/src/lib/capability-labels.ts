@@ -1,3 +1,4 @@
+import { shownUnit } from "@nexternel/domain";
 import type { Capability } from "../api";
 
 /** ESPHome internal GPIO outputs / status LEDs — not user-facing relays. */
@@ -145,7 +146,7 @@ export function capabilityPickerLabel(cap: Capability): string {
       ? `${device} · ${area}`
       : device || "Unassigned device";
   const name = cap.name?.trim() || capabilityWidgetTitle(cap);
-  const primary = cap.unit?.trim() ? `${name} (${cap.unit.trim()})` : name;
+  const primary = shownUnit(cap) ? `${name} (${shownUnit(cap)})` : name;
   return `${group} › ${primary}`;
 }
 

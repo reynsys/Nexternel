@@ -21,6 +21,7 @@ export type ResolvedCapability = {
   /** Icon id, or "auto" (chosen by the kind of reading). */
   icon: string | null;
   unit: string | null;
+  difference?: boolean;
   sourceType: string;
   sourceEntityId: string | null;
   hasCommand: boolean;
@@ -66,6 +67,7 @@ type CapabilityRow = {
   name: string;
   icon: string | null;
   unit: string | null;
+  difference?: boolean;
   source_type: string;
   source_entity_id: string | null;
   connection: Connection;
@@ -136,6 +138,7 @@ async function loadPanelResolutionSnapshot(): Promise<PanelResolutionSnapshot> {
   const result = await getPool().query<CapabilityRow>(
     `SELECT c.id, c.device_id, d.name AS device_name,
             c.kind, COALESCE(NULLIF(c.custom_name, ''), c.name) AS name, c.icon, c.unit, c.source_type,
+            EXISTS (SELECT 1 FROM calculated_readings cr WHERE cr.device_id = c.device_id AND cr.op = 'difference') AS difference,
             c.system_id, c.area_id, c.group_id,
             r.name AS area_name,
             rel.esphome_entity_id AS source_entity_id,
@@ -186,6 +189,7 @@ function resolvePanelFromSnapshot(
       name: row.name,
       icon: row.icon,
       unit: row.unit,
+      difference: row.difference,
       sourceType: row.source_type,
       sourceEntityId: row.source_entity_id,
       hasCommand: canCommand(row),

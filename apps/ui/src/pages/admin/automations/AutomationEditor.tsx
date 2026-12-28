@@ -3,7 +3,7 @@ import { Alert, Autocomplete, Box, Button, Dialog, DialogActions, DialogContent,
 import AddIcon from "@mui/icons-material/Add";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import PlayArrowRoundedIcon from "@mui/icons-material/PlayArrowRounded";
-import { AUTOMATION_NAME_MAX, AUTOMATION_PARTS, AutomationError, PRESS_TO_START, automationItemGroup, describeAutomation, pressWord, type AutomationItem } from "@nexternel/domain";
+import { AUTOMATION_NAME_MAX, AUTOMATION_PARTS, AutomationError, PRESS_TO_START, automationItemGroup, describeAutomation, pressWord, type AutomationItem, shownUnit } from "@nexternel/domain";
 import { api, type AutomationPlace, type Capability } from "../../../api";
 import { ButtonRow } from "../../../components/ButtonRow";
 import { ItemPicker } from "../../../components/ItemPicker";
@@ -297,7 +297,7 @@ export function AutomationEditor({
     if (thenProblem) return showProblem("then");
     return run(async () => setTried((await api.tryAutomation(toThen(d, byId))).results), "Could not try it");
   };
-  const unit = whenItem?.unit ? ` (${whenItem.unit})` : "";
+  const unit = whenItem?.unit ? ` (${shownUnit(whenItem)})` : "";
   const backLabel = w.kind === "remote"
     ? "when pressed again"
     : whenNumber
@@ -461,7 +461,7 @@ export function AutomationEditor({
                           {isNum ? (
                             <>
                               <Choice label="Is" value={c.is} options={SIDES} onChange={(v) => setCheck(c.key, { is: v as "above" | "below" })} />
-                              <NumberBox label={`Value${item.unit ? ` (${item.unit})` : ""}`} field={`onlyIf.${n}.value`} value={c.value} onChange={(value) => setCheck(c.key, { value })} />
+                              <NumberBox label={`Value${item.unit ? ` (${shownUnit(item)})` : ""}`} field={`onlyIf.${n}.value`} value={c.value} onChange={(value) => setCheck(c.key, { value })} />
                             </>
                           ) : (
                             <Choice label="Is" value={c.yes ? "yes" : "no"} options={yesNo(item)} onChange={(v) => setCheck(c.key, { yes: v === "yes" })} />

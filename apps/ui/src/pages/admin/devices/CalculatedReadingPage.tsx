@@ -41,7 +41,7 @@ export function CalculatedReadingPage({
         <InfoCard title={CALC_OP_WORDS[calculated.op]}>
           {all ? (
             <>
-              <Typography variant="h4">{own?.value == null ? "No value" : calcValueText(own.value, own.unit, own.kind)}</Typography>
+              <Typography variant="h4">{own?.value == null ? "No value" : calcValueText(own)}</Typography>
               {counted < rows.length ? (
                 <Typography variant="body2" color="warning.main">
                   {counted} of {rows.length} readings
@@ -79,7 +79,7 @@ export function CalculatedReadingPage({
                     ) : null}
                   </Typography>
                   <Typography variant="body2" color={why ? "error.main" : "text.secondary"} sx={{ flexShrink: 0 }}>
-                    {why ? `${why}${leftOut}` : calcValueText(r!.value, r!.unit, r!.kind)}
+                    {why ? `${why}${leftOut}` : calcValueText(r!)}
                   </Typography>
                 </Box>
               ))}

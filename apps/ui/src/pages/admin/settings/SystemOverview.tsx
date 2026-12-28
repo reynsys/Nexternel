@@ -1,3 +1,4 @@
+import { CELSIUS, shownUnit, toShown } from "@nexternel/domain";
 import { Alert, Box, CircularProgress, Typography } from "@mui/material";
 import { api, type AnywhereView, type SystemReading } from "../../../api";
 import { usePanelPoll } from "../../../lib/usePanelPoll";
@@ -84,9 +85,9 @@ export function SystemOverview() {
           <Tile
             big
             label="Temperature"
-            value={info.temperatureC != null ? Math.round(info.temperatureC) : "—"}
-            unit="°C"
-            sub={highest(readings, (r) => r.temperatureC, "°C")}
+            value={info.temperatureC != null ? Math.round(toShown(info.temperatureC, CELSIUS)) : "—"}
+            unit={shownUnit(CELSIUS)}
+            sub={highest(readings, (r) => (r.temperatureC === null ? null : toShown(r.temperatureC, CELSIUS)), shownUnit(CELSIUS))}
           >
             <Spark values={temps} colour="warning" minSpan={10} />
           </Tile>

@@ -51,7 +51,7 @@ function checked(body: unknown): { name: string; roomId: string | null } {
 }
 
 /** Add one, off. Gives the new device's id. */
-export async function addNexternelSwitch(body: unknown, sync: () => Promise<void>, who: string | null): Promise<string> {
+export async function addNexternelSwitch(body: unknown, sync: (changed: string[]) => Promise<void>, who: string | null): Promise<string> {
   const { name, roomId } = checked(body);
   const slug = `nexternel-${slugify(name).slice(0, 60)}-${Date.now().toString(36)}`;
   const r = await getPool().query<{ id: string }>(
@@ -65,7 +65,7 @@ export async function addNexternelSwitch(body: unknown, sync: () => Promise<void
     [name, slug, roomId, ITEM_SLUG]
   );
   const id = r.rows[0]!.id;
-  await sync();
+  await sync([id]);
   await givePositions(false);
   await knownItems.load();
   void logActivity({ kind: "device", deviceId: id, text: `${name} added (Nexternel switch)`, who });
@@ -73,7 +73,7 @@ export async function addNexternelSwitch(body: unknown, sync: () => Promise<void
 }
 
 /** Its name and area. False: it is no longer there. */
-export async function changeNexternelSwitch(deviceId: string, body: unknown, sync: () => Promise<void>, who: string | null): Promise<boolean> {
+export async function changeNexternelSwitch(deviceId: string, body: unknown, sync: (changed: string[]) => Promise<void>, who: string | null): Promise<boolean> {
   const { name, roomId } = checked(body);
   const r = await getPool().query(
     `WITH d AS (
@@ -85,7 +85,7 @@ export async function changeNexternelSwitch(deviceId: string, body: unknown, syn
     [deviceId, name, roomId]
   );
   if (!r.rowCount) return false;
-  await sync();
+  await sync([deviceId]);
   await knownItems.load();
   void logActivity({ kind: "device", deviceId, text: `${name} changed (Nexternel switch)`, who });
   return true;

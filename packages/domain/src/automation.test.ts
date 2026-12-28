@@ -75,7 +75,7 @@ test("what makes no sense is refused in plain words", () => {
   bad({ when: { type: "time", at: "25:00", days: [1] } }, /enter a time/);
   bad({ when: { type: "time", at: "07:00", days: [] } }, /at least one day/);
   bad({ when: { type: "time", at: "07:00", days: [1] } }, /choose a time/);
-  bad({ after: { type: "back", value: 1600, forMin: 0 } }, /cannot be above 1500/);
+  bad({ after: { type: "back", value: 1600, forMin: 0 } }, /cannot be above the one in the Trigger/);
   bad({ then: [{ type: "switch", itemId: "car", on: true }, { type: "switch", itemId: "car", on: false }] }, /twice/);
 });
 

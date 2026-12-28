@@ -18,7 +18,7 @@ function LiveValue({ cap }: { cap: Capability }) {
   );
   const get = useCallback(() => runtime?.capabilities.get(cap.id) ?? null, [runtime, cap.id]);
   const live = useSyncExternalStore(subscribe, get, get);
-  const reading = parseCapabilityReading({ state: live ?? cap.state, unit: cap.unit, kind: cap.kind });
+  const reading = parseCapabilityReading({ state: live ?? cap.state, unit: cap.unit, difference: cap.difference, kind: cap.kind });
   return (
     <Typography variant="body2" color="text.secondary" sx={{ flexShrink: 0, whiteSpace: "nowrap" }}>
       {reading.value}

@@ -1,3 +1,4 @@
+import { CELSIUS, fromShown, homeFormat, roomDegrees } from "@nexternel/domain";
 /** What a device control can do and what it last reported (see the API's devices/controls.ts). */
 export type ControlFeatures = {
   min?: number;
@@ -57,6 +58,15 @@ export function clampToStep(value: number, min: number, max: number, step: numbe
   return Math.min(max, Math.max(min, Number(snapped.toFixed(2))));
 }
 
+/**
+ * One press lower or higher. In a °F home a press is 1 °F when the device takes half degrees (each whole °F
+ * then has its own half °C); a device with whole °C moves by its own step.
+ */
+export function stepTemperature(target: number, by: -1 | 1, min: number, max: number, step: number): number {
+  const next = homeFormat().temperature === "°F" && step < 1 ? fromShown(roomDegrees(target) + by, CELSIUS) : target + by * step;
+  return clampToStep(next, min, max, step);
+}
+
 /** Point on the colour wheel (-1…1 from its centre) to a colour. */
 export function colorFromPoint(x: number, y: number): { h: number; s: number } {
   const h = ((Math.atan2(y, x) * 180) / Math.PI + 90 + 360) % 360;
@@ -88,7 +98,7 @@ export function controlSummary(kind: string, state: ControlState): string {
   if (kind === "cover") return state.position ? `${state.position}%` : "Closed";
   if (kind === "fan") return fanWord(state.speed);
   if (kind === "climate" && state.mode === "fan") return "Fan";
-  return state.target !== undefined ? `${state.target}°` : "—";
+  return state.target !== undefined ? `${roomDegrees(state.target)}°` : "—";
 }
 
 /** The word for a fan's speed; its buttons set the middle of each band. */

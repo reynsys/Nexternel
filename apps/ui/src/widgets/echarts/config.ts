@@ -1,4 +1,5 @@
 import type { Capability, HistoryRange, WidgetInstance } from "../../api";
+import { isDegrees, shownUnit, toShown, type Measure } from "@nexternel/domain";
 import type { EchartsWidgetConfig } from "./types";
 
 const LEGACY_STYLE_TO_PRESET: Record<string, string> = {
@@ -129,12 +130,31 @@ export function defaultRangeForKind(kind: string | undefined): { min: number; ma
   return { min: 0, max: 100 };
 }
 
+/** A kind's usual range in the home's own unit. In °F on tidy numbers of its own. */
+export function shownRangeForKind(kind: string | undefined, measure: Measure): { min: number; max: number } {
+  return kind === "temperature" && !measure.difference && shownUnit(measure) === "°F" ? { min: 20, max: 140 } : defaultRangeForKind(kind);
+}
+
+/** The range typed for a chart (kept in the reading's own unit), in the home's. */
+export function shownBounds(config: { min?: number; max?: number }, measure: Measure): { min?: number; max?: number } {
+  const of = (v: number | undefined) => (v === undefined ? undefined : toShown(v, measure));
+  return { min: of(config.min), max: of(config.max) };
+}
+
+/** A panel's one range belongs to all its readings: it is in degrees only when every one of them is. */
+export function measureOfAll(readings: readonly Measure[]): Measure {
+  return readings.length && readings.every((r) => isDegrees(r.unit)) ? readings[0]! : {};
+}
+
+/** The dial's or chart's range, in the home's own unit. */
 export function resolveMinMax(
-  config: EchartsWidgetConfig,
+  typed: EchartsWidgetConfig,
   cap: Capability | undefined
 ): { min: number; max: number } {
-  const fallback = defaultRangeForKind(cap?.kind);
-  const value = typeof cap?.state?.value === "number" ? cap.state.value : 0;
+  const measure = cap ?? {};
+  const config = shownBounds(typed, measure);
+  const fallback = shownRangeForKind(cap?.kind, measure);
+  const value = typeof cap?.state?.value === "number" ? toShown(cap.state.value, measure) : 0;
   let { min, max } = fallback;
   if (config.min !== undefined) min = config.min;
   if (config.max !== undefined) max = config.max;

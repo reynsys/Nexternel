@@ -611,6 +611,8 @@ apps/ui/src/lib/home-format.ts
 apps/ui/src/lib/home-title.ts
 apps/ui/src/lib/icons/catalog.ts
 apps/ui/src/lib/icons/ItemIcon.tsx
+apps/ui/src/lib/keep-same.test.ts
+apps/ui/src/lib/keep-same.ts
 apps/ui/src/lib/leave-guard.ts
 apps/ui/src/lib/live-changes.ts
 apps/ui/src/lib/live-line.test.ts
@@ -1180,6 +1182,8 @@ packages/domain/src/contribution-panels.ts
 packages/domain/src/dashboard-migration.test.ts
 packages/domain/src/dashboard-schema.test.ts
 packages/domain/src/dashboard.ts
+packages/domain/src/degrees.test.ts
+packages/domain/src/degrees.ts
 packages/domain/src/energy.test.ts
 packages/domain/src/energy.ts
 packages/domain/src/esphome-builder-catalog.ts

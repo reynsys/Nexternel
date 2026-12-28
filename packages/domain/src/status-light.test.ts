@@ -9,7 +9,7 @@ test("temperature has limits on both sides", () => {
   assert.equal(statusOf(25, l), "watch");
   assert.equal(statusOf(15.9, l), "alert");
   assert.equal(statusOf(28, l), "alert");
-  assert.equal(statusReason(28, l, "alert", "°C"), "above 27 °C");
+  assert.equal(statusReason(28, l, "alert", { unit: "°C" }), "above 27 °C");
 });
 
 test("CO2 only has limits for too high", () => {

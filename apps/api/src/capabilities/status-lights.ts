@@ -9,6 +9,7 @@ import {
   defaultStatusSettings,
   STATUS_WORDS,
   statusOf,
+  shownText,
   statusReason,
   type StatusLightSettings,
   type StatusLimits,
@@ -137,6 +138,7 @@ type Entry = {
   name: string;
   area: string | null;
   unit: string | null;
+  difference?: boolean;
   settings: StatusLightSettings | null;
   custom: boolean;
   state: StatusState | null;
@@ -159,7 +161,7 @@ export class StatusEngine {
 
   /** Replace the list of readings and their settings, keeping each reading's current colour. */
   configure(
-    caps: { id: string; kind: string; name: string; area: string | null; unit: string | null }[],
+    caps: { id: string; kind: string; name: string; area: string | null; unit: string | null; difference?: boolean }[],
     custom: Map<string, StatusLightSettings>
   ): void {
     const next = new Map<string, Entry>();
@@ -171,6 +173,7 @@ export class StatusEngine {
         name: c.name,
         area: c.area,
         unit: c.unit,
+        difference: c.difference,
         settings,
         custom: Boolean(own),
         state: prev?.state ?? null,
@@ -316,9 +319,8 @@ export class StatusEngine {
   private describe(e: Entry, state: StatusState): string {
     const v = typeof e.lastValue === "number" ? e.lastValue : Number(e.lastValue);
     if (!Number.isFinite(v) || !e.settings) return "";
-    const u = e.unit ? ` ${e.unit}` : "";
-    const reason = statusReason(v, e.settings.limits, state, e.unit);
-    return state === "ok" ? `Now ${v}${u}.` : `${v}${u}, ${reason}`;
+    const reason = statusReason(v, e.settings.limits, state, e);
+    return state === "ok" ? `Now ${shownText(v, e)}.` : `${shownText(v, e)}, ${reason}`;
   }
 
   // --- wiring to the running server ---
@@ -328,7 +330,7 @@ export class StatusEngine {
   async reload(): Promise<void> {
     const [caps, custom] = await Promise.all([listCapabilities(), loadCustomStatusSettings()]);
     this.configure(
-      caps.map((c) => ({ id: c.id, kind: c.kind, name: c.name, area: c.room_name, unit: c.unit })),
+      caps.map((c) => ({ id: c.id, kind: c.kind, name: c.name, area: c.room_name, unit: c.unit, difference: c.difference })),
       custom
     );
   }

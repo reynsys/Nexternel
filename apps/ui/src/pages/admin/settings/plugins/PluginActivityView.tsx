@@ -2,6 +2,7 @@ import { timeText } from "@nexternel/domain";
 import { CODE_TEXT } from "../../../../lib/appearance/type";
 import { useEffect, useState } from "react";
 import { Alert, Box, Stack, Typography } from "@mui/material";
+import { keepSame } from "../../../../lib/keep-same";
 import { api, type PluginActivity } from "../../../../api";
 
 const ACTION_LABELS: Record<string, string> = {
@@ -34,7 +35,7 @@ export function PluginActivityView({ pluginId }: { pluginId: string }) {
     const load = () =>
       api
         .pluginActivity(pluginId)
-        .then((d) => alive && setData(d))
+        .then((d) => alive && setData(keepSame(d)))
         .catch((err) => alive && setError(err instanceof Error ? err.message : "Could not load activity"));
     void load();
     const timer = setInterval(load, 5000);

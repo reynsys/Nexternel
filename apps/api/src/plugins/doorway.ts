@@ -8,7 +8,7 @@ import { queryCapabilityHistory } from "../history/query.js";
 import { addNotification, normalizePluginBell, pluginMessageLevel, type PluginBell } from "../notifications/service.js";
 import { getLiveState } from "../telemetry/state-cache.js";
 import { statusEngine } from "../capabilities/status-lights.js";
-import { STATUS_WORDS, statusReason } from "@nexternel/domain";
+import { CELSIUS, shownUnit, STATUS_WORDS, statusReason, toShown, type Measure } from "@nexternel/domain";
 import { APP_VERSION } from "../version.js";
 import { definePluginDevices, parseDeviceDefs, recordPluginReadings } from "./devices.js";
 import { waitForPluginEvents } from "./events.js";
@@ -72,10 +72,20 @@ const notifyTimes = new Map<string, number[]>();
  * or "alarm", and which limit it passed. Null when it is normal or has no light. Extensions use
  * this instead of judging readings themselves.
  */
-function readingStatus(id: string, value: unknown, unit: string | null): { state: "watch" | "alert"; words: string; reason: string } | null {
+function readingStatus(id: string, value: unknown, measure: Measure): { state: "watch" | "alert"; words: string; reason: string } | null {
   const st = statusEngine.get(id);
   if (!st?.settings || (st.state !== "watch" && st.state !== "alert") || typeof value !== "number") return null;
-  return { state: st.state, words: STATUS_WORDS[st.state], reason: statusReason(value, st.settings.limits, st.state, unit) };
+  return { state: st.state, words: STATUS_WORDS[st.state], reason: statusReason(value, st.settings.limits, st.state, measure) };
+}
+
+/** An item's value for an extension: temperatures in the home's own unit, like the unit sent with it. */
+function valueFor(value: unknown, measure: Measure): unknown {
+  if (typeof value === "number") return toShown(value, measure);
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return value;
+  // Heating and air conditioning.
+  const o = value as Record<string, unknown>;
+  const degrees = ["target", "current", "outside"].filter((k) => typeof o[k] === "number").map((k) => [k, toShown(o[k] as number, CELSIUS)]);
+  return { ...o, ...Object.fromEntries(degrees) };
 }
 
 export const pluginDoorwayRoutes: FastifyPluginAsync = async (app) => {
@@ -162,15 +172,15 @@ export const pluginDoorwayRoutes: FastifyPluginAsync = async (app) => {
             id: c.id,
             name: c.name,
             kind: c.kind,
-            unit: c.unit,
+            unit: shownUnit(c) || null,
             device: c.device_name,
             area: c.room_name,
             areaId: c.area_id ?? c.room_id,
-            value: s?.value ?? null,
+            value: valueFor(s?.value ?? null, c),
             quality: s?.quality ?? "unknown",
             updatedAt: s?.updatedAt ?? null,
             canControl: control.has(c.id),
-            status: readingStatus(c.id, s?.value, c.unit),
+            status: readingStatus(c.id, s?.value, c),
           };
         }),
     };
@@ -190,7 +200,14 @@ export const pluginDoorwayRoutes: FastifyPluginAsync = async (app) => {
       const c = readable.get(id);
       return c && (areas === "all" || areas.has(c.area_id ?? c.room_id ?? ""));
     });
-    return { range, series: await Promise.all(allowed.map((id) => queryCapabilityHistory(id, range))) };
+    const series = await Promise.all(allowed.map((id) => queryCapabilityHistory(id, range)));
+    return {
+      range,
+      series: series.map((s) => {
+        const c = readable.get(s.capabilityId);
+        return c ? { ...s, unit: shownUnit(c) || null, points: s.points.map((p) => ({ ...p, v: toShown(p.v, c) })) } : s;
+      }),
+    };
   });
 
   app.post<{ Body: { capabilityId?: string; action?: string } }>("/api/v1/plugin-api/control", async (request, reply) => {

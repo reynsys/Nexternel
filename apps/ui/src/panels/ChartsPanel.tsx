@@ -7,6 +7,7 @@ import { ITEM_NEEDS } from "../lib/panel-item-grid";
 import { PanelTile } from "../components/PanelTile";
 import type { PanelAppearanceLayout } from "../lib/panel-appearance";
 import { CapabilityHistoryChart, NO_READINGS } from "./CapabilityHistoryChart";
+import { measureOfAll, shownBounds } from "../widgets/echarts/config";
 import { usePanelData } from "../lib/sample-data";
 
 const MAX_CHARTS = 12;
@@ -46,6 +47,7 @@ export function ChartsPanel({
 }: Props) {
   const chartCaps = capabilities.filter((c) => c.kind !== "switch" && !isDeviceControlKind(c.kind));
   const shown = chartCaps.slice(0, MAX_CHARTS);
+  const bounds = shownBounds({ min: chartMin, max: chartMax }, measureOfAll(chartCaps));
   const shownIdsKey = shown.map((c) => c.id).join(",");
 
   const [historyByCap, setHistoryByCap] = useState<Record<string, HistoryLoadState>>({});
@@ -141,8 +143,8 @@ export function ChartsPanel({
           capability={cap}
           range={range}
           presetId={presetId}
-          chartMin={chartMin}
-          chartMax={chartMax}
+          chartMin={bounds.min}
+          chartMax={bounds.max}
           prefetched={historyByCap[cap.id]}
           hideItemTitle={hideItemTitle}
         />

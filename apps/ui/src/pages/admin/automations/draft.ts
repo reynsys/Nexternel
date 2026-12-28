@@ -10,6 +10,12 @@ import {
   undoOf,
   type AutomationChange,
   type AutomationDefinition,
+  CELSIUS,
+  fromShown,
+  roomDegrees,
+  shownUnit,
+  toShown,
+  type Measure,
 } from "@nexternel/domain";
 import type { Capability } from "../../../api";
 import { isInternalRelayEntity } from "../../../lib/capability-labels";
@@ -61,7 +67,7 @@ export type ActionChoice = { id: string; label: string; number?: { label: string
 export function actionsFor(c: Capability | undefined, cover: DraftAction["cover"]): ActionChoice[] {
   if (!c) return [];
   const f = (c.features ?? {}) as { min?: number; max?: number; step?: number; brightness?: boolean; presets?: string[] };
-  const degrees = { label: "Temperature (°C)", min: f.min ?? 10, max: f.max ?? 30, step: f.step ?? 0.5, start: 20 };
+  const degrees = { label: `Temperature (${shownUnit(CELSIUS)})`, min: roomDegrees(f.min ?? 10), max: roomDegrees(f.max ?? 30), step: f.step ?? 0.5, start: roomDegrees(20) };
   const off: ActionChoice = { id: "off", label: "Turn off" };
   const percent = (label: string, min: number, start: number, optional = false) => ({ label, min, max: 100, step: 1, start, optional });
   switch (c.kind) {
@@ -85,17 +91,23 @@ export function actionsFor(c: Capability | undefined, cover: DraftAction["cover"
 
 const NUMBER_KEY: Record<string, "brightness" | "speed" | "target"> = { light: "brightness", fan: "speed", climate: "target" };
 const num = (s: string): number | string => (s.trim() === "" ? "" : Number(s.replace(",", ".")));
+/** A typed value as it is kept: in the item's own unit. */
+const kept = (s: string, m: Measure | undefined): number | string => {
+  const n = num(s);
+  return typeof n === "number" && m ? fromShown(n, m) : n;
+};
+const boxOf = (value: number | undefined, m: Measure | undefined): string => (value === undefined ? "" : String(m ? toShown(value, m) : value));
 
 function changeOf(a: DraftAction, c: Capability): unknown {
   if (a.do === "open") return { position: 100 };
   if (a.do === "close") return { position: 0 };
   if (a.do === "position") return { position: num(a.value) };
-  if (a.do === "target") return { target: num(a.value) };
+  if (a.do === "target") return { target: kept(a.value, CELSIUS) };
   if (a.do.startsWith("preset:")) return { preset: a.do.slice(7) };
   if (a.do === "off") return { on: false };
   if (a.do !== "on") return {};
   const key = NUMBER_KEY[c.kind];
-  return { on: true, ...(key && a.value.trim() !== "" ? { [key]: num(a.value) } : {}) };
+  return { on: true, ...(key && a.value.trim() !== "" ? { [key]: key === "target" ? kept(a.value, CELSIUS) : num(a.value) } : {}) };
 }
 
 function rawItem(a: DraftAction, caps: Map<string, Capability>): unknown {
@@ -127,16 +139,16 @@ export function toDefinition(d: Draft, caps: Map<string, Capability>): Automatio
           ? { type: "press" }
         : w.kind === "switch" || !isNumber(caps.get(w.itemId))
           ? { type: w.kind === "switch" ? "switch" : "state", itemId: w.itemId, is: w.yes, forMin: num(w.forMin) }
-          : { type: "reading", itemId: w.itemId, is: w.is, value: num(w.value), forMin: num(w.forMin) };
+          : { type: "reading", itemId: w.itemId, is: w.is, value: kept(w.value, caps.get(w.itemId)), forMin: num(w.forMin) };
   const onlyIf = d.onlyIf.map((c) =>
     c.kind === "time"
       ? { type: "time", from: c.from, until: c.until }
       : c.kind === "reading" && isNumber(caps.get(c.itemId))
-        ? { type: "reading", itemId: c.itemId, is: c.is, value: num(c.value) }
+        ? { type: "reading", itemId: c.itemId, is: c.is, value: kept(c.value, caps.get(c.itemId)) }
         : { type: "state", itemId: c.itemId, is: c.yes }
   );
   const a = d.after;
-  const after = a.type === "after" ? { type: "after", min: num(a.min) } : a.type === "at" ? { type: "at", at: a.at } : a.type === "back" ? { type: "back", value: num(a.value), forMin: num(a.forMin) } : { type: "stay" };
+  const after = a.type === "after" ? { type: "after", min: num(a.min) } : a.type === "at" ? { type: "at", at: a.at } : a.type === "back" ? { type: "back", value: kept(a.value, "itemId" in when ? caps.get(w.itemId) : undefined), forMin: num(a.forMin) } : { type: "stay" };
   return parseAutomation({ when, onlyIf, then: rawThen(d, caps), after });
 }
 
@@ -159,11 +171,12 @@ export function undoWord(d: Draft, caps: Map<string, Capability>): string | null
   return only === "off" ? "Turn off" : only === "on" ? "Turn on again" : only === "close" ? "Close" : "Put back";
 }
 
+const targetBox = (change: AutomationChange) => (change.target === undefined ? "" : String(roomDegrees(change.target)));
 function doOf(change: AutomationChange): { do: string; value: string } {
   if (change.position !== undefined) return change.position === 0 ? { do: "close", value: "" } : change.position === 100 ? { do: "open", value: "" } : { do: "position", value: String(change.position) };
   if (change.on === false) return { do: "off", value: "" };
-  if (change.on) return { do: "on", value: String(change.brightness ?? change.speed ?? change.target ?? "") };
-  return change.preset ? { do: `preset:${change.preset}`, value: "" } : { do: "target", value: String(change.target ?? "") };
+  if (change.on) return { do: "on", value: String(change.brightness ?? change.speed ?? targetBox(change)) };
+  return change.preset ? { do: `preset:${change.preset}`, value: "" } : { do: "target", value: targetBox(change) };
 }
 
 export function fromAutomation(a: { id: string; name: string; definition: AutomationDefinition }, caps: Map<string, Capability>): Draft {
@@ -176,7 +189,7 @@ export function fromAutomation(a: { id: string; name: string; definition: Automa
   else if (w.type === "remote") Object.assign(when, { kind: "remote", itemId: w.itemId, press: w.press });
   else {
     Object.assign(when, { kind: w.type === "switch" ? "switch" : "reading", itemId: w.itemId, forMin: String(w.forMin) });
-    Object.assign(when, w.type === "reading" ? { is: w.is, value: String(w.value) } : { yes: w.is });
+    Object.assign(when, w.type === "reading" ? { is: w.is, value: boxOf(w.value, caps.get(w.itemId)) } : { yes: w.is });
   }
   return {
     id: a.id,
@@ -185,7 +198,7 @@ export function fromAutomation(a: { id: string; name: string; definition: Automa
     onlyIf: onlyIf.map((c) => {
       const base = newCheck();
       if (c.type === "time") return { ...base, from: c.from, until: c.until };
-      if (c.type === "reading") return { ...base, kind: "reading", itemId: c.itemId, is: c.is, value: String(c.value) };
+      if (c.type === "reading") return { ...base, kind: "reading", itemId: c.itemId, is: c.is, value: boxOf(c.value, caps.get(c.itemId)) };
       const cap = caps.get(c.itemId);
       return { ...base, kind: cap && isOnOff(cap) ? "switch" : "reading", itemId: c.itemId, yes: c.is };
     }),
@@ -202,7 +215,7 @@ export function fromAutomation(a: { id: string; name: string; definition: Automa
     after: {
       ...empty.after,
       type: after.type,
-      ...(after.type === "after" ? { min: String(after.min) } : after.type === "at" ? { at: after.at } : after.type === "back" ? { value: after.value === undefined ? "" : String(after.value), forMin: String(after.forMin) } : {}),
+      ...(after.type === "after" ? { min: String(after.min) } : after.type === "at" ? { at: after.at } : after.type === "back" ? { value: boxOf(after.value, "itemId" in w ? caps.get(w.itemId) : undefined), forMin: String(after.forMin) } : {}),
     },
   };
 }

@@ -22,6 +22,12 @@ function bindingNotByHand(alias: string): string {
                       WHERE hc.id = ${alias}.capability_id AND hd.firmware_type = 'mqtt')`;
 }
 
+/** A Shelly whose whole address is one name of its own (shellyplus2pm-…, or one its owner chose) says nothing about an old root. */
+const OWN_NAME = "(COALESCE(firmware_type, 'esphome') = 'shelly' AND position('/' in COALESCE(mqtt_topic_prefix, '')) = 0)";
+function notOwnName(deviceId: string): string {
+  return `NOT EXISTS (SELECT 1 FROM devices od WHERE od.id = ${deviceId} AND ${OWN_NAME})`;
+}
+
 /**
  * Align devices/sensors/relays to this installation's MQTT_TOPIC_PREFIX.
  * Only remaps topics whose first segment is a known legacy installation root.
@@ -36,20 +42,20 @@ export async function alignInstallationMqttTopics(): Promise<{
   const pool = getPool();
   const currentRoot = installationMqttRoot();
 
-  const deviceRows = await pool.query<{ id: string; mqtt_topic_prefix: string }>(
-    `SELECT id, mqtt_topic_prefix FROM devices WHERE mqtt_topic_prefix IS NOT NULL AND mqtt_topic_prefix <> ''
+  const deviceRows = await pool.query<{ id: string; mqtt_topic_prefix: string; own_name: boolean }>(
+    `SELECT id, mqtt_topic_prefix, ${OWN_NAME} AS own_name FROM devices WHERE mqtt_topic_prefix IS NOT NULL AND mqtt_topic_prefix <> ''
        AND ${NOT_BY_HAND}`
   );
   const sensorTopics = await pool.query<{ mqtt_state_topic: string }>(
     `SELECT mqtt_state_topic FROM sensors s WHERE mqtt_state_topic IS NOT NULL AND mqtt_state_topic <> ''
-       AND ${sourceNotByHand("s")}`
+       AND ${sourceNotByHand("s")} AND ${notOwnName("s.device_id")}`
   );
   const bindingTopics = await pool.query<{ state_topic: string }>(
     `SELECT state_topic FROM capability_bindings b WHERE state_topic IS NOT NULL AND state_topic <> ''
-       AND ${bindingNotByHand("b")}`
+       AND ${bindingNotByHand("b")} AND ${notOwnName("(SELECT oc.device_id FROM capabilities oc WHERE oc.id = b.capability_id)")}`
   );
   const legacyRoots = detectLegacyInstallationRoots([
-    ...deviceRows.rows.map((r) => r.mqtt_topic_prefix),
+    ...deviceRows.rows.filter((r) => !r.own_name).map((r) => r.mqtt_topic_prefix),
     ...sensorTopics.rows.map((r) => r.mqtt_state_topic),
     ...bindingTopics.rows.map((r) => r.state_topic),
   ]);

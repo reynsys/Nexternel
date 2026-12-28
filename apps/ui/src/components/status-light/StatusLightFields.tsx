@@ -7,6 +7,10 @@ import {
   type PanelStatusLight,
   type StatusLightSettings,
   type StatusLimits,
+  fromShown,
+  shownUnit,
+  toShown,
+  type Measure,
 } from "@nexternel/domain";
 import { api } from "../../api";
 import {
@@ -19,7 +23,7 @@ import { readingCanHaveLight } from "../../lib/status-light-show";
 
 export { readingCanHaveLight };
 
-export type StatusReading = { id: string; name: string; unit: string | null; kind: string };
+export type StatusReading = { id: string; name: string; unit: string | null; difference?: boolean; kind: string };
 
 /** The panel's own light settings for its saved config; nothing when it follows the defaults. */
 export function statusLightConfig(value: PanelStatusLight): { statusLight?: PanelStatusLight } {
@@ -41,17 +45,20 @@ const POSITION_LABELS = { title: "In the title", reading: "Under the reading" } 
 const COLOUR_LABELS = { ok: "Normal", watch: "Warning", alert: "Alarm" } as const;
 
 /** "Alarm below 16 · normal 18 to 24 · alarm above 27 °C" */
-export function limitsSummary(limits: StatusLimits, unit: string | null): string {
+export function limitsSummary(limits: StatusLimits, measure: Measure): string {
+  const unit = shownUnit(measure);
   const u = unit ? ` ${unit}` : "";
   const parts: string[] = [];
-  const n = (v: number | null | undefined) => (typeof v === "number" ? v : null);
-  if (n(limits.alertLow) !== null) parts.push(`alarm below ${limits.alertLow}`);
+  const n = (v: number | null | undefined) => (typeof v === "number" ? toShown(v, measure) : null);
+  const al = n(limits.alertLow);
+  const ah = n(limits.alertHigh);
+  if (al !== null) parts.push(`alarm below ${al}`);
   const wl = n(limits.watchLow);
   const wh = n(limits.watchHigh);
   if (wl !== null && wh !== null) parts.push(`normal ${wl} to ${wh}`);
   else if (wl !== null) parts.push(`warning below ${wl}`);
   else if (wh !== null) parts.push(`warning above ${wh}`);
-  if (n(limits.alertHigh) !== null) parts.push(`alarm above ${limits.alertHigh}`);
+  if (ah !== null) parts.push(`alarm above ${ah}`);
   if (!parts.length) return "No limits";
   const text = parts.join(" · ") + u;
   return text.charAt(0).toUpperCase() + text.slice(1);
@@ -188,7 +195,7 @@ function ReadingLimitsRow({
       ? settings
         ? "Light off"
         : "No limits"
-      : limitsSummary(settings.limits, reading.unit) + (status?.custom ? "" : " (starting limits)");
+      : limitsSummary(settings.limits, reading) + (status?.custom ? "" : " (starting limits)");
   return (
     <Box sx={{ display: "flex", alignItems: "center", gap: 1, minWidth: 0 }}>
       <Box
@@ -225,7 +232,8 @@ const FIELDS: { key: Field; label: string }[] = [
   { key: "alertLow", label: "Alarm below" },
 ];
 
-const toText = (v: number | null | undefined) => (typeof v === "number" ? String(v) : "");
+/** A kept limit in its box, in the home's own unit. */
+const boxText = (v: number | null | undefined, m: Measure) => (typeof v === "number" ? String(toShown(v, m)) : "");
 
 /** One reading's limits: where its light turns amber or red, and when the bell rings. */
 export function StatusLimitsDialog({ reading, onClose }: { reading: StatusReading; onClose: () => void }) {
@@ -245,6 +253,7 @@ export function StatusLimitsEditor({
   onClose: () => void;
   inline?: boolean;
 }) {
+  const toText = (v: number | null | undefined) => boxText(v, reading);
   const runtime = useOptionalDashboardDataRuntime();
   const live = useCapabilityStatus(reading.id);
   const [status, setStatus] = useState<CapabilityStatus | null>(live);
@@ -289,7 +298,7 @@ export function StatusLimitsEditor({
       .catch(() => undefined);
   }, [live, status, reading.id]);
 
-  const unit = reading.unit ? <InputAdornment position="end">{reading.unit}</InputAdornment> : undefined;
+  const unit = reading.unit ? <InputAdornment position="end">{shownUnit(reading)}</InputAdornment> : undefined;
 
   async function done(promise: Promise<{ statusLight: CapabilityStatus | null }>) {
     setSaving(true);
@@ -318,7 +327,7 @@ export function StatusLimitsEditor({
         setError(`"${label}" must be a number, or left empty.`);
         return;
       }
-      limits[key] = n;
+      limits[key] = fromShown(n, reading);
     }
     const mins = Number(minutes);
     if (notifyOn && (!Number.isInteger(mins) || mins < 1 || mins > 1440)) {

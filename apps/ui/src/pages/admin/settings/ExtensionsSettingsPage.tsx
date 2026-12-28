@@ -12,6 +12,7 @@ import { loadAddons } from "../../../skins/looks/addon-loader";
 import { describeExtensionCheck } from "../../../lib/addon-check";
 import { ButtonRow } from "../../../components/ButtonRow";
 import { PAID_ON_SALE } from "../../../lib/paid-on-sale";
+import { keepSame } from "../../../lib/keep-same";
 import { useLiveChanges } from "../../../lib/live-changes";
 import { InstallDialog, InstalledPlugin, type InstallTarget } from "./plugins/PluginRow";
 import { ADDON_STATUS, day } from "./addon-status";
@@ -53,7 +54,10 @@ export function ExtensionsSettingsPage() {
   const [key, setKey] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
 
-  const loadPlugins = useCallback(async () => setPlugins(await api.plugins()), []);
+  const loadPlugins = useCallback(async () => {
+    const next = await api.plugins();
+    setPlugins(keepSame(next));
+  }, []);
   const loadAddonList = useCallback(async () => {
     if (canManage) setAddons(await api.addons());
   }, [canManage]);

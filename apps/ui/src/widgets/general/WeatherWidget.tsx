@@ -1,4 +1,4 @@
-import { windText } from "@nexternel/domain";
+import { windText, CELSIUS, shownUnit, toShown } from "@nexternel/domain";
 import { PANEL_TEXT } from "../../lib/appearance/type";
 import { Box, Stack, Typography } from "@mui/material";
 import type { WeatherResponse, WidgetInstance } from "../../api";
@@ -10,6 +10,9 @@ import { HumidityMark, WeatherIcon, WindMark } from "./WeatherIcon";
 import { usePanelPoll } from "../../lib/usePanelPoll";
 import { PanelNotice } from "../../components/PanelNotice";
 import { usePanelData } from "../../lib/sample-data";
+
+/** The weather comes in °C; whole degrees, in the home's own unit. */
+const degrees = (celsius: number) => Math.round(toShown(celsius, CELSIUS));
 
 /** Weather type: sized by the tile's width and height (cqi / cqb), so it fits any tile shape. */
 const WX_READING = PANEL_TEXT.valueShared;
@@ -46,9 +49,9 @@ export function WeatherWidget({ widget }: { widget: WidgetInstance }) {
   const todayForecast = data?.forecast?.[0];
   const upcoming = data?.forecast?.slice(1, 6) ?? [];
   const todayMax =
-    todayForecast?.tempMax != null ? `${Math.round(todayForecast.tempMax)}°` : null;
+    todayForecast?.tempMax != null ? `${degrees(todayForecast.tempMax)}°` : null;
   const todayMin =
-    todayForecast?.tempMin != null ? `${Math.round(todayForecast.tempMin)}°` : null;
+    todayForecast?.tempMin != null ? `${degrees(todayForecast.tempMin)}°` : null;
 
   return (
     <Box
@@ -123,7 +126,7 @@ export function WeatherWidget({ widget }: { widget: WidgetInstance }) {
             )}
           </Stack>
           <Typography className="wx-now-temp" sx={{ ...valueSx, fontSize: WX_READING, lineHeight: 1, whiteSpace: "nowrap" }}>
-            {data?.temperature !== undefined ? `${Math.round(data.temperature)}°C` : "—"}
+            {data?.temperature !== undefined ? `${degrees(data.temperature)}${shownUnit(CELSIUS)}` : "—"}
           </Typography>
           <Stack className="wx-now-details" spacing={0.25} useFlexGap sx={{ minWidth: 0 }}>
             {(todayMax || todayMin) && (
@@ -170,10 +173,10 @@ export function WeatherWidget({ widget }: { widget: WidgetInstance }) {
                   <WeatherIcon code={day.weatherCode} size={WX_LABEL} />
                 </Box>
                 <Typography sx={{ fontSize: WX_LABEL, lineHeight: 1.25, fontVariantNumeric: "tabular-nums" }}>
-                  {day.tempMax != null ? `${Math.round(day.tempMax)}°` : "—"}
+                  {day.tempMax != null ? `${degrees(day.tempMax)}°` : "—"}
                 </Typography>
                 <Typography color="text.secondary" sx={{ fontSize: WX_LABEL, lineHeight: 1.25, fontVariantNumeric: "tabular-nums" }}>
-                  {day.tempMin != null ? `${Math.round(day.tempMin)}°` : "—"}
+                  {day.tempMin != null ? `${degrees(day.tempMin)}°` : "—"}
                 </Typography>
               </Stack>
             ))}

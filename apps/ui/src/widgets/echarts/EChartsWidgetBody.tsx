@@ -1,3 +1,4 @@
+import { shownUnit, toShown } from "@nexternel/domain";
 import { useEffect, useMemo, useState } from "react";
 import { Box, Typography, useTheme } from "@mui/material";
 import ReactECharts from "echarts-for-react";
@@ -9,7 +10,7 @@ import { buildFinalOption } from "./merge-option";
 import { echartsInitTheme, echartsPaletteFromTheme } from "./chart-theme";
 import { applySafeChartTooltip } from "./chart-tooltip";
 import { getEchartsPreset } from "./registry";
-import type { EchartsBuildCtx, HistoryPoint } from "./types";
+import { shownPoints, type EchartsBuildCtx, type HistoryPoint } from "./types";
 import { useDashboardTileChrome } from "../../lib/dashboard-tile-context";
 import { useEChartsHost } from "./EChartsHost";
 import { useSkin } from "../../skins/SkinProvider";
@@ -91,7 +92,8 @@ export function EChartsWidgetBody({
   }, [needsHistory, capabilityId, range, data]);
 
   const { min, max } = resolveMinMax(config, cap);
-  const live = liveValue(cap);
+  const reading = liveValue(cap);
+  const live = reading === null ? null : toShown(reading, cap ?? {});
   const chartName = dataLabel.trim() || tileTitle || "";
 
   const { textScale } = useSkin();
@@ -101,7 +103,7 @@ export function EChartsWidgetBody({
       // No reading yet: the needle rests at the start and the dial says "—" (never a made-up 0).
       value: live ?? min,
       noReading: live === null,
-      unit: cap?.unit ?? "",
+      unit: shownUnit(cap ?? {}),
       title: chartName,
       kind: cap?.kind ?? "",
       min,
@@ -109,7 +111,7 @@ export function EChartsWidgetBody({
       rangeSet: config.min !== undefined || config.max !== undefined,
       accent: config.accent,
       palette: chartPalette,
-      points,
+      points: shownPoints(points, cap ?? {}),
       range,
       tileWidth: hostSize.w,
       tileHeight: hostSize.h,

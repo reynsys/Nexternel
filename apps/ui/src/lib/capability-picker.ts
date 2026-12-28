@@ -1,3 +1,4 @@
+import { shownText, shownUnit } from "@nexternel/domain";
 import type { Capability } from "../api";
 import {
   capabilityWidgetTitle,
@@ -24,7 +25,8 @@ export function capabilityOptionPrimary(
   cap: Pick<Capability, "name" | "unit" | "deviceName" | "roomName">
 ): string {
   const name = (cap.name ?? "").trim() || capabilityWidgetTitle(cap);
-  if (cap.unit?.trim()) return `${name} (${cap.unit.trim()})`;
+  const unit = shownUnit(cap);
+  if (unit) return `${name} (${unit})`;
   return name;
 }
 
@@ -79,7 +81,7 @@ function formatLiveSnippet(cap: Capability): string {
   if (!state || state.quality === "unknown" || state.quality === "stale" || state.quality === "error") return "";
   const v = state.value;
   if (typeof v === "number" && Number.isFinite(v)) {
-    return `now: ${v}${cap.unit?.trim() ? ` ${cap.unit.trim()}` : ""}`;
+    return `now: ${shownText(v, cap)}`;
   }
   if (typeof v === "boolean") return `now: ${yesNoWord(cap.kind, v)}`;
   if (v != null && String(v).trim()) return `now: ${String(v)}`;
