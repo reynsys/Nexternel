@@ -71,3 +71,14 @@ test("text follows the type scale: no own font sizes, weights or fonts in screen
   }
   assert.deepEqual(found, [], `Use the type scale (variants, fontWeightBold, ICON_SIZE, CODE_TEXT) instead of:\n${found.join("\n")}`);
 });
+
+/*
+ * The side menu and every bar (phone top and bottom bar, page bar, dock, rail) are filled from the Look
+ * (theme.nx.sectionFill / chromeFill through skins/surfaceStyles.ts), never from the colour scheme's own
+ * frame or panel colour: that grey matched only Standard and Glass (28/12/2026).
+ */
+test("the side menu and the bars take their fill from the Look, not from the colour scheme", () => {
+  const parts = ["skins/surfaceStyles.ts", "skins/builtin/mui-dashboard/SideMenu.tsx", "skins/builtin/mui-dashboard/AppNavbar.tsx", "components/PageBar.tsx", "components/RoomMenu.tsx", "components/DashboardTabBar.tsx"];
+  const found = parts.filter((p) => /nxScheme\.(surface\.frame|surfaceSolid)/.test(readFileSync(join(SRC, p), "utf8")));
+  assert.deepEqual(found, [], "Use chromeSurfaceSx, barStyles or solidFrameStyles (skins/surfaceStyles.ts)");
+});

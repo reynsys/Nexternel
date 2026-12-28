@@ -11,6 +11,7 @@ import { api, type DashboardSummary } from "../api";
 import { getDashboardIcon } from "../lib/dashboard-icons";
 import { NotificationBell } from "./NotificationBell";
 import { useSkin } from "../skins/SkinProvider";
+import { solidFrameStyles } from "../skins/surfaceStyles";
 import { useLiveChanges } from "../lib/live-changes";
 import { displayPath, useDisplayMode } from "../lib/display-mode";
 import type { ShownRoomNav } from "../lib/room-nav";
@@ -193,7 +194,7 @@ export function DashboardTabBar({
         position: "relative",
         // The phone's row stays under the Nexternel bar while the dashboard scrolls.
         ...(variant === "phone-row"
-          ? { position: "sticky", top: "var(--nx-top-bar, 0px)", zIndex: t.zIndex.appBar - 1, bgcolor: t.nxScheme.surfaceSolid.panel, mx: -1, px: 1, pt: 0.5 }
+          ? { position: "sticky", top: "var(--nx-top-bar, 0px)", zIndex: t.zIndex.appBar - 1, ...solidFrameStyles(t), mx: -1, px: 1, pt: 0.5 }
           : {}),
         // Room for the Look's own line drawing under the tabs (core space rule).
         pb: `calc(4px + ${t.nx.barEdgeSpace})`,

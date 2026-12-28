@@ -31,7 +31,7 @@ import { readPanelSwitchStyle } from "../lib/switch-styles";
 import { readPanelTimerButton } from "../lib/panel-timer-button";
 import { readPanelMotion } from "../lib/motion";
 import type { PanelActivity } from "../lib/dashboard-data-runtime";
-import { StatusLight, lightPlacement, resolveStatusLook, useGlowEdgeSx, useStatusLightPrefs } from "./status-light/StatusLight";
+import { LINE_LIGHT, StatusLight, lightPlacement, resolveStatusLook, useGlowEdgeSx, useStatusLightPrefs } from "./status-light/StatusLight";
 
 /** Panels lower than this (px) have no room for an edit line of their own while arranging. */
 const SHORT_PANEL_PX = 130;
@@ -180,7 +180,7 @@ function PanelTitleTile({
           {lightOnAreaRow ? (
             // Narrow titles draw lights smaller so they fit this line; a full-size light lines up with
             // the line's bottom and reaches up beside the name's end, so it is never cut off below.
-            <Box sx={{ display: "flex", alignItems: "flex-end", flexShrink: 0, height: PANEL_TITLE_AREA_LINE }}>{light}</Box>
+            <Box sx={{ display: "flex", alignItems: "flex-end", flexShrink: 0, height: PANEL_TITLE_AREA_LINE, ...LINE_LIGHT }}>{light}</Box>
           ) : null}
         </Box>
       ) : null}

@@ -2,6 +2,12 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.23.4 — 28/12/2026
+
+- **The left menu matches the rest in every Look.** In 3D and HUD it had a flat colour of its own; now the page background shows behind it, as it does behind the dashboard.
+- **The bars match too:** the top and bottom bars on a phone, and the bar shown while you edit a dashboard.
+- **Long panel names are no longer covered by the status light.**
+
 ## V5.23.3 — 28/12/2026
 
 - **The sign-in screen fits on one page on a phone,** without scrolling.

@@ -239,6 +239,7 @@ export function lookThemeOptions(
               marginBottom: "var(--nx-list-gap)",
               marginInline: "var(--nx-decor-reach)",
               ...set("backgroundColor", t.secondaryFill),
+              ...set("boxShadow", t.secondaryShadow),
             },
             "&[data-nx-nav].Mui-selected": { borderColor: "transparent" },
             // A page inside a group (Settings → System): a smaller button.

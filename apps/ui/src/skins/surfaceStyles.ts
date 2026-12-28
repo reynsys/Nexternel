@@ -35,33 +35,31 @@ export const floatingGlass = (t: Theme, px: number) => ({
   backdropFilter: GLASS_BLUR(px),
 });
 
-/** Frames: side menu, dashboard sections. */
+/**
+ * The side menu: a frame straight on the page, like a dashboard section, so it is filled like one
+ * (the Look's section fill) and the page background and its effect show behind it just as much.
+ */
 export function chromeSurfaceSx(_gradientActive?: boolean) {
   return {
-    bgcolor: (t: Theme) => t.nxScheme.surface.frame,
+    bgcolor: (t: Theme) => t.nx.sectionFill,
     backgroundImage: "none",
     backdropFilter: (t: Theme) => blurOf(t, 14),
   };
 }
 
 /**
- * Solid in every Look: a phone's top bar, bottom bar and menu, which the dashboard passes under. The frame
- * colour laid over the page colour, so nothing shows through, whatever the browser does with a blur.
+ * Solid in every Look: a phone's top bar, bottom bar and menu, which the dashboard passes under. The Look's
+ * bar colour laid over the page colour, so nothing shows through, whatever the browser does with a blur.
  */
 export const solidFrameStyles = (t: Theme) => ({
   backgroundColor: t.palette.background.default,
-  backgroundImage: `linear-gradient(${t.nxScheme.surface.frame}, ${t.nxScheme.surface.frame})`,
+  backgroundImage: `linear-gradient(${t.nx.chromeFill}, ${t.nx.chromeFill})`,
   backdropFilter: "none",
 });
 
-/** Bars that stay while the page scrolls under them (page bar): frames too. */
-export function barSurfaceSx(_gradientActive?: boolean) {
-  return {
-    bgcolor: (t: Theme) => t.nxScheme.surface.frame,
-    backgroundImage: (t: Theme) => floatingGlass(t, 14).backgroundImage,
-    backdropFilter: (t: Theme) => blurOf(t, 14),
-  };
-}
+/** Bars the page scrolls under on wide screens (page bar, dock, rail): the Look's bar fill, frosted in Glass, else solid. */
+export const barStyles = (t: Theme) =>
+  t.nxScheme.surfaces === "glass" ? { backgroundColor: t.nx.chromeFill, ...floatingGlass(t, 14) } : solidFrameStyles(t);
 
 /*
  * Sections and panels do not blur: behind them is only the smooth page background, where a blur does not

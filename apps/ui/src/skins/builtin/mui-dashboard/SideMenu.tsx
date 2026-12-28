@@ -76,6 +76,8 @@ export function SideMenu({
     <MuiDrawer
       variant="permanent"
       data-nx-sidemenu
+      // Its own role: it lies on the page like a section, not over the page like the bars ("chrome").
+      PaperProps={{ "data-nx-role": "menu" } as never}
       sx={{
         display: { xs: "none", md: "block" },
         width,

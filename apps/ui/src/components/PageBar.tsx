@@ -1,8 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Box } from "@mui/material";
-import { barSurfaceSx } from "../skins/surfaceStyles";
-import { useGradientActive } from "../skins/useSurfaceStyles";
+import { barStyles } from "../skins/surfaceStyles";
 import { RoleDivider } from "../skins/looks/LookDecor";
 
 /** Where a page's bar goes: the top of the page area, beside the side menu (the skin's Layout). */
@@ -14,11 +13,10 @@ export const PAGE_BAR_SLOT_ID = "nx-page-bar";
  * and staying there while the page scrolls. Room is kept on the right for an open side panel.
  */
 export function PageBar({ children }: { children: ReactNode }) {
-  const gradientActive = useGradientActive();
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   useEffect(() => setSlot(document.getElementById(PAGE_BAR_SLOT_ID)), []);
   const bar = (
-    <Box data-nx-role="chrome" data-nx-floating-bar sx={barSurfaceSx(gradientActive)}>
+    <Box data-nx-role="chrome" data-nx-floating-bar sx={barStyles}>
       <Box
         sx={{
           minHeight: 64,

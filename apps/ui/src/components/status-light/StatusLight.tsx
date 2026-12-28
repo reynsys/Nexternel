@@ -38,6 +38,9 @@ const actNowFlash = keyframes`
   36.01%, 100% { opacity: .2; }
 `;
 
+/** Lights on the line under a panel's name: no taller than that line, so they never reach up into the name. */
+export const LINE_LIGHT = { "--nx-light-pill-h": "11px", "--nx-light-dot": "11px" } as const;
+
 /** In a narrow panel title (see the title tile's container), lights take less room. */
 // In a narrow title (phones, small panels) lights are smaller, so they fit the line under the name.
 // The size is a CSS variable the shapes read, so the narrow-title rule always wins over their own size.

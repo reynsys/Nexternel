@@ -5,7 +5,7 @@ import { getDashboardIcon } from "../lib/dashboard-icons";
 import { DOCK_TILE, dockFit } from "../lib/dock-fit";
 import type { RoomNav } from "../lib/room-nav";
 import { ARRANGE_ATTR, type ArrangeDashboards } from "../lib/use-arrange-dashboards";
-import { floatingGlass, solidFrameStyles } from "../skins/surfaceStyles";
+import { barStyles, solidFrameStyles } from "../skins/surfaceStyles";
 import { ArrangeArrows, ArrangeGrip } from "./ArrangeControls";
 
 type Props = {
@@ -132,8 +132,7 @@ function useMagnify(box: RefObject<HTMLDivElement | null>, axis: "row" | "column
 const islandFrame = (t: Theme) => ({
   borderRadius: t.nx.radiusCard,
   border: t.nx.chromeEdge,
-  bgcolor: t.nx.chromeFill,
-  ...(t.nxScheme.surfaces === "glass" ? floatingGlass(t, 14) : {}),
+  ...barStyles(t),
   boxShadow: t.nx.popupShadow,
 });
 
@@ -266,6 +265,8 @@ function Dock({ dashboards, activeId, onGo, tools, loading, error, arrange, scro
     <Box
       ref={dock}
       data-nx-room-menu="dock"
+      data-nx-role="chrome"
+      data-nx-floating-bar
       sx={(t) => ({
         position: "fixed",
         zIndex: t.zIndex.appBar,
@@ -375,6 +376,8 @@ function Rail({ dashboards, activeId, onGo, tools, loading, error, arrange }: Pr
     <Box
       ref={rail}
       data-nx-room-menu="rail"
+      data-nx-role="chrome"
+      data-nx-floating-bar
       onMouseMove={(e) => magnify(e.clientY)}
       onMouseLeave={() => magnify(null)}
       sx={(t) => ({
