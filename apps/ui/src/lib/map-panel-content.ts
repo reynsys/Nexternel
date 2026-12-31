@@ -10,7 +10,7 @@ export type MapMarker = {
   detail: string;
   /** Direction of travel in degrees, if known. */
   heading: number | null;
-  /** Moving now: the dot is green while moving and red while parked. */
+  /** Moving now: the sign is a green arrow while moving, a blue P while parked. */
   moving: boolean;
   /** When the tracker came to rest, if known. */
   parkedSince: string | null;

@@ -2,6 +2,11 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.25.3 — 31/12/2026
+
+- **GPS Tracker panel: more map, clearer information.** The information is a neat table with larger letters and takes less of the panel.
+- **New signs on the map:** a blue P while parked, a green arrow in the direction of travel while moving, and an orange question mark when the signal was lost.
+
 ## V5.25.2 — 31/12/2026
 
 - **The GPS Tracker panel is back to its own size.** The last update made low panels taller.

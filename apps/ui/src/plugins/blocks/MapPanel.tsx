@@ -8,7 +8,7 @@ import { usePanelContent } from "./use-panel-content";
 import { api } from "../../api";
 import { useShellAuth } from "../../skins/useShellAuth";
 import { mapIsDark, parseMapContent, type MapFact, type MapMarker } from "../../lib/map-panel-content";
-import { shortDateTime, sinceText } from "../../lib/full-date";
+import { clockTime, shortDate, shortDateTime, sinceText } from "../../lib/full-date";
 
 /** How often the "min ago" text moves on (new positions arrive by themselves). */
 const CLOCK_MS = 30_000;
@@ -22,28 +22,55 @@ const LATE_REPORT_MS = 5 * 60_000;
 /** Plugins resend at least every 5 minutes, so anything older means the plugin has stopped. */
 const STOPPED_MS = 10 * 60_000;
 
+/** The rows of the information share the height there is, up to this much each. */
+const ROW_MAX_PX = 42;
+const YEAR_NEEDED_MS = 300 * 24 * 3_600_000;
+
 /** The route line on the map (see MapPanel). */
 const ROUTE_COLOUR = "#ff2bd6";
 
-function markerIcon(color: string, heading: number | null): L.DivIcon {
-  const arrow =
-    heading === null
-      ? ""
-      : `<div style="position:absolute;left:5px;top:-5px;width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-bottom:9px solid ${color};transform-origin:7px 16px;transform:rotate(${heading}deg)"></div>`;
+/**
+ * The sign of a tracker's state, on the map and in the bar: a blue P like the road sign while parked, a green
+ * arrow in the direction of travel while moving, an orange question mark when it is neither (signal lost).
+ * Fixed colours, as for the route: they stand on the map, not on the Look.
+ */
+function stateSign(place: MapMarker): { color: string; shape: string } {
+  if (place.moving) {
+    return {
+      color: "#1b873f",
+      shape: `<path d="M12 4.5 17.2 18 12 15.2 6.8 18Z" fill="#fff" transform="rotate(${place.heading ?? 0} 12 12)"/>`,
+    };
+  }
+  const letter = (text: string) =>
+    `<text x="12" y="17" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="700" fill="#fff">${text}</text>`;
+  return place.parkedSince || place.detail === "Parked" ? { color: "#1769d2", shape: letter("P") } : { color: "#b85c00", shape: letter("?") };
+}
+
+function signSvg(place: MapMarker, size: number, edge: boolean): string {
+  const { color, shape } = stateSign(place);
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" style="display:block;overflow:visible" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="${color}"${edge ? ' stroke="#fff" stroke-width="2"' : ""}/>${shape}</svg>`;
+}
+
+function markerIcon(place: MapMarker): L.DivIcon {
   return L.divIcon({
     className: "",
-    iconSize: [24, 24],
-    iconAnchor: [12, 12],
-    html: `<div style="position:relative;width:24px;height:24px">${arrow}<div style="position:absolute;inset:3px;border-radius:50%;background:${color};border:3px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.5)"></div></div>`,
+    iconSize: [28, 28],
+    iconAnchor: [14, 14],
+    html: `<div style="border-radius:50%;box-shadow:0 1px 5px rgba(0,0,0,.6)">${signSvg(place, 28, true)}</div>`,
   });
+}
+
+/** "30 Dec, 22:28"; with the year once the day alone could be mistaken for a newer one. */
+function parkedText(since: string, now: number): string {
+  return `${shortDate(since, now - Date.parse(since) > YEAR_NEEDED_MS)}, ${clockTime(since)}`;
 }
 
 /** What the panel tells about one tracker besides the map, in the order a person looks for it. */
 function trackerFacts(place: MapMarker, now: number): MapFact[] {
   return [
-    ...(place.parkedSince ? [{ label: "Parked since", value: shortDateTime(place.parkedSince) }] : []),
+    ...(place.parkedSince ? [{ label: "Parked since", value: parkedText(place.parkedSince, now) }] : []),
     ...place.facts,
-    { label: "Position", value: `${place.lat.toFixed(5)}, ${place.lon.toFixed(5)}` },
+    { label: "Position", value: `${place.lat.toFixed(4)}, ${place.lon.toFixed(4)}` },
     ...(place.at ? [{ label: "Last report", value: sinceText(place.at, now) }] : []),
   ];
 }
@@ -63,8 +90,6 @@ function sameMarkers(a: MapMarker[], b: MapMarker[]): boolean {
 /** Map building block for plugin panels: shows the places and the trail the plugin last wrote. */
 export function MapPanel({ pluginId, panelId, pageId }: { pluginId: string; panelId: string; pageId?: string }) {
   const theme = useTheme();
-  const movingColor = theme.palette.success.main;
-  const parkedColor = theme.palette.error.main;
   const holder = useRef<HTMLDivElement | null>(null);
   const map = useRef<L.Map | null>(null);
   const layers = useRef<L.LayerGroup | null>(null);
@@ -168,11 +193,11 @@ export function MapPanel({ pluginId, panelId, pageId }: { pluginId: string; pane
       L.polyline(content.trail, { color, weight: 4, opacity: 0.95, lineJoin: "round", lineCap: "round" }).addTo(group);
     }
     for (const place of content.markers) {
-      L.marker([place.lat, place.lon], { icon: markerIcon(place.moving ? movingColor : parkedColor, place.heading), keyboard: false }).addTo(group);
+      L.marker([place.lat, place.lon], { icon: markerIcon(place), keyboard: false }).addTo(group);
     }
     if (following.current && !sameMarkers(shown.current, content.markers)) centre(m, content.markers);
     shown.current = content.markers;
-  }, [content, color, casing, movingColor, parkedColor]);
+  }, [content, color, casing]);
 
   if (!loaded) return null;
   if (!hasPlaces && !content.note) {
@@ -257,13 +282,13 @@ export function MapPanel({ pluginId, panelId, pageId }: { pluginId: string; pane
         </Stack>
       </Box>
       {beside && hasPlaces ? (
-        // The bar takes the width the map does not need, so the map stays close to square.
+        // Text needs far less room than the map: about a third. In rem, so it grows with the letters on a wall display.
         <Stack
           sx={{
             flex: "none",
-            width: `clamp(${short ? 244 : 180}px, calc(100cqw - 100cqh), min(50cqw, 300px))`,
+            width: "clamp(12.5rem, 35cqw, 17rem)",
             overflowY: "auto",
-            px: 1.5,
+            px: 1,
             py: short ? 0.75 : 1,
             borderLeft: 1,
             borderColor: "divider",
@@ -271,30 +296,32 @@ export function MapPanel({ pluginId, panelId, pageId }: { pluginId: string; pane
         >
           <Stack spacing={short ? 1 : 2} sx={{ flex: "1 0 auto" }}>
             {content.markers.map((place) => (
-              <Box key={place.id}>
-                <Stack direction="row" spacing={1} sx={{ alignItems: "center", justifyContent: "space-between" }}>
-                  <Typography variant="subtitle1" component="div" noWrap title={place.label} sx={{ minWidth: 0, fontWeight: "fontWeightBold", lineHeight: 1.4 }}>
-                    {place.label}
-                  </Typography>
-                  {guardSwitch(place)}
-                </Stack>
-                <Stack direction="row" spacing={0.75} sx={{ alignItems: "center", mb: short ? 0.5 : 1 }}>
-                  <Box sx={{ width: 10, height: 10, borderRadius: "50%", flex: "none", bgcolor: place.moving ? movingColor : parkedColor }} />
-                  <Typography variant="body2">{place.moving ? "Moving" : place.detail}</Typography>
-                </Stack>
-                <Box sx={{ display: "grid", gridTemplateColumns: `repeat(auto-fit, minmax(${short ? 104 : 126}px, 1fr))`, columnGap: 1, rowGap: short ? 0.5 : 1 }}>
+              <Stack key={place.id} sx={{ flex: "1 0 auto" }}>
+                <Typography variant="subtitle1" component="div" noWrap title={place.label} sx={{ fontWeight: "fontWeightBold", lineHeight: 1.4 }}>
+                  {place.label}
+                </Typography>
+                {/* A long state, such as "Signal lost while moving", has the line to itself; Guard then goes below it. */}
+                <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 1, mb: 0.5 }}>
+                  <Stack direction="row" spacing={0.75} sx={{ alignItems: "center", minWidth: 0 }}>
+                    <Box sx={{ flex: "none" }} dangerouslySetInnerHTML={{ __html: signSvg(place, 18, false) }} />
+                    <Typography variant="body2">{place.moving ? "Moving" : place.detail}</Typography>
+                  </Stack>
+                  <Box sx={{ ml: "auto" }}>{guardSwitch(place)}</Box>
+                </Box>
+                {/* A table: names on the left, values on the right, a line between. The rows share the height there is. */}
+                <Box component="dl" sx={{ m: 0, flex: "1 0 auto", display: "grid", gridAutoRows: "auto", maxHeight: trackerFacts(place, now).length * ROW_MAX_PX }}>
                   {trackerFacts(place, now).map((fact) => (
-                    <Box key={fact.label}>
-                      <Typography variant="caption" component="div" color="text.secondary" sx={{ lineHeight: 1.3 }}>
+                    <Box key={fact.label} sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", alignContent: "center", columnGap: 0.5, py: 0.25, borderTop: 1, borderColor: "divider" }}>
+                      <Typography variant="caption" component="dt" color="text.secondary" sx={{ lineHeight: 1.3 }}>
                         {fact.label}
                       </Typography>
-                      <Typography variant={short ? "caption" : "body2"} component="div" sx={{ lineHeight: 1.3, overflowWrap: "anywhere" }}>
+                      <Typography variant="body2" component="dd" sx={{ m: 0, ml: "auto", textAlign: "right", lineHeight: 1.3, overflowWrap: "anywhere", fontWeight: "fontWeightMedium" }}>
                         {fact.value}
                       </Typography>
                     </Box>
                   ))}
                 </Box>
-              </Box>
+              </Stack>
             ))}
           </Stack>
           <Typography variant="caption" component="div" color="text.secondary" sx={{ flex: "none", pt: 0.5, lineHeight: 1.3 }}>
