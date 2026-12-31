@@ -20,18 +20,18 @@ let registeredPluginPanels: string[] = [];
 // Same component for the same panel across refreshes, so open panels are not rebuilt.
 const components = new Map<string, ReturnType<typeof makePanelComponent>>();
 
-function panelComponent(pluginId: string, pluginName: string, panel: PluginPanelInfo) {
-  const key = JSON.stringify([pluginId, pluginName, panel.id, panel.block, panel.label, panel.description ?? ""]);
+function panelComponent(pluginId: string, pluginName: string, panel: PluginPanelInfo, trackingPageId?: string) {
+  const key = JSON.stringify([pluginId, pluginName, panel.id, panel.block, panel.label, panel.description ?? "", trackingPageId ?? ""]);
   let component = components.get(key);
   if (!component) {
-    component = makePanelComponent(pluginId, pluginName, panel);
+    component = makePanelComponent(pluginId, pluginName, panel, trackingPageId);
     components.set(key, component);
   }
   return component;
 }
 
 /** A plugin panel is drawn by one of Nexternel's building blocks, fed by the plugin. */
-function makePanelComponent(pluginId: string, pluginName: string, panel: PluginPanelInfo) {
+function makePanelComponent(pluginId: string, pluginName: string, panel: PluginPanelInfo, trackingPageId?: string) {
   function PluginPanel({ widget }: { widget: { id: string } }) {
     if (panel.block === "conversation") {
       return createElement(ConversationPanel, {
@@ -42,7 +42,7 @@ function makePanelComponent(pluginId: string, pluginName: string, panel: PluginP
       });
     }
     if (panel.block === "map") {
-      return createElement(Suspense, { fallback: null }, createElement(MapPanel, { pluginId, panelId: panel.id }));
+      return createElement(Suspense, { fallback: null }, createElement(MapPanel, { pluginId, panelId: panel.id, pageId: trackingPageId }));
     }
     return createElement(TextPanel, { pluginId, panelId: panel.id, label: panel.label, extensionName: pluginName });
   }
@@ -67,8 +67,9 @@ export function loadPluginContributions(plugins: PluginInfo[]) {
         category: "plugins",
         needsCapability: false,
         defaultSize: panel.defaultSize ?? (panel.block === "conversation" ? { w: 4, h: 4 } : { w: 4, h: 3 }),
+        minSize: panel.minSize,
         rendererClass: "composite-tile",
-        Component: panelComponent(p.id, p.name, panel),
+        Component: panelComponent(p.id, p.name, panel, p.pages?.find((page) => page.block === "tracking")?.id),
         // Shown in Add panel under the extension's name.
         ...({ description: panel.description ?? `From the ${p.name} extension` } as object),
       });

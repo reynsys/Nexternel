@@ -2333,6 +2333,7 @@ export type PluginPanelInfo = {
   block: "conversation" | "text" | "map";
   description?: string;
   defaultSize?: { w: number; h: number };
+  minSize?: { w: number; h: number };
 };
 
 export type PluginPageInfo = { id: string; label: string; block: "tracking" | "setup" | "dates" };

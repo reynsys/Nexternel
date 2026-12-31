@@ -45,3 +45,20 @@ test("the map setting wins over Nexternel's look unless it is automatic", () => 
   assert.equal(mapIsDark("light", true), false);
   assert.equal(mapIsDark("dark", false), true);
 });
+
+test("facts and the time it was parked are read safely", () => {
+  const c = parseMapContent(
+    JSON.stringify({
+      markers: [
+        { lat: 1, lon: 2, parkedSince: "2026-12-30T22:14:00Z", facts: [{ label: "Speed", value: "30 mph" }, { label: "Empty", value: "" }, null, { label: 5, value: 6 }] },
+        { lat: 1, lon: 2, parkedSince: "soon", facts: "x" },
+      ],
+    })
+  );
+  assert.equal(c.markers[0].parkedSince, "2026-12-30T22:14:00Z");
+  assert.deepEqual(c.markers[0].facts, [{ label: "Speed", value: "30 mph" }]);
+  assert.equal(c.markers[1].parkedSince, null);
+  assert.deepEqual(c.markers[1].facts, []);
+  assert.equal(c.markers[1].guard, null);
+  assert.equal(parseMapContent(JSON.stringify({ markers: [{ lat: 1, lon: 2, guard: true }] })).markers[0].guard, true);
+});

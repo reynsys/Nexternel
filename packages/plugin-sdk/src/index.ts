@@ -73,6 +73,8 @@ export interface PluginPanelDef {
   description?: string;
   /** Size when added, in grid squares. */
   defaultSize?: { w: number; h: number };
+  /** The panel cannot be made smaller than this, in grid squares. */
+  minSize?: { w: number; h: number };
 }
 
 /** Whole pages a plugin can offer, drawn by Nexternel like its panels. */
@@ -158,6 +160,8 @@ export type PanelContribution = {
   bindingSlots?: PanelBindingSlotDef[];
   /** Preferred grid size when added — not a placement minimum. */
   defaultSize?: { w: number; h: number };
+  /** Smallest grid size; when omitted, the renderer class decides. */
+  minSize?: { w: number; h: number };
   /**
    * Presentation renderer class for placement/responsive contract.
    * Defaults to composite-tile when omitted.

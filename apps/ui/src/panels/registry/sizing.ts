@@ -46,15 +46,17 @@ export function sizingFromCoreDefinition(
   });
 }
 
-/** Contribution / ECharts panels — preferred from defaultSize; mins from renderer class. */
+/** Contribution / ECharts panels — preferred from defaultSize; mins from minSize, else the renderer class. */
 export function sizingFromContribution(
   defaultSize: { w: number; h: number } | undefined,
-  rendererClass: PanelRendererClass
+  rendererClass: PanelRendererClass,
+  minSize?: { w: number; h: number }
 ): PanelSizingContract {
   return buildPanelSizingContract({
     preferredWidth: defaultSize?.w ?? 4,
     preferredHeight: defaultSize?.h ?? 3,
     rendererClass,
+    intrinsicMinimum: minSize,
   });
 }
 

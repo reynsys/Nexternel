@@ -12,7 +12,17 @@ export type MapMarker = {
   heading: number | null;
   /** Moving now: the dot is green while moving and red while parked. */
   moving: boolean;
+  /** When the tracker came to rest, if known. */
+  parkedSince: string | null;
+  /** More to tell about it, such as "Last journey", "5.2 miles, 18 min". */
+  facts: MapFact[];
+  /** Whether the extension watches it and tells when it moves; null when the extension has no such switch. */
+  guard: boolean | null;
 };
+
+export type MapFact = { label: string; value: string };
+
+const MAX_FACTS = 8;
 
 /** Map colours: follow Nexternel's look, or always dark or light. */
 export type MapLook = "auto" | "dark" | "light";
@@ -51,6 +61,17 @@ function shortText(value: unknown, max: number): string {
   return typeof value === "string" ? value.slice(0, max) : "";
 }
 
+function shortTime(value: unknown): string | null {
+  return typeof value === "string" && Number.isFinite(Date.parse(value)) ? value : null;
+}
+
+function parseFacts(value: unknown): MapFact[] {
+  return (Array.isArray(value) ? value : [])
+    .map((f) => ({ label: shortText(f?.label, 40), value: shortText(f?.value, 80) }))
+    .filter((f) => f.label && f.value)
+    .slice(0, MAX_FACTS);
+}
+
 export function parseMapContent(body: string): MapContent {
   let raw: unknown;
   try {
@@ -63,18 +84,20 @@ export function parseMapContent(body: string): MapContent {
   const parsed: MapMarker[] = [];
   for (const m of Array.isArray(markers) ? markers : []) {
     if (typeof m !== "object" || m === null) continue;
-    const { id, label, lat, lon, at, detail, heading, moving } = m as Record<string, unknown>;
+    const { id, label, lat, lon, at, detail, heading, moving, parkedSince, facts, guard } = m as Record<string, unknown>;
     if (!isPlace(lat, lon)) continue;
-    const time = typeof at === "string" && Number.isFinite(Date.parse(at)) ? at : null;
     parsed.push({
       id: shortText(id, 100) || String(parsed.length),
       label: shortText(label, 80),
       lat: lat as number,
       lon: lon as number,
-      at: time,
+      at: shortTime(at),
       detail: shortText(detail, 120),
       heading: typeof heading === "number" && Number.isFinite(heading) ? heading : null,
       moving: moving === true,
+      parkedSince: shortTime(parkedSince),
+      facts: parseFacts(facts),
+      guard: typeof guard === "boolean" ? guard : null,
     });
   }
   const line = (Array.isArray(trail) ? trail : []).filter(

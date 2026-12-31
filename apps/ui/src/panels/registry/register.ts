@@ -36,7 +36,7 @@ export function registerContributionPanel(contribution: PanelContribution): void
     category: contribution.category ?? (source === "plugin" ? "plugins" : "sensors"),
     source,
     configSchemaVersion: 1,
-    sizing: sizingFromContribution(contribution.defaultSize, rendererClass),
+    sizing: sizingFromContribution(contribution.defaultSize, rendererClass, contribution.minSize),
     responsive: {
       supportedStates: ["comfortable", "compact", "summary", "insufficient"],
     },

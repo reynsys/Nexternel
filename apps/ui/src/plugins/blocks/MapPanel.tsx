@@ -1,16 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Box, IconButton, Stack, Tooltip, Typography, useTheme } from "@mui/material";
+import { Alert, Box, FormControlLabel, IconButton, Stack, Switch, Tooltip, Typography, useTheme } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 import MyLocationIcon from "@mui/icons-material/MyLocation";
 import L from "leaflet";
 import { createMap, mapSx } from "./map-base";
 import { usePanelContent } from "./use-panel-content";
-import { mapIsDark, parseMapContent, type MapMarker } from "../../lib/map-panel-content";
-import { sinceText } from "../../lib/full-date";
+import { api } from "../../api";
+import { useShellAuth } from "../../skins/useShellAuth";
+import { mapIsDark, parseMapContent, type MapFact, type MapMarker } from "../../lib/map-panel-content";
+import { shortDateTime, sinceText } from "../../lib/full-date";
 
 /** How often the "min ago" text moves on (new positions arrive by themselves). */
 const CLOCK_MS = 30_000;
-const CLOSE_ZOOM = 15;
+const CLOSE_ZOOM = 14;
+/** From this width there is room for the information beside the map; below it, one line under the map. */
+const BESIDE_FROM_PX = 480;
+/** A tracker that has been quiet for longer than this gets its last report in the one-line form too. */
+const LATE_REPORT_MS = 5 * 60_000;
 /** Plugins resend at least every 5 minutes, so anything older means the plugin has stopped. */
 const STOPPED_MS = 10 * 60_000;
 
@@ -30,12 +36,30 @@ function markerIcon(color: string, heading: number | null): L.DivIcon {
   });
 }
 
+/** What the panel tells about one tracker besides the map, in the order a person looks for it. */
+function trackerFacts(place: MapMarker, now: number): MapFact[] {
+  return [
+    ...(place.parkedSince ? [{ label: "Parked since", value: shortDateTime(place.parkedSince) }] : []),
+    ...place.facts,
+    { label: "Position", value: `${place.lat.toFixed(5)}, ${place.lon.toFixed(5)}` },
+    ...(place.at ? [{ label: "Last report", value: sinceText(place.at, now) }] : []),
+  ];
+}
+
+/** The same on one line, for a panel too narrow for the information beside the map. */
+function trackerLine(place: MapMarker, now: number): string {
+  const state = place.parkedSince ? `Parked since ${shortDateTime(place.parkedSince)}` : place.detail;
+  // Reports come every few seconds to a minute, so the last one is only worth its room when it is late.
+  const late = place.at && now - Date.parse(place.at) > LATE_REPORT_MS;
+  return [state, late ? `Last report: ${sinceText(place.at!, now)}` : ""].filter(Boolean).join(" · ");
+}
+
 function sameMarkers(a: MapMarker[], b: MapMarker[]): boolean {
   return a.length === b.length && a.every((m, i) => m.id === b[i].id && m.lat === b[i].lat && m.lon === b[i].lon);
 }
 
 /** Map building block for plugin panels: shows the places and the trail the plugin last wrote. */
-export function MapPanel({ pluginId, panelId }: { pluginId: string; panelId: string }) {
+export function MapPanel({ pluginId, panelId, pageId }: { pluginId: string; panelId: string; pageId?: string }) {
   const theme = useTheme();
   const movingColor = theme.palette.success.main;
   const parkedColor = theme.palette.error.main;
@@ -47,6 +71,41 @@ export function MapPanel({ pluginId, panelId }: { pluginId: string; panelId: str
   const { content: saved, loaded } = usePanelContent(pluginId, panelId);
   const [wandered, setWandered] = useState(false);
   const [now, setNow] = useState(() => Date.now());
+  const [frame, setFrame] = useState<HTMLDivElement | null>(null);
+  const [beside, setBeside] = useState(false);
+  const { isAdmin } = useShellAuth();
+  const [guardBusy, setGuardBusy] = useState("");
+  const [guardError, setGuardError] = useState("");
+
+  const setGuard = async (place: MapMarker, on: boolean) => {
+    setGuardBusy(place.id);
+    setGuardError("");
+    try {
+      await api.pluginPageCall(pluginId, pageId!, "setGuard", { id: place.id, on });
+    } catch (err) {
+      setGuardError(err instanceof Error ? err.message : "Guard was not changed.");
+    } finally {
+      setGuardBusy("");
+    }
+  };
+  /** Guard: a message when the tracker moves. Only administrators can change it, as everything on the GPS page. */
+  const guardSwitch = (place: MapMarker) =>
+    place.guard === null || !pageId || (!isAdmin && !place.guard) ? null : (
+      <FormControlLabel
+        label="Guard"
+        labelPlacement={beside ? "end" : "start"}
+        disabled={!isAdmin || guardBusy === place.id}
+        control={<Switch size="small" checked={place.guard} onChange={(e) => void setGuard(place, e.target.checked)} />}
+        sx={{ m: 0, flex: "none", gap: 0.75, pointerEvents: "auto", "& .MuiFormControlLabel-label": { typography: beside ? "body2" : "caption" } }}
+      />
+    );
+
+  useEffect(() => {
+    if (!frame) return;
+    const watch = new ResizeObserver(([entry]) => setBeside(entry.contentRect.width >= BESIDE_FROM_PX));
+    watch.observe(frame);
+    return () => watch.disconnect();
+  }, [frame]);
 
   // "2 min ago" and the stopped-extension warning count on between updates.
   useEffect(() => {
@@ -119,66 +178,99 @@ export function MapPanel({ pluginId, panelId }: { pluginId: string; panelId: str
   }
 
   const stopped = saved ? now - Date.parse(saved.updatedAt) > STOPPED_MS : false;
-  const warning = content.note || (stopped ? "Not updating. Check the extension in Extensions → Manage extensions." : "");
+  const warning = guardError || content.note || (stopped ? "Not updating. Check the extension in Extensions → Manage extensions." : "");
 
   return (
-    <Box sx={{ position: "relative", width: "100%", height: "100%", minHeight: 0, isolation: "isolate", overflow: "hidden" }}>
-      <Box
-        ref={holder}
-        sx={{ position: "absolute", inset: 0, ...mapSx(dark) }}
-      />
-      {wandered ? (
-        <Tooltip title="Back to the location">
-          <IconButton
-            aria-label="Back to the location"
-            size="small"
-            onClick={() => {
-              following.current = true;
-              setWandered(false);
-              if (map.current) centre(map.current, content.markers);
-            }}
-            sx={{
-              position: "absolute",
-              top: 32,
-              right: 8,
-              zIndex: 1000,
-              bgcolor: "background.paper",
-              boxShadow: 2,
-              "&:hover": { bgcolor: "background.paper" },
-            }}
-          >
-            <MyLocationIcon fontSize="small" />
-          </IconButton>
-        </Tooltip>
-      ) : null}
-      {/* One slim line per tracker along the bottom edge, so the map stays in view even on a small panel. */}
-      <Stack
-        sx={{ position: "absolute", left: 0, right: 0, bottom: 0, zIndex: 1000, pointerEvents: "none" }}
-      >
-        {content.markers.map((place) => (
-          <Box key={place.id} sx={{ px: 1, py: 0.25, bgcolor: (t) => alpha(t.palette.background.paper, 0.85), borderTop: 1, borderColor: "divider" }}>
-            <Typography variant="caption" component="div" noWrap title={[place.label, place.detail, place.at ? `Last report: ${sinceText(place.at, now)}` : ""].filter(Boolean).join(" · ")}>
-              <Box component="span" sx={{ fontWeight: "fontWeightBold" }}>
-                {place.label}
-              </Box>
-              <Box component="span" sx={{ color: "text.secondary" }}>
-                {[place.detail, place.at ? sinceText(place.at, now) : ""].filter(Boolean).map((part) => ` · ${part}`).join("")}
-              </Box>
-            </Typography>
-          </Box>
-        ))}
-        {warning ? (
-          // The Look's own message box; it sits on the same backdrop as the tracker lines, because a
-          // Look's box fill may be see-through and the words would stand on the map.
-          <Box sx={{ p: 0.5, bgcolor: (t) => alpha(t.palette.background.paper, 0.85), borderTop: 1, borderColor: "divider" }}>
-            <Alert severity="warning" sx={{ py: 0, px: 1, "& .MuiAlert-icon, & .MuiAlert-message": { py: 0.5 } }}>
-              <Typography variant="caption" component="div">
-                {warning}
-              </Typography>
-            </Alert>
-          </Box>
+    <Box ref={setFrame} sx={{ display: "flex", width: "100%", height: "100%", minHeight: 0, overflow: "hidden", containerType: "size" }}>
+      <Box sx={{ position: "relative", flex: "1 1 0", minWidth: 0, isolation: "isolate", overflow: "hidden" }}>
+        <Box
+          ref={holder}
+          sx={{ position: "absolute", inset: 0, ...mapSx(dark) }}
+        />
+        {wandered ? (
+          <Tooltip title="Back to the location">
+            <IconButton
+              aria-label="Back to the location"
+              size="small"
+              onClick={() => {
+                following.current = true;
+                setWandered(false);
+                if (map.current) centre(map.current, content.markers);
+              }}
+              sx={{
+                position: "absolute",
+                top: 32,
+                right: 8,
+                zIndex: 1000,
+                bgcolor: "background.paper",
+                boxShadow: 2,
+                "&:hover": { bgcolor: "background.paper" },
+              }}
+            >
+              <MyLocationIcon fontSize="small" />
+            </IconButton>
+          </Tooltip>
         ) : null}
-      </Stack>
+        {/* One slim line per tracker along the bottom edge, so the map stays in view even on a small panel. */}
+        <Stack
+          sx={{ position: "absolute", left: 0, right: 0, bottom: 0, zIndex: 1000, pointerEvents: "none" }}
+        >
+          {(beside ? [] : content.markers).map((place) => (
+            <Box key={place.id} sx={{ display: "flex", alignItems: "center", gap: 1, px: 1, py: 0.25, bgcolor: (t) => alpha(t.palette.background.paper, 0.85), borderTop: 1, borderColor: "divider" }}>
+              <Typography variant="caption" component="div" noWrap sx={{ flex: "1 1 0", minWidth: 0 }} title={`${place.label} · ${trackerLine(place, now)}`}>
+                <Box component="span" sx={{ fontWeight: "fontWeightBold" }}>
+                  {place.label}
+                </Box>
+                <Box component="span" sx={{ color: "text.secondary" }}>
+                  {` · ${trackerLine(place, now)}`}
+                </Box>
+              </Typography>
+              {guardSwitch(place)}
+            </Box>
+          ))}
+          {warning ? (
+            // The Look's own message box; it sits on the same backdrop as the tracker lines, because a
+            // Look's box fill may be see-through and the words would stand on the map.
+            <Box sx={{ p: 0.5, bgcolor: (t) => alpha(t.palette.background.paper, 0.85), borderTop: 1, borderColor: "divider" }}>
+              <Alert severity="warning" sx={{ py: 0, px: 1, "& .MuiAlert-icon, & .MuiAlert-message": { py: 0.5 } }}>
+                <Typography variant="caption" component="div">
+                  {warning}
+                </Typography>
+              </Alert>
+            </Box>
+          ) : null}
+        </Stack>
+      </Box>
+      {beside && hasPlaces ? (
+        // The bar takes the width the map does not need, so the map stays close to square.
+        <Stack
+          spacing={2}
+          sx={{ flex: "none", width: "clamp(180px, calc(100cqw - 100cqh), min(38cqw, 300px))", overflowY: "auto", px: 1.5, py: 1, borderLeft: 1, borderColor: "divider" }}
+        >
+          {content.markers.map((place) => (
+            <Box key={place.id}>
+              <Typography variant="subtitle1" component="div" noWrap title={place.label} sx={{ fontWeight: "fontWeightBold" }}>
+                {place.label}
+              </Typography>
+              <Stack direction="row" spacing={0.75} sx={{ alignItems: "center", mb: 0.75 }}>
+                <Box sx={{ width: 10, height: 10, borderRadius: "50%", flex: "none", bgcolor: place.moving ? movingColor : parkedColor }} />
+                <Typography variant="body2">{place.moving ? "Moving" : place.detail}</Typography>
+              </Stack>
+              <Box sx={{ mb: 1 }}>{guardSwitch(place)}</Box>
+              {trackerFacts(place, now).map((fact) => (
+                <Box key={fact.label} sx={{ mb: 0.75 }}>
+                  <Typography variant="caption" component="div" color="text.secondary" sx={{ lineHeight: 1.3 }}>
+                    {fact.label}
+                  </Typography>
+                  <Typography variant="body2" sx={{ lineHeight: 1.3, overflowWrap: "anywhere" }}>
+                    {fact.value}
+                  </Typography>
+                </Box>
+              ))}
+            </Box>
+          ))}
+        </Stack>
+      ) : null}
     </Box>
   );
 }

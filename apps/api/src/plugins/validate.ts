@@ -108,10 +108,12 @@ function validatePanels(raw: unknown, errors: string[]): PluginPanelDef[] {
     const panel: PluginPanelDef = { id: item.id, label: label ?? item.id, block: item.block as PluginPanelDef["block"] };
     const description = text(item.description, 200);
     if (description) panel.description = description;
-    if (isRecord(item.defaultSize)) {
-      const w = Number(item.defaultSize.w);
-      const h = Number(item.defaultSize.h);
-      if (Number.isInteger(w) && Number.isInteger(h) && w >= 1 && w <= 12 && h >= 1 && h <= 12) panel.defaultSize = { w, h };
+    for (const key of ["defaultSize", "minSize"] as const) {
+      const size = item[key];
+      if (!isRecord(size)) continue;
+      const w = Number(size.w);
+      const h = Number(size.h);
+      if (Number.isInteger(w) && Number.isInteger(h) && w >= 1 && w <= 12 && h >= 1 && h <= 12) panel[key] = { w, h };
     }
     out.push(panel);
   }
