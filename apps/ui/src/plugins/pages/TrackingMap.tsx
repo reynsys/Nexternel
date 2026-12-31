@@ -89,8 +89,8 @@ export function TrackingMap({ line = [], dots = [], circles = [], fitKey = "", o
   }, [fitKey]);
 
   return (
+    // The styles sit on the outer box: a changed style renews the class name and would wipe the map's classes.
     <Box
-      ref={holder}
       sx={{
         width: "100%",
         height,
@@ -98,9 +98,11 @@ export function TrackingMap({ line = [], dots = [], circles = [], fitKey = "", o
         isolation: "isolate",
         overflow: "hidden",
         borderRadius: 1,
-        ...(onPick ? { cursor: "crosshair" } : {}),
+        "& .leaflet-container": { width: "100%", height: "100%", ...(onPick ? { cursor: "crosshair" } : {}) },
         ...mapSx(mapIsDark(look, theme.palette.mode === "dark")),
       }}
-    />
+    >
+      <div ref={holder} style={{ width: "100%", height: "100%" }} />
+    </Box>
   );
 }

@@ -22,6 +22,6 @@ export function mapSx(dark: boolean) {
       color: "text.primary",
       borderColor: "divider",
     },
-    "&.leaflet-container .leaflet-control-attribution": { bgcolor: "background.paper", color: "text.secondary" },
+    "& .leaflet-container .leaflet-control-attribution": { bgcolor: "background.paper", color: "text.secondary" },
   };
 }

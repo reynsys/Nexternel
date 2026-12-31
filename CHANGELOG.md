@@ -2,6 +2,13 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.25.2 — 31/12/2026
+
+- **The GPS Tracker panel is back to its own size.** The last update made low panels taller.
+- **All the information fits beside the map,** without scrolling on a wall display. The map's source, OpenStreetMap, is now named there too.
+
+These need version 1.2.2 of the GPS Tracker extension: open Extensions → Manage extensions and update it there.
+
 ## V5.25.1 — 31/12/2026
 
 - **GPS Tracker: more beside the map.** The panel now shows whether the vehicle is moving or parked, since when it is parked, its last journey, its position and its last report. While it drives you also see the speed and the direction. On a small panel or a phone one line under the map says the main thing.

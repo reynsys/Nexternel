@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Box, FormControlLabel, IconButton, Stack, Switch, Tooltip, Typography, useTheme } from "@mui/material";
+import { Alert, Box, FormControlLabel, IconButton, Link, Stack, Switch, Tooltip, Typography, useTheme } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 import MyLocationIcon from "@mui/icons-material/MyLocation";
 import L from "leaflet";
@@ -15,6 +15,8 @@ const CLOCK_MS = 30_000;
 const CLOSE_ZOOM = 14;
 /** From this width there is room for the information beside the map; below it, one line under the map. */
 const BESIDE_FROM_PX = 480;
+/** Lower than this (two squares high), the information is written smaller, so all of it is in view without scrolling. */
+const SHORT_BELOW_PX = 270;
 /** A tracker that has been quiet for longer than this gets its last report in the one-line form too. */
 const LATE_REPORT_MS = 5 * 60_000;
 /** Plugins resend at least every 5 minutes, so anything older means the plugin has stopped. */
@@ -73,6 +75,7 @@ export function MapPanel({ pluginId, panelId, pageId }: { pluginId: string; pane
   const [now, setNow] = useState(() => Date.now());
   const [frame, setFrame] = useState<HTMLDivElement | null>(null);
   const [beside, setBeside] = useState(false);
+  const [short, setShort] = useState(false);
   const { isAdmin } = useShellAuth();
   const [guardBusy, setGuardBusy] = useState("");
   const [guardError, setGuardError] = useState("");
@@ -93,7 +96,7 @@ export function MapPanel({ pluginId, panelId, pageId }: { pluginId: string; pane
     place.guard === null || !pageId || (!isAdmin && !place.guard) ? null : (
       <FormControlLabel
         label="Guard"
-        labelPlacement={beside ? "end" : "start"}
+        labelPlacement="start"
         disabled={!isAdmin || guardBusy === place.id}
         control={<Switch size="small" checked={place.guard} onChange={(e) => void setGuard(place, e.target.checked)} />}
         sx={{ m: 0, flex: "none", gap: 0.75, pointerEvents: "auto", "& .MuiFormControlLabel-label": { typography: beside ? "body2" : "caption" } }}
@@ -102,7 +105,10 @@ export function MapPanel({ pluginId, panelId, pageId }: { pluginId: string; pane
 
   useEffect(() => {
     if (!frame) return;
-    const watch = new ResizeObserver(([entry]) => setBeside(entry.contentRect.width >= BESIDE_FROM_PX));
+    const watch = new ResizeObserver(([entry]) => {
+      setBeside(entry.contentRect.width >= BESIDE_FROM_PX);
+      setShort(entry.contentRect.height < SHORT_BELOW_PX);
+    });
     watch.observe(frame);
     return () => watch.disconnect();
   }, [frame]);
@@ -182,11 +188,20 @@ export function MapPanel({ pluginId, panelId, pageId }: { pluginId: string; pane
 
   return (
     <Box ref={setFrame} sx={{ display: "flex", width: "100%", height: "100%", minHeight: 0, overflow: "hidden", containerType: "size" }}>
-      <Box sx={{ position: "relative", flex: "1 1 0", minWidth: 0, isolation: "isolate", overflow: "hidden" }}>
-        <Box
-          ref={holder}
-          sx={{ position: "absolute", inset: 0, ...mapSx(dark) }}
-        />
+      {/* The styles sit on this box, not on the map's own: a changed style renews the class name and would wipe the map's classes. */}
+      <Box
+        sx={{
+          position: "relative",
+          flex: "1 1 0",
+          minWidth: 0,
+          isolation: "isolate",
+          overflow: "hidden",
+          ...mapSx(dark),
+          // With the bar beside the map, the map's source is named in the bar.
+          ...(beside ? { "& .leaflet-control-attribution": { display: "none" } } : {}),
+        }}
+      >
+        <div ref={holder} style={{ position: "absolute", inset: 0 }} />
         {wandered ? (
           <Tooltip title="Back to the location">
             <IconButton
@@ -244,31 +259,50 @@ export function MapPanel({ pluginId, panelId, pageId }: { pluginId: string; pane
       {beside && hasPlaces ? (
         // The bar takes the width the map does not need, so the map stays close to square.
         <Stack
-          spacing={2}
-          sx={{ flex: "none", width: "clamp(180px, calc(100cqw - 100cqh), min(38cqw, 300px))", overflowY: "auto", px: 1.5, py: 1, borderLeft: 1, borderColor: "divider" }}
+          sx={{
+            flex: "none",
+            width: `clamp(${short ? 244 : 180}px, calc(100cqw - 100cqh), min(50cqw, 300px))`,
+            overflowY: "auto",
+            px: 1.5,
+            py: short ? 0.75 : 1,
+            borderLeft: 1,
+            borderColor: "divider",
+          }}
         >
-          {content.markers.map((place) => (
-            <Box key={place.id}>
-              <Typography variant="subtitle1" component="div" noWrap title={place.label} sx={{ fontWeight: "fontWeightBold" }}>
-                {place.label}
-              </Typography>
-              <Stack direction="row" spacing={0.75} sx={{ alignItems: "center", mb: 0.75 }}>
-                <Box sx={{ width: 10, height: 10, borderRadius: "50%", flex: "none", bgcolor: place.moving ? movingColor : parkedColor }} />
-                <Typography variant="body2">{place.moving ? "Moving" : place.detail}</Typography>
-              </Stack>
-              <Box sx={{ mb: 1 }}>{guardSwitch(place)}</Box>
-              {trackerFacts(place, now).map((fact) => (
-                <Box key={fact.label} sx={{ mb: 0.75 }}>
-                  <Typography variant="caption" component="div" color="text.secondary" sx={{ lineHeight: 1.3 }}>
-                    {fact.label}
+          <Stack spacing={short ? 1 : 2} sx={{ flex: "1 0 auto" }}>
+            {content.markers.map((place) => (
+              <Box key={place.id}>
+                <Stack direction="row" spacing={1} sx={{ alignItems: "center", justifyContent: "space-between" }}>
+                  <Typography variant="subtitle1" component="div" noWrap title={place.label} sx={{ minWidth: 0, fontWeight: "fontWeightBold", lineHeight: 1.4 }}>
+                    {place.label}
                   </Typography>
-                  <Typography variant="body2" sx={{ lineHeight: 1.3, overflowWrap: "anywhere" }}>
-                    {fact.value}
-                  </Typography>
+                  {guardSwitch(place)}
+                </Stack>
+                <Stack direction="row" spacing={0.75} sx={{ alignItems: "center", mb: short ? 0.5 : 1 }}>
+                  <Box sx={{ width: 10, height: 10, borderRadius: "50%", flex: "none", bgcolor: place.moving ? movingColor : parkedColor }} />
+                  <Typography variant="body2">{place.moving ? "Moving" : place.detail}</Typography>
+                </Stack>
+                <Box sx={{ display: "grid", gridTemplateColumns: `repeat(auto-fit, minmax(${short ? 104 : 126}px, 1fr))`, columnGap: 1, rowGap: short ? 0.5 : 1 }}>
+                  {trackerFacts(place, now).map((fact) => (
+                    <Box key={fact.label}>
+                      <Typography variant="caption" component="div" color="text.secondary" sx={{ lineHeight: 1.3 }}>
+                        {fact.label}
+                      </Typography>
+                      <Typography variant={short ? "caption" : "body2"} component="div" sx={{ lineHeight: 1.3, overflowWrap: "anywhere" }}>
+                        {fact.value}
+                      </Typography>
+                    </Box>
+                  ))}
                 </Box>
-              ))}
-            </Box>
-          ))}
+              </Box>
+            ))}
+          </Stack>
+          <Typography variant="caption" component="div" color="text.secondary" sx={{ flex: "none", pt: 0.5, lineHeight: 1.3 }}>
+            {"Map: © "}
+            <Link href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" color="inherit">
+              OpenStreetMap
+            </Link>
+          </Typography>
         </Stack>
       ) : null}
     </Box>
