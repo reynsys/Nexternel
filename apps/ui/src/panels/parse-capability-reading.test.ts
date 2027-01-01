@@ -13,6 +13,10 @@ test("a normal reading shows its value and unit; no reading yet shows a dash", (
   assert.deepEqual(parseCapabilityReading(cap(21, "stale")), { value: "—", unit: "" });
 });
 
+test("a dose rate shows two digits", () => {
+  assert.deepEqual(parseCapabilityReading({ ...cap(0.2, "good"), unit: "µSv/h", kind: "number" }), { value: "0.20", unit: "µSv/h" });
+});
+
 test("a yes/no reading says what it is, in words", () => {
   const words = (kind: string) => [true, false].map((value) => parseCapabilityReading({ ...cap(value, "good"), kind }).value);
   assert.deepEqual(words("door"), ["Open", "Closed"]);

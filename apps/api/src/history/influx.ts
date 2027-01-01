@@ -1,4 +1,5 @@
 import { InfluxDB } from "@influxdata/influxdb-client";
+import { unitDigits } from "@nexternel/domain";
 import { config } from "../config.js";
 
 export type HistoryPoint = { t: string; v: number };
@@ -44,14 +45,17 @@ export async function querySensorHistory(
   deviceSlug: string,
   entityId: string,
   range: HistoryRange,
-  /** `exact`: not rounded for a chart. */
-  opts: { exact?: boolean } = {}
+  /** `exact`: not rounded for a chart. `unit`: how many digits the chart keeps. */
+  opts: { exact?: boolean; unit?: string | null } = {}
 ): Promise<{ points: HistoryPoint[]; aggregateEvery: string }> {
   const device = sanitizeInfluxTag(deviceSlug);
   const entity = sanitizeInfluxTag(entityId);
   const { fluxStart, aggregateEvery } = RANGE_CONFIG[range];
   const points = await readSeries({ device, entity, start: fluxStart, every: aggregateEvery, fn: "mean", at: "_stop" });
-  if (!opts.exact) for (const p of points) p.v = Math.round(p.v * 10) / 10;
+  if (!opts.exact) {
+    const f = 10 ** unitDigits(opts.unit);
+    for (const p of points) p.v = Math.round(p.v * f) / f;
+  }
   return { points, aggregateEvery };
 }
 

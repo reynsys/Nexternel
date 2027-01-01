@@ -1876,7 +1876,10 @@ export const api = {
 
   markNotificationsRead: () => apiFetch<{ ok: true }>("/api/v1/notifications/read", { method: "POST" }),
 
-  clearNotifications: () => apiFetch<{ ok: true }>("/api/v1/notifications", { method: "DELETE" }),
+  clearedNotifications: () => apiFetch<NotificationsResponse>("/api/v1/notifications?limit=500&cleared=true"),
+  /** Empties your own list up to this message (the newest on the screen); they stay readable as cleared. */
+  clearNotifications: (newest: string) =>
+    apiFetch<{ ok: true }>("/api/v1/notifications/clear", { method: "POST", body: JSON.stringify({ newest }) }),
   /** Which of Nexternel's own kinds of message reach the bell. */
   automations: () => apiFetch<{ automations: Automation[]; place: AutomationPlace | null }>("/api/v1/automations"),
   /** People a message in an automation can go to (`phones`: how many phones each has messages on). */
@@ -2496,6 +2499,8 @@ export type NotificationItem = {
 
 export type NotificationsResponse = {
   items: NotificationItem[];
+  /** You cleared messages that can still be read. */
+  hasCleared: boolean;
   unreadCount: number;
   /** The most important unread message's level (the bell's colour). */
   unreadLevel?: "info" | "warning" | "alert" | null;

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test, { afterEach } from "node:test";
-import { fromShown, roomDegrees, shownText, shownUnit, toShown } from "./degrees.js";
+import { fromShown, readingNumber, roomDegrees, shownText, shownUnit, toShown } from "./degrees.js";
 import { homeFormatOfZone, setHomeFormat } from "./home-format.js";
 import { statusReason, defaultStatusLimits } from "./status-light.js";
 
@@ -25,6 +25,13 @@ test("a °F home sees °F; other units stay", () => {
   assert.equal(shownText(640, { unit: "ppm" }), "640 ppm");
   assert.equal(shownUnit({ unit: null }), "");
   assert.equal(toShown(300, { unit: "K" }), 300);
+});
+
+test("a dose rate has two digits, other readings as before (Rey 01/01/2027)", () => {
+  for (const unit of ["µSv/h", "μSv/h"]) assert.deepEqual([0.2, 0.25, 1].map((v) => readingNumber(v, unit)), ["0.20", "0.25", "1.00"]);
+  assert.deepEqual([21, 21.46].map((v) => readingNumber(v, "°C")), ["21", "21.5"]);
+  assert.equal(readingNumber(31, "CPM"), "31");
+  assert.equal(readingNumber(0.25, null), "0.3");
 });
 
 test("a difference has no 32 added", () => {

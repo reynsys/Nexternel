@@ -28,7 +28,6 @@ export function BellFields({
           value={bell.show}
           options={[
             { value: "always", label: "Always" },
-            { value: "new", label: "Only with new messages" },
             { value: "never", label: "Never" },
           ]}
           onChange={(show) => onChange({ ...bell, show })}

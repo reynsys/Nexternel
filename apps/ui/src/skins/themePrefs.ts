@@ -84,14 +84,14 @@ export type ThemePrefs = {
   themeSet?: number;
 };
 
-export type BellPrefs = { show: "always" | "new" | "never"; position: "menu" | "menu-bottom" | "top" };
+export type BellPrefs = { show: "always" | "never"; position: "menu" | "menu-bottom" | "top" };
 
 export const DEFAULT_BELL_PREFS: BellPrefs = { show: "always", position: "menu" };
 
 export function normalizeBellPrefs(raw: unknown): BellPrefs {
   const o = (raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {}) as Record<string, unknown>;
   return {
-    show: o.show === "new" || o.show === "never" ? o.show : "always",
+    show: o.show === "never" ? "never" : "always",   // "new" (shown only with new messages, until V5.26.1) reads as always
     position: o.position === "top" || o.position === "menu-bottom" ? o.position : "menu",
   };
 }

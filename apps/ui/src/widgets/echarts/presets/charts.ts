@@ -1,4 +1,4 @@
-import { homeFormat, timeText } from "@nexternel/domain";
+import { homeFormat, readingNumber, timeText } from "@nexternel/domain";
 import type { EchartsBuildCtx, EchartsPreset } from "../types";
 import type { HistoryRange } from "../../../api";
 import { chartFont } from "../types";
@@ -626,8 +626,8 @@ export const CHART_PRESETS: EchartsPreset[] = [
                 ctx.noReading
                   ? "—"
                   : ctx.unit
-                    ? `${Number.isInteger(ctx.value) ? ctx.value : ctx.value.toFixed(1)}\n${ctx.unit}`
-                    : String(Number.isInteger(ctx.value) ? ctx.value : ctx.value.toFixed(1)),
+                    ? `${readingNumber(ctx.value, ctx.unit)}\n${ctx.unit}`
+                    : readingNumber(ctx.value, null),
               fontSize: chartFont(ctx, 14),
             },
             data: [

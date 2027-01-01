@@ -28,8 +28,6 @@ type Props = {
   canEdit?: boolean;
   /** Enter Dashboard options (layout edit + manage). */
   onDashboardOptions?: () => void;
-  /** May clear all notifications (bell beside the cog). */
-  canClearNotifications?: boolean;
   /** Which form to draw (lib/room-nav.ts); the page decides from the person's choice and the screen. */
   variant?: ShownRoomNav;
 };
@@ -44,7 +42,6 @@ export function DashboardTabBar({
   editMode = false,
   canEdit = true,
   onDashboardOptions,
-  canClearNotifications = false,
   variant = "tabs",
 }: Props) {
   const { skin } = useSkin();
@@ -139,7 +136,7 @@ export function DashboardTabBar({
   const tools = (dir: "row" | "column", size = 44) => (
     <Stack direction={dir} alignItems="center" sx={{ flexShrink: 0, gap: "var(--nx-control-gap)" }}>
       {canAdd ? addButton(size, dir === "column" ? "left" : undefined) : null}
-      {skin.id === "mui-dashboard" && !display.active ? <NotificationBell place="dashboard" canClear={canClearNotifications} tip={dir === "column" ? "left" : undefined} /> : null}
+      {skin.id === "mui-dashboard" && !display.active ? <NotificationBell place="dashboard" tip={dir === "column" ? "left" : undefined} /> : null}
       {canEdit && !phoneEditing && (
         <Tooltip title="Edit dashboard" placement={dir === "column" ? "left" : undefined}>
           <Button
@@ -306,7 +303,7 @@ export function DashboardTabBar({
       {addDialog}
       {skin.id === "mui-dashboard" && !display.active ? (
         <Box sx={{ display: { xs: "none", md: "flex" }, alignItems: "center" }}>
-          <NotificationBell place="dashboard" canClear={canClearNotifications} />
+          <NotificationBell place="dashboard" />
         </Box>
       ) : null}
       {canEdit && !phoneEditing && (

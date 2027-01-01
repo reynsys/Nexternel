@@ -13,7 +13,6 @@ import LoginIcon from "@mui/icons-material/Login";
 import { Link as RouterLink } from "react-router-dom";
 import { MenuContent } from "./MenuContent";
 import { NotificationBell } from "../../../components/NotificationBell";
-import { hasPermission } from "../../../lib/permissions";
 import type { RolePermissions } from "../../../lib/permissions";
 import { BrandMark } from "../../../components/BrandMark";
 import { LookDecor, RoleDivider, useHasDecor } from "../../looks/LookDecor";
@@ -117,12 +116,12 @@ export function SideMenu({
           </Typography>
         )}
         {signedIn && !collapsed ? (
-          <NotificationBell place="menu" canClear={hasPermission(permissions ?? null, "manageUsers", isAdmin)} />
+          <NotificationBell place="menu" />
         ) : null}
       </Box>
       {signedIn && collapsed ? (
         <Box sx={{ display: "flex", justifyContent: "center", pb: 1 }}>
-          <NotificationBell place="menu" canClear={hasPermission(permissions ?? null, "manageUsers", isAdmin)} />
+          <NotificationBell place="menu" />
         </Box>
       ) : null}
       <RoleDivider place="top" />
@@ -157,7 +156,7 @@ export function SideMenu({
         {signedIn ? (
           collapsed ? (
             <>
-              <NotificationBell place="menu-bottom" canClear={hasPermission(permissions ?? null, "manageUsers", isAdmin)} />
+              <NotificationBell place="menu-bottom" />
               <AppSettingsButton iconOnly />
               <Tooltip title="Sign out" placement="right">
                 <Button variant="outlined" size="small" onClick={onLogout} aria-label="Sign out" sx={{ minWidth: 40, px: 1 }}>

@@ -1,5 +1,4 @@
 import { NotificationBell, useMenuDot } from "../../../components/NotificationBell";
-import { hasPermission } from "../../../lib/permissions";
 import { useState } from "react";
 import { styled } from "@mui/material/styles";
 import AppBar from "@mui/material/AppBar";
@@ -86,7 +85,7 @@ export function AppNavbar({
             </Typography>
           </Stack>
           {signedIn ? (
-            <NotificationBell canClear={hasPermission(permissions ?? null, "manageUsers", isAdmin)} />
+            <NotificationBell />
           ) : null}
           {/* The menu: every page, App settings and Sign out. The bottom of a phone's screen is left to
               the dashboards (the dock), so there is one row there, not two. */}
@@ -130,7 +129,7 @@ export function AppNavbar({
         </Stack>
         {signedIn ? (
           <Box sx={{ px: 2, pb: 1.5, "&:empty": { display: "none" } }}>
-            <NotificationBell place="phone-menu" canClear={hasPermission(permissions ?? null, "manageUsers", isAdmin)} />
+            <NotificationBell place="phone-menu" />
           </Box>
         ) : null}
         <Divider />

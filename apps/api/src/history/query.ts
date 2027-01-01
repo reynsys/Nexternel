@@ -30,7 +30,8 @@ export async function queryCapabilityHistory(
     const { points, aggregateEvery } = await querySensorHistory(
       resolved.target.deviceSlug,
       resolved.target.entityId,
-      range
+      range,
+      { unit: resolved.target.unit }
     );
     return {
       capabilityId: resolved.target.capabilityId,

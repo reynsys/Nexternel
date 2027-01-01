@@ -42,7 +42,7 @@ export type ThemePrefsDto = {
 };
 
 /** The notification bell for this person: when it shows and where (Settings → Notifications). */
-export type BellPrefs = { show: "always" | "new" | "never"; position: "menu" | "menu-bottom" | "top" };
+export type BellPrefs = { show: "always" | "never"; position: "menu" | "menu-bottom" | "top" };
 
 /** screen: this account is for a wall screen (Users → Edit shows its Appearance and Wall display). */
 export type WallPrefs = { screen: boolean; textSize: number; tabs: boolean; rotate: number; light: boolean; autoscroll: boolean; start: string | null };
@@ -64,7 +64,7 @@ function wallField(raw: unknown): WallPrefs {
 function bellField(raw: unknown): BellPrefs {
   const o = (raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {}) as Record<string, unknown>;
   return {
-    show: o.show === "new" || o.show === "never" ? o.show : "always",
+    show: o.show === "never" ? "never" : "always",   // "new" (shown only with new messages, until V5.26.1) reads as always
     position: o.position === "top" || o.position === "menu-bottom" ? o.position : "menu",
   };
 }

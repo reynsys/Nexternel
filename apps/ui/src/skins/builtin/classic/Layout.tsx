@@ -82,7 +82,7 @@ export function ClassicLayout() {
               );
             })}
           </ButtonRow>
-          {signedIn ? <NotificationBell canClear={hasPermission(permissions ?? null, "manageUsers", isAdmin)} /> : null}
+          {signedIn ? <NotificationBell /> : null}
           {signedIn ? (
             <Button color="inherit" size="small" onClick={() => void logout()}>
               Sign out

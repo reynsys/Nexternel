@@ -45,3 +45,10 @@ test("power starts with limits in its own unit and never rings the bell by itsel
   assert.equal(defaultStatusSettings("energy", "kWh"), null);
   assert.equal(defaultStatusSettings("co2", "ppm")?.notifyAfterMin, 10);
 });
+
+test("a dose rate starts with limits by its unit; counts a minute depend on the tube and have none", () => {
+  const s = defaultStatusSettings("number", "µSv/h")!;
+  assert.deepEqual([0.2, 0.34, 0.6, 1.1].map((v) => statusOf(v, s.limits)), ["ok", "ok", "watch", "alert"]);
+  assert.equal(s.notifyAfterMin, 10);
+  assert.equal(defaultStatusSettings("number", "CPM"), null);
+});

@@ -54,6 +54,8 @@ const QUIET_KINDS = new Set(["power"]);
 
 /** Starting limits for a reading of this kind and unit, or null when it has none. */
 export function defaultStatusLimits(kind: string, unit?: string | null): StatusLimits | null {
+  // A dose rate is known by its unit. Nature gives about 0.05 to 0.2, rain adds up to 0.1, and a small tube jumps.
+  if (plainUnit(unit) === "µSv/h") return { watchHigh: 0.5, alertHigh: 1 };
   const limits = DEFAULT_STATUS_LIMITS[kind];
   if (!limits) return null;
   // The table is in °C; a °F sensor's limits are kept in °F, like every reading's.

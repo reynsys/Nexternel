@@ -84,6 +84,8 @@ CREATE TABLE IF NOT EXISTS notification_reads (
     user_id         UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
     last_read_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+-- Clear all empties this person's own list: messages up to this time are behind "Show cleared". NULL = never cleared.
+ALTER TABLE notification_reads ADD COLUMN IF NOT EXISTS cleared_at TIMESTAMPTZ;
 `;
 
 export async function ensurePluginSchema(): Promise<void> {

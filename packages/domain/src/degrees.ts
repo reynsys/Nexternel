@@ -40,6 +40,17 @@ export function fromShown(value: number, m: Measure): number {
   return isDegrees(m.unit) ? round(convert(value, homeFormat().temperature, plainUnit(m.unit), Boolean(m.difference)), 4) : value;
 }
 
+/** Digits after the point that matter for a unit: a dose rate at home is 0.1 to 0.3 µSv/h, so one digit hides every change. */
+export function unitDigits(unit: string | null | undefined): number {
+  return plainUnit(unit) === "µSv/h" ? 2 : 1;
+}
+
+/** A reading as large text: whole numbers without a point, others with one digit; a dose rate always with two. */
+export function readingNumber(value: number, unit: string | null | undefined): string {
+  const digits = unitDigits(unit);
+  return digits === 1 && Number.isInteger(value) ? String(value) : value.toFixed(digits);
+}
+
 /** "21.5 °C", "70.7 °F", "640 ppm". */
 export function shownText(value: number, m: Measure): string {
   const unit = shownUnit(m);

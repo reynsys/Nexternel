@@ -36,18 +36,16 @@ const LEVEL_COLOR: Record<NotificationItem["level"], string> = {
 /**
  * Bell with the latest messages from Nexternel and plugins. Its counter takes the status-light
  * colour of the most important unread message: accent for information, amber, red only for
- * "alarm". Each person chooses in Settings → Notifications whether it shows (always, only with
- * new messages, never) and where: `place` says where this copy sits. "menu" = top of the side menu,
+ * "alarm". Each person chooses in Settings → Notifications whether it shows (always or never)
+ * and where: `place` says where this copy sits. "menu" = top of the side menu,
  * "menu-bottom" = bottom of the side menu beside the person's name, "dashboard" = with the
  * dashboard tools (beside the Dashboard Options cog; other pages keep it at the top of the side
  * menu). "bar" (phone top bar, top-menu layout) shows whenever the bell is on.
  */
 export function NotificationBell({
-  canClear,
   place = "bar",
   tip,
 }: {
-  canClear?: boolean;
   /** "phone-menu": a Messages button inside the phone's menu, for people whose bell is off (Never). */
   place?: "menu" | "menu-bottom" | "dashboard" | "bar" | "phone-menu";
   /** Where its name shows when pointed at (left in the rail, so it never covers the next button). */
@@ -68,6 +66,9 @@ export function NotificationBell({
       (place === "menu-bottom" && prefs.position === "menu-bottom"));
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const [items, setItems] = useState<NotificationItem[]>([]);
+  const [hasCleared, setHasCleared] = useState(false);
+  /** The cleared messages while they are shown; null = not shown. */
+  const [cleared, setCleared] = useState<NotificationItem[] | null>(null);
   const [unread, setUnread] = useState(0);
   const [unreadLevel, setUnreadLevel] = useState<NotificationItem["level"] | null>(null);
   const [lastReadAt, setLastReadAt] = useState<string | null>(null);
@@ -75,6 +76,7 @@ export function NotificationBell({
   const load = useCallback(async () => {
     const res = await api.notifications(30);
     setItems(res.items);
+    setHasCleared(res.hasCleared);
     setUnread(res.unreadCount);
     setUnreadLevel(res.unreadLevel ?? (res.unreadCount ? "info" : null));
     setLastReadAt(res.lastReadAt);
@@ -104,6 +106,7 @@ export function NotificationBell({
 
   function close() {
     setAnchor(null);
+    setCleared(null);
     void load().catch(() => {});
   }
 
@@ -111,9 +114,31 @@ export function NotificationBell({
   const lineColour = (n: NotificationItem) =>
     n.level === "alert" ? lights.colours.alert : n.level === "warning" ? lights.colours.watch : LEVEL_COLOR.info;
 
+  async function showCleared() {
+    await api.clearedNotifications().then((r) => setCleared(r.items)).catch(() => {});
+  }
+
+  const messages = (list: NotificationItem[]) => (
+    <Stack divider={<Divider />}>
+      {list.map((n) => (
+        <Box key={n.id} sx={{ px: 2, py: 1.25, borderLeft: 3, borderColor: isNew(n) ? lineColour(n) : "transparent" }}>
+          <Typography variant="body2" sx={{ fontWeight: "fontWeightBold" }}>
+            {n.title}
+          </Typography>
+          {n.body ? (
+            <Typography variant="body2" color="text.secondary" sx={{ whiteSpace: "pre-wrap" }}>
+              {n.body}
+            </Typography>
+          ) : null}
+          <Typography variant="caption" color="text.secondary">
+            {n.sourceName} · {sinceText(n.createdAt)}
+          </Typography>
+        </Box>
+      ))}
+    </Stack>
+  );
+
   if (!here) return null;
-  // "Only when there are new messages": hidden while there is nothing new, unless the list is open.
-  if (place !== "phone-menu" && prefs.show === "new" && unread === 0 && !anchor) return null;
 
   return (
     <>
@@ -160,13 +185,14 @@ export function NotificationBell({
           <Typography variant="subtitle1" sx={{ fontWeight: "fontWeightBold", flex: 1 }}>
             Notifications
           </Typography>
-          {canClear && items.length > 0 ? (
+          {items.length > 0 ? (
             <Button
               size="small"
               variant="outlined"
               onClick={async () => {
-                await api.clearNotifications().catch(() => {});
+                await api.clearNotifications(items[0]!.id).catch(() => {});
                 await load().catch(() => {});
+                if (cleared) await showCleared();
               }}
             >
               Clear all
@@ -179,32 +205,28 @@ export function NotificationBell({
             No notifications.
           </Typography>
         ) : (
-          <Stack divider={<Divider />}>
-            {items.map((n) => (
-              <Box
-                key={n.id}
-                sx={{
-                  px: 2,
-                  py: 1.25,
-                  borderLeft: 3,
-                  borderColor: isNew(n) ? lineColour(n) : "transparent",
-                }}
-              >
-                <Typography variant="body2" sx={{ fontWeight: "fontWeightBold" }}>
-                  {n.title}
-                </Typography>
-                {n.body ? (
-                  <Typography variant="body2" color="text.secondary" sx={{ whiteSpace: "pre-wrap" }}>
-                    {n.body}
-                  </Typography>
-                ) : null}
-                <Typography variant="caption" color="text.secondary">
-                  {n.sourceName} · {sinceText(n.createdAt)}
-                </Typography>
-              </Box>
-            ))}
-          </Stack>
+          messages(items)
         )}
+        {cleared ? (
+          <>
+            <Divider />
+            <Typography variant="subtitle2" sx={{ px: 2, py: 0.75, bgcolor: "action.hover", fontWeight: "fontWeightBold" }}>
+              Cleared
+            </Typography>
+            <Divider />
+            {messages(cleared)}
+          </>
+        ) : null}
+        {hasCleared ? (
+          <>
+            <Divider />
+            <Box sx={{ p: 1.5 }}>
+              <Button fullWidth size="small" variant="outlined" onClick={() => (cleared ? setCleared(null) : void showCleared())}>
+                {cleared ? "Hide cleared" : "Show cleared"}
+              </Button>
+            </Box>
+          </>
+        ) : null}
       </Popover>
     </>
   );

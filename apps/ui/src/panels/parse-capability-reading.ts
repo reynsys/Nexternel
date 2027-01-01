@@ -1,4 +1,4 @@
-import { pressWord, shownUnit, toShown } from "@nexternel/domain";
+import { pressWord, readingNumber, shownUnit, toShown } from "@nexternel/domain";
 import type { ResolvedPanelCapability } from "../api";
 import { controlSummary, type ControlState } from "../widgets/control/control-view";
 
@@ -40,7 +40,7 @@ export function parseCapabilityReading(
   if (typeof v === "boolean") return { value: yesNoWord(cap.kind, v), unit: "" };
   if (typeof v === "number") {
     const n = toShown(v, cap);
-    return { value: Number.isInteger(n) ? String(n) : n.toFixed(1), unit: shownUnit(cap) };
+    return { value: readingNumber(n, cap.unit), unit: shownUnit(cap) };
   }
   // Heating, lights, blinds, fans, air conditioning report several values at once: the same short
   // words as a panel's compact list ("21°", "60%", "Medium", "Off").

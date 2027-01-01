@@ -1,3 +1,4 @@
+import { readingNumber } from "@nexternel/domain";
 import { VALUE_WEIGHT } from "../../../lib/appearance/type";
 import type { EchartsBuildCtx, EchartsPreset } from "../types";
 import { MIN_CHART_FONT, chartFont } from "../types";
@@ -186,7 +187,7 @@ const SHAPES: Shape[] = [
 
 function readingText(ctx: EchartsBuildCtx, v: number): string {
   if (ctx.noReading) return "—";
-  const n = Number.isInteger(v) ? String(v) : v.toFixed(1);
+  const n = readingNumber(v, ctx.unit);
   return ctx.unit ? `${n} ${ctx.unit}` : n;
 }
 

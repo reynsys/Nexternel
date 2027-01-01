@@ -101,20 +101,26 @@ export async function listNotifications(
   userId: string,
   limit: number,
   /** Whether this person manages users: only they see messages meant for administrators. */
-  managesUsers: boolean
-): Promise<{ items: NotificationRecord[]; unreadCount: number; unreadLevel: NotificationLevel | null; lastReadAt: string | null }> {
+  managesUsers: boolean,
+  /** true: the messages this person cleared, instead of the ones still in the list. */
+  cleared = false
+): Promise<{ items: NotificationRecord[]; hasCleared: boolean; unreadCount: number; unreadLevel: NotificationLevel | null; lastReadAt: string | null }> {
   const pool = getPool();
-  const read = await pool.query<{ last_read_at: Date }>(
-    `SELECT last_read_at FROM notification_reads WHERE user_id = $1`,
-    [userId]
+  const read = await pool.query<{ last_read_at: Date; has_cleared: boolean }>(
+    `SELECT last_read_at, EXISTS (SELECT 1 FROM notifications n WHERE n.created_at <= r.cleared_at AND ($2 OR NOT n.for_admins)) AS has_cleared
+       FROM notification_reads r WHERE user_id = $1`,
+    [userId, managesUsers]
   );
   const lastReadAt = read.rows[0]?.last_read_at ?? null;
   const rows = await pool.query<{
     id: string; source: string; source_name: string; level: string; title: string; body: string; created_at: Date;
   }>(
     `SELECT id, source, source_name, level, title, body, created_at
-     FROM notifications WHERE ($2 OR NOT for_admins) ORDER BY created_at DESC LIMIT $1`,
-    [Math.min(Math.max(limit, 1), 100), managesUsers]
+     FROM notifications
+     WHERE ($2 OR NOT for_admins)
+       AND (created_at <= COALESCE((SELECT cleared_at FROM notification_reads WHERE user_id = $3), '-infinity')) = $4
+     ORDER BY created_at DESC LIMIT $1`,
+    [Math.min(Math.max(limit, 1), KEEP), managesUsers, userId, cleared]
   );
   const unread = await pool.query<{ n: string; level: string }>(
     `SELECT COUNT(*)::text AS n, level FROM notifications
@@ -138,6 +144,8 @@ export async function listNotifications(
       body: r.body,
       createdAt: r.created_at.toISOString(),
     })),
+    /** This person cleared messages that are still kept: the bell offers "Show cleared". */
+    hasCleared: read.rows[0]?.has_cleared ?? false,
     unreadCount,
     /** The most important unread message's level: the bell's colour. */
     unreadLevel,
@@ -153,6 +161,18 @@ export async function markAllNotificationsRead(userId: string): Promise<void> {
   );
 }
 
-export async function clearNotifications(): Promise<void> {
-  await getPool().query(`DELETE FROM notifications`);
+/**
+ * Empty this person's own list, up to and including the newest message they saw: one that came in meanwhile stays.
+ * Nothing is deleted; the cleared messages stay readable until newer ones push them out (KEEP).
+ */
+export async function clearNotifications(userId: string, newestSeen: string): Promise<void> {
+  await getPool().query(
+    `INSERT INTO notification_reads (user_id, last_read_at, cleared_at)
+       SELECT $1, created_at, created_at FROM notifications WHERE id = $2
+     ON CONFLICT (user_id) DO UPDATE SET
+       cleared_at = GREATEST(notification_reads.cleared_at, EXCLUDED.cleared_at),
+       last_read_at = GREATEST(notification_reads.last_read_at, EXCLUDED.last_read_at)`,
+    [userId, newestSeen]
+  );
+  publishChange("notifications");
 }

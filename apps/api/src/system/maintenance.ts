@@ -53,7 +53,7 @@ const ALLOWED = [
   /^\/api\/v1\/plugin-api\//, // plugins keep sending readings
   /^\/api\/v1\/plugin-host\//,
   /^\/api\/v1\/plugin-panels\//, // asking the AI assistant
-  /^\/api\/v1\/notifications\/read$/,
+  /^\/api\/v1\/notifications\/(read|clear)$/,
 ];
 
 function message(m: Maintenance): string {

@@ -2,6 +2,14 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.26.2 — 01/01/2027
+
+- **The bell stays where it is,** also when all notifications are read or cleared. The choice "Only with new messages" is gone; if you had it, the bell now always shows. "Never" still hides it.
+- **Cleared notifications can be read again:** open the bell and press Show cleared. Nexternel keeps the newest 500.
+- **Clear all empties only your own list.** Before, it deleted the notifications for everybody. Everyone can now clear their own.
+- **Safer against overload:** the part that carries the live values was renewed.
+- **Dose rate (µSv/h) shows two digits** after the point, on panels, dials and in charts, and has a status light: yellow above 0.5, red above 1. You can change both.
+
 ## V5.26.1 — 01/01/2027
 
 - **New: Security, with Arm Home and Arm Away.** Arm Home counts the doors and windows, Arm Away every sensor; you choose which sensor counts when. There is time to leave and time to come in, and both can be changed.

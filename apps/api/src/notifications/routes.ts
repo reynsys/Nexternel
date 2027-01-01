@@ -5,9 +5,9 @@ import { clearNotifications, listNotifications, markAllNotificationsRead } from 
 import { getBellTopics, getOfflineMinutes, setBellTopics, setOfflineMinutes } from "./topics.js";
 
 export const notificationsRoutes: FastifyPluginAsync = async (app) => {
-  app.get<{ Querystring: { limit?: string } }>("/api/v1/notifications", async (request, reply) => {
+  app.get<{ Querystring: { limit?: string; cleared?: string } }>("/api/v1/notifications", async (request, reply) => {
     if (!requireUser(request, reply)) return;
-    return listNotifications(request.user!.id, Number(request.query.limit ?? 30) || 30, hasPermission(request.user!, "manageUsers"));
+    return listNotifications(request.user!.id, Number(request.query.limit ?? 30) || 30, hasPermission(request.user!, "manageUsers"), request.query.cleared === "true");
   });
 
   app.post("/api/v1/notifications/read", async (request, reply) => {
@@ -16,9 +16,14 @@ export const notificationsRoutes: FastifyPluginAsync = async (app) => {
     return { ok: true };
   });
 
-  app.delete("/api/v1/notifications", async (request, reply) => {
-    if (!requirePermission(request, reply, "manageUsers")) return;
-    await clearNotifications();
+  /** Clear all: this person's own list only. `newest`: the newest message on their screen. */
+  app.post<{ Body: { newest?: unknown } }>("/api/v1/notifications/clear", async (request, reply) => {
+    if (!requireUser(request, reply)) return;
+    const newest = request.body?.newest;
+    if (typeof newest !== "string" || !/^[0-9a-f-]{36}$/i.test(newest)) {
+      return reply.code(400).send({ error: { code: "bad_request", message: "The newest message is missing" } });
+    }
+    await clearNotifications(request.user!.id, newest);
     return { ok: true };
   });
 

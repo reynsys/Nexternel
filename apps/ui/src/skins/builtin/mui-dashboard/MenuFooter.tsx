@@ -3,7 +3,7 @@ import Button from "@mui/material/Button";
 import Stack from "@mui/material/Stack";
 import LogoutIcon from "@mui/icons-material/Logout";
 import { NotificationBell } from "../../../components/NotificationBell";
-import { hasPermission, type RolePermissions } from "../../../lib/permissions";
+import { type RolePermissions } from "../../../lib/permissions";
 import { ButtonRow } from "../../../components/ButtonRow";
 import { AnywhereStatus } from "../../../components/AnywhereStatus";
 import { AppSettingsButton } from "../../../components/AppFrame";
@@ -38,7 +38,7 @@ export function MenuFooter({
         <Button variant="outlined" size="small" startIcon={<LogoutIcon fontSize="small" />} onClick={onLogout} sx={{ flex: 1 }}>
           Sign out
         </Button>
-        {bell ? <NotificationBell place="menu-bottom" canClear={hasPermission(permissions ?? null, "manageUsers", isAdmin)} /> : null}
+        {bell ? <NotificationBell place="menu-bottom" /> : null}
         {endButton}
       </ButtonRow>
     </Stack>
