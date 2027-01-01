@@ -12,6 +12,7 @@ import CalendarMonthOutlinedIcon from "@mui/icons-material/CalendarMonthOutlined
 import ChecklistRoundedIcon from "@mui/icons-material/ChecklistRounded";
 import RadioRoundedIcon from "@mui/icons-material/RadioRounded";
 import MapsHomeWorkOutlinedIcon from "@mui/icons-material/MapsHomeWorkOutlined";
+import ShieldRoundedIcon from "@mui/icons-material/ShieldRounded";
 import BoltRoundedIcon from "@mui/icons-material/BoltRounded";
 import MemoryIcon from "@mui/icons-material/Memory";
 import MeetingRoomOutlinedIcon from "@mui/icons-material/MeetingRoomOutlined";
@@ -52,6 +53,7 @@ const TYPE_ICON: Record<string, SvgIconComponent> = {
   "panel.radio": RadioRoundedIcon,
   "panel.floor-plan": MapsHomeWorkOutlinedIcon,
   "panel.energy-use": BoltRoundedIcon,
+  "panel.arm": ShieldRoundedIcon,
   "panel.system": MemoryIcon,
   "panel.rooms": MeetingRoomOutlinedIcon,
   "panel.devices": DevicesOtherOutlinedIcon,

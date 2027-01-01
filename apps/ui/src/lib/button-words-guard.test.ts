@@ -19,7 +19,7 @@ const SRC = join(dirname(fileURLToPath(import.meta.url)), "..");
 const BUTTONS = new Set(["Button", "LoadingButton"]);
 const POINTING = /\b(it|its|them|they|once)\b/i;
 /** Names and short forms that keep their capitals inside a button's words. */
-const NAMES = new Set(["Nexternel", "ESPHome", "Shelly", "Octopus", "Wi-Fi", "Wi‑Fi", "MQTT", "USB", "CCTV", "HUD", "IP", "PIN", "Web", "Authenticator", "QR", "Anywhere", "Google", "Play"]);
+const NAMES = new Set(["Nexternel", "ESPHome", "Shelly", "Octopus", "Wi-Fi", "Wi‑Fi", "MQTT", "USB", "CCTV", "HUD", "IP", "PIN", "Web", "Authenticator", "QR", "Anywhere", "Google", "Play", "Home", "Away"]);
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -50,7 +50,11 @@ function wordsOf(el: ts.JsxElement): string[] {
   return out.filter((w) => /[A-Za-z]/.test(w));
 }
 
+/** Arm / Disarm: the panel names what is open right above this button (agreed with Rey 01/01/2027). */
+const AGREED = new Set(["Arm without it", "Arm without them"]);
+
 function problem(words: string): string | null {
+  if (AGREED.has(words)) return null;
   if (POINTING.test(words)) return "points at something (it / its / them / they / once)";
   const rest = words.replace(/&amp;/g, "&").split(/\s+/).slice(1);
   const capital = rest.find((w) => /^[A-Z]/.test(w) && !NAMES.has(w.replace(/[^\w‑-]/g, "")) && w !== w.toUpperCase());

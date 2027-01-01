@@ -160,6 +160,16 @@ export const CORE_PANEL_REGISTRY: readonly PanelDefinition[] = [
     defaultSize: { w: 4, h: 4, minW: 2, minH: 2 },
   },
   {
+    kind: "panel.arm",
+    label: "Security",
+    description: "Arm and disarm, and the doors, windows and movement.",
+    scopeMode: "integration",
+    supportedKinds: [],
+    userSelectable: true,
+    sortOrder: 15,
+    defaultSize: { w: 6, h: 2, minW: 2, minH: 2 },
+  },
+  {
     kind: "panel.floor-plan",
     label: "Floor plan",
     description: "Your home drawn from its Areas, with its lamps.",

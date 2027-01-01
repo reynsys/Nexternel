@@ -1161,6 +1161,7 @@ figcaption { font-size: 14px; color: var(--soft); margin-top: 8px; }
           <li><span class="ui">Charts</span>: how a reading changes over time.</li>
           <li><span class="ui">Energy</span>: what your home uses and what it costs.</li>
           <li><span class="ui">Controls</span>: switches you can turn on and off.</li>
+          <li><span class="ui">Security</span>: arm and disarm, and the doors, windows and movement. See <a href="#settings-security">Security</a>.</li>
           <li><span class="ui">Cameras</span>: live pictures from your cameras.</li>
           <li><span class="ui">Floor plan</span>: your home drawn from its Areas, with its lamps.</li>
           <li><span class="ui">Clock</span>: the time and today's date.</li>
@@ -1623,6 +1624,7 @@ figcaption { font-size: 14px; color: var(--soft); margin-top: 8px; }
                   <li><span class="ui">Remote</span>: a <span class="ui">Button</span> on a Zigbee remote. It is there once you have one.</li>
                   <li><span class="ui">Time</span>: a time of day, on the days you choose.</li>
                   <li><span class="ui">Sunrise / sunset</span>: on the days you choose. The first time, type your <span class="ui">Town or postcode</span>; only this search needs the internet.</li>
+                  <li><span class="ui">Security</span>: becoming <span class="ui">Armed Home</span>, <span class="ui">Armed Away</span>, <span class="ui">Disarmed</span> or <span class="ui">Alarm</span>.</li>
                   <li><span class="ui">Press to Start</span>: a switch on a dashboard. See <a href="#automations-press">One press, several things</a>.</li>
                 </ul>
               </li>
@@ -1637,7 +1639,7 @@ figcaption { font-size: 14px; color: var(--soft); margin-top: 8px; }
             <p class="no">Step 3 of 5</p>
             <h3>Conditions: only if</h3>
             <ol>
-              <li>Press <span class="ui">Add a condition</span> and choose <span class="ui">Time</span>, <span class="ui">Reading</span> or <span class="ui">Switch</span>. For example only <span class="ui">From</span> 22:00 <span class="ui">Until</span> 07:00, or only while Holiday is off.</li>
+              <li>Press <span class="ui">Add a condition</span> and choose <span class="ui">Time</span>, <span class="ui">Reading</span>, <span class="ui">Switch</span> or <span class="ui">Security</span>. For example only <span class="ui">From</span> 22:00 <span class="ui">Until</span> 07:00, or only while Holiday is off.</li>
             </ol>
             <p class="later">Conditions are optional. When there are several, all must be so.</p>
           </div>
@@ -1864,6 +1866,42 @@ figcaption { font-size: 14px; color: var(--soft); margin-top: 8px; }
           </div>
           <figure><img src="/images/guide/set-notifications.webp" width="1320" height="1226" alt="The Notifications page" loading="lazy"></figure>
         </div>
+      </section>
+
+      <section class="part" id="settings-security">
+        <h3>Security</h3>
+        <p class="lead">Arm Nexternel when you go out or to bed. When a door opens or something moves, a siren and lights come on and your phones get a message. You need at least one door, motion or presence sensor in Nexternel.</p>
+        <div class="step">
+          <div>
+            <ol>
+              <li><span class="path">Settings → <span class="ui">Security</span> → <span class="ui">Choose sensors</span></span>.</li>
+              <li>Tick for each sensor when it counts: <span class="ui">Home</span> while you are in, <span class="ui">Away</span> while nobody is. Movement is usually only ticked under <span class="ui">Away</span>.</li>
+              <li>Tick <span class="ui">Time to come in</span> on the way you come in, such as the front door and the hall. Every other sensor sets the alarm off at once. Press <span class="ui">Save</span>.</li>
+              <li><span class="ui">Edit alarm</span>: the <span class="ui">Siren</span> (any switch in Nexternel) and how long it stays on, who gets the <span class="ui">Message to</span>, a <span class="ui">Camera picture</span> and the <span class="ui">Lights</span> to turn on.</li>
+              <li><span class="ui">Edit times</span>: <span class="ui">Time to leave</span> after Arm Away, and <span class="ui">Time to come in</span> before the alarm.</li>
+            </ol>
+          </div>
+          <figure><img src="/images/guide/set-security.webp" width="1320" height="893" alt="Settings, Security: Sensors, When the alarm goes off, Times, Codes and Activity" loading="lazy"></figure>
+        </div>
+        <div class="step">
+          <div>
+            <ol start="6">
+              <li>On a dashboard, add the <span class="ui">Security</span> panel.</li>
+              <li>Press <span class="ui">Arm Home</span> or <span class="ui">Arm Away</span>. If a door or window is open, or a sensor has no signal, the panel names it: close it, or press <span class="ui">Arm without it</span>.</li>
+              <li><span class="ui">Disarm</span> turns it off. <span class="ui">Siren off</span> only stops the siren.</li>
+            </ol>
+          </div>
+          <figure><img src="/images/guide/panel-security.webp" width="948" height="353" alt="The Security panel: Armed Away, with every sensor and the Disarm button" loading="lazy"></figure>
+        </div>
+        <h4>Codes</h4>
+        <p>A wall display asks for a code, your own phone or computer does not. Under <span class="ui">Edit codes</span> each person gets a code of their own, so <span class="ui">Activity</span> shows who it was. <span class="ui">Ask for a code on</span> chooses the accounts that ask. Such an account cannot change Security. Give a wall display a role that is not Administrator.</p>
+        <h4>Good to know</h4>
+        <ul class="groups">
+          <li>It works only while the Nexternel server is on. Messages away from home need the internet there and at home.</li>
+          <li>A sensor without a signal for 2 minutes while armed is shown in orange and sent as a message. A battery sensor is noticed later.</li>
+          <li>Press <span class="ui">Arm Home</span> yourself and open a door once, so you know that the siren and the message come.</li>
+        </ul>
+        <div class="box"><h4>Not a certified alarm</h4><p>It does not call the police, and an insurer may ask for a certified alarm system. Smoke, gas and water alarms are not part of Security. Always have separate smoke and gas alarms that work by themselves.</p></div>
       </section>
 
       <section class="part" id="energy">

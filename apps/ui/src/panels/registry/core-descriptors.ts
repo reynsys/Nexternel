@@ -55,6 +55,7 @@ function rendererForCoreKind(kind: string): {
     kind === "panel.radio" ||
     kind === "panel.floor-plan" ||
     kind === "panel.energy-use" ||
+    kind === "panel.arm" ||
     kind === "panel.clock" ||
     kind === "panel.devices" ||
     kind === "panel.system" ||
@@ -74,6 +75,7 @@ function discoveryCategoryForCoreKind(kind: string): PanelCategoryId {
   switch (kind) {
 
     case "panel.controls":
+    case "panel.arm":
 
       return "controls";
 

@@ -201,6 +201,7 @@ apps/api/src/lib/server-temperature.ts
 apps/api/src/lists/routes.ts
 apps/api/src/lists/store.ts
 apps/api/src/live/act.ts
+apps/api/src/live/camera-picture.ts
 apps/api/src/live/changes.test.ts
 apps/api/src/live/changes.ts
 apps/api/src/live/known-items.ts
@@ -306,6 +307,11 @@ apps/api/src/routes/users.ts
 apps/api/src/routes/weather.ts
 apps/api/src/routes/zherodius.ts
 apps/api/src/routes/zigbee.ts
+apps/api/src/security/engine.test.ts
+apps/api/src/security/engine.ts
+apps/api/src/security/routes.ts
+apps/api/src/security/service.ts
+apps/api/src/security/store.ts
 apps/api/src/shelly/migrate-prefixes.ts
 apps/api/src/shelly/models.ts
 apps/api/src/shelly/notify.ts
@@ -507,6 +513,7 @@ apps/ui/src/components/radio/RadioSoundDialog.tsx
 apps/ui/src/components/ReadingList.tsx
 apps/ui/src/components/RoomMenu.tsx
 apps/ui/src/components/SectionGrid.tsx
+apps/ui/src/components/security/CodeWindow.tsx
 apps/ui/src/components/Segmented.tsx
 apps/ui/src/components/side-panel/SidePanelButtons.tsx
 apps/ui/src/components/side-panel/SidePanel.tsx
@@ -683,6 +690,8 @@ apps/ui/src/lib/radio/player.ts
 apps/ui/src/lib/room-nav.test.ts
 apps/ui/src/lib/room-nav.ts
 apps/ui/src/lib/sample-data.tsx
+apps/ui/src/lib/security-view.test.ts
+apps/ui/src/lib/security-view.ts
 apps/ui/src/lib/slot-bindings.ts
 apps/ui/src/lib/status-light-show.test.ts
 apps/ui/src/lib/status-light-show.ts
@@ -779,6 +788,7 @@ apps/ui/src/pages/admin/settings/plugins/PluginActivityView.tsx
 apps/ui/src/pages/admin/settings/plugins/PluginPermissionsForm.tsx
 apps/ui/src/pages/admin/settings/plugins/PluginRow.tsx
 apps/ui/src/pages/admin/settings/plugins/PluginSettingsForm.tsx
+apps/ui/src/pages/admin/settings/SecuritySettingsPage.tsx
 apps/ui/src/pages/admin/settings/SettingsIndexRedirect.tsx
 apps/ui/src/pages/admin/settings/SettingsLayout.tsx
 apps/ui/src/pages/admin/settings/settings-nav.ts
@@ -849,6 +859,7 @@ apps/ui/src/panels/responsive/thresholds.ts
 apps/ui/src/panels/responsive/types.ts
 apps/ui/src/panels/RoomsPanel.tsx
 apps/ui/src/panels/section-grid-feedback.test.ts
+apps/ui/src/panels/SecurityPanel.tsx
 apps/ui/src/panels/semantic/classify.ts
 apps/ui/src/panels/semantic/compose.ts
 apps/ui/src/panels/semantic/GenericSemanticPanel.tsx
@@ -1102,6 +1113,7 @@ docs/images/guide/mqtt-messages.webp
 docs/images/guide/mqtt-readings.webp
 docs/images/guide/nest-start.webp
 docs/images/guide/octopus-settings.webp
+docs/images/guide/panel-security.webp
 docs/images/guide/pi-imager-chosen.webp
 docs/images/guide/pi-imager-custom.webp
 docs/images/guide/pi-imager-device.webp
@@ -1125,6 +1137,7 @@ docs/images/guide/set-backup.webp
 docs/images/guide/set-general.webp
 docs/images/guide/set-help.webp
 docs/images/guide/set-notifications.webp
+docs/images/guide/set-security.webp
 docs/images/guide/set-system.webp
 docs/images/guide/setup-account.webp
 docs/images/guide/setup-first-dashboard.webp
@@ -1207,6 +1220,8 @@ packages/domain/src/panel-registry.ts
 packages/domain/src/panel-scope.test.ts
 packages/domain/src/panel-scope.ts
 packages/domain/src/passwords.ts
+packages/domain/src/security.test.ts
+packages/domain/src/security.ts
 packages/domain/src/status-light.test.ts
 packages/domain/src/status-light.ts
 packages/domain/src/system.ts

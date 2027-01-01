@@ -10,6 +10,7 @@ import { exportLists, type ExportedList } from "../lists/store.js";
 import { exportFloorPlan } from "../floor-plan/store.js";
 import type { FloorPlan } from "@nexternel/domain";
 import { exportEnergy, type ExportedEnergy } from "../energy/backup.js";
+import { exportSecurity, type ExportedSecurity } from "../security/store.js";
 import { exportRadio, type ExportedRadio } from "../radio/store.js";
 import { getHome, getPlace, getTermsRecord, type HomePlace } from "../system/home.js";
 import { getPool } from "../db.js";
@@ -129,6 +130,8 @@ export type DomainExport = {
   calculated?: { deviceId: string; op: CalcOp; whenMissing: CalcWhenMissing; sources: string[] }[];
   /** Meters, prices, and what was used (versions after V5.17.1). */
   energy?: ExportedEnergy;
+  /** Security: sensors, siren, times, and the codes (versions after V5.25.3). */
+  security?: ExportedSecurity;
   integrations: {
     octopus: ExportedOctopus | null;
     /** Installed plugins (V5.2.86+). Secret settings are stored readable here — the backup itself is encrypted. */
@@ -373,6 +376,7 @@ export async function exportDomain(): Promise<DomainExport> {
     radio: await exportRadio(),
     calculated: (await listCalculated()).map(({ deviceId, op, whenMissing, sources }) => ({ deviceId, op, whenMissing, sources })),
     energy: await exportEnergy(),
+    security: await exportSecurity(),
   });
 }
 

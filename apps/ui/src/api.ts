@@ -1,4 +1,4 @@
-import type { AutomationDefinition, AutomationWords, FloorPlan } from "@nexternel/domain";
+import type { AutomationDefinition, AutomationWords, FloorPlan, SecurityConfig, SecurityMode, SecurityNow, SecurityProblem } from "@nexternel/domain";
 import { pushDiagnosticError } from "./diagnostics/errorRing";
 import type { CameraPlay } from "./lib/camera-player";
 import { dashboardHistoryScheduler } from "./lib/dashboard-data-runtime/history-scheduler";
@@ -1116,6 +1116,18 @@ export const api = {
   generalChange: (change: Partial<General>) => apiFetch<{ general: General }>("/api/v1/general", { method: "PUT", body: JSON.stringify(change) }),
   /** Energy panels: use and cost in a period; the power now. */
   energyUse: (period: EnergyPeriod, date: string | null, compare = false) => apiFetch<EnergyUse>(`/api/v1/energy/use?period=${period}${date ? `&date=${date}` : ""}${compare ? "&compare=1" : ""}`),
+  /** Arm / Disarm. */
+  security: () => apiFetch<SecurityNow>("/api/v1/security"),
+  securityArm: (body: { mode: SecurityMode; without?: string[]; code?: string }) => apiFetch<{ problems: SecurityProblem[] }>("/api/v1/security/arm", { method: "POST", body: JSON.stringify(body) }),
+  securityDisarm: (code?: string) => apiFetch<{ ok: true }>("/api/v1/security/disarm", { method: "POST", body: JSON.stringify({ code }) }),
+  securitySirenOff: (code?: string) => apiFetch<{ ok: true }>("/api/v1/security/siren-off", { method: "POST", body: JSON.stringify({ code }) }),
+  /** Settings → Security. */
+  securitySettings: () => apiFetch<SecuritySettings>("/api/v1/security/settings"),
+  securityChange: (change: Partial<SecurityConfig>) => apiFetch<{ ok: true }>("/api/v1/security/settings", { method: "PUT", body: JSON.stringify(change) }),
+  /** null removes it. */
+  securityCode: (userId: string, code: string | null) =>
+    apiFetch<{ ok: true }>(`/api/v1/security/codes/${encodeURIComponent(userId)}`, code === null ? { method: "DELETE" } : { method: "PUT", body: JSON.stringify({ code }) }),
+
   energyNow: () => apiFetch<EnergyNow>("/api/v1/energy/now"),
   /** Settings → Energy. */
   energySettings: () => apiFetch<EnergySettings>("/api/v1/energy/settings"),
@@ -2914,6 +2926,19 @@ export type EnergySource = EnergySourceBody & {
   since: string | null;
 };
 export type EnergyReading = { id: string; device: string; name: string; unit: string | null; value: number | null };
+export type SecurityChoice = { id: string; name: string; area: string | null; device: string; kind: string };
+export type SecuritySettings = {
+  config: SecurityConfig;
+  sensors: SecurityChoice[];
+  sirens: SecurityChoice[];
+  lights: SecurityChoice[];
+  people: { id: string; name: string; phones: number }[];
+  cameras: { id: string; name: string }[];
+  /** Everyone who can sign in; `asks`: must type a code. */
+  accounts: { id: string; name: string; wall: boolean; code: boolean; asks: boolean; you: boolean }[];
+  armed: boolean;
+};
+
 export type EnergySettings = {
   currency: string;
   /** Prices and costs are shown; false: only the use. */
@@ -3277,7 +3302,7 @@ export const radioLogoUrl = (uuid: string) => apiUrl(`/api/v1/radio/logo/${encod
 export type ListSummary = { id: string; name: string; open: number; done: number };
 export type ListItem = { id: string; text: string; done: boolean; addedBy: string | null; addedAt: string; doneAt: string | null };
 export type ListWithItems = { id: string; name: string; items: ListItem[] };
-export type ActivityKind = "device" | "switch" | "update" | "dashboard" | "system" | "automation" | "list";
+export type ActivityKind = "device" | "switch" | "update" | "dashboard" | "system" | "automation" | "security" | "list";
 export type ActivityEntry = { at: string; kind: ActivityKind; deviceId: string | null; device: string | null; text: string; who: string | null; /** An automation's entry: its name, how it went, and what each item did. */ automation?: string | null; result?: "ok" | "problem" | "stopped" | null; detail?: string | null };
 
 /** A board's health report (every minute, and on Check now). */

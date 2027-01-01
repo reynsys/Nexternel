@@ -2,6 +2,17 @@
 
 Versions are numbered **V{generation}.{major update}.{fix}**: the middle number goes up with each major update that brings new features, the last with each fix, starting at 1. Newest first.
 
+## V5.26.1 — 01/01/2027
+
+- **New: Security, with Arm Home and Arm Away.** Arm Home counts the doors and windows, Arm Away every sensor; you choose which sensor counts when. There is time to leave and time to come in, and both can be changed.
+- **When the alarm goes off:** the siren (any switch in Nexternel) and the lights you choose come on, and the phones you choose get a message. The siren stops by itself after the minutes you set.
+- **A Security panel for dashboards** shows whether it is armed, since when, who did it, and every sensor. If something is open when you arm, it says what.
+- **Everyone their own code,** asked on your wall displays and not on your own phone or computer.
+- **A sensor without a signal is reported** while Nexternel is armed, on the panel and by a message.
+- **Automations can use it:** for example, turn off all lights when Security becomes Armed Away.
+
+Choose your sensors in Settings → Security, then add the Security panel to a dashboard. Security needs the Nexternel server running. It is not a certified alarm system and does not call the police. Smoke, gas and water alarms are not part of it: always have separate smoke and gas alarms that work by themselves.
+
 ## V5.25.3 — 31/12/2026
 
 - **GPS Tracker panel: more map, clearer information.** The information is a neat table with larger letters and takes less of the panel.

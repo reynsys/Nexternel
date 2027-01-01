@@ -1,30 +1,32 @@
 import { useCallback, useEffect, useState } from "react";
-import { automationItemIds } from "@nexternel/domain";
+import { automationItemIds, securityItemIds } from "@nexternel/domain";
 import { api } from "../../../api";
 import { useLiveChanges } from "../../../lib/live-changes";
 
 type ItemIds = readonly (string | null | undefined)[];
+/** The names of the automations that use any of these items, and whether Security does. */
+export type UsedBy = { automations: string[]; security: boolean };
 
-/** The names of the automations that use any of these items. */
-export async function automationsUsing(itemIds: ItemIds): Promise<string[]> {
-  const { automations } = await api.automations();
-  return automations.filter((a) => automationItemIds(a.definition).some((id) => itemIds.includes(id))).map((a) => a.name);
+export async function usedBy(itemIds: ItemIds): Promise<UsedBy> {
+  const [{ automations }, { config }] = await Promise.all([api.automations(), api.securitySettings()]);
+  const uses = (ids: readonly string[]) => ids.some((id) => itemIds.includes(id));
+  return { automations: automations.filter((a) => uses(automationItemIds(a.definition))).map((a) => a.name), security: uses(securityItemIds(config)) };
 }
 
 /** The same, kept up to date (null: not known yet, or no items). */
-export function useAutomationsUsing(itemIds: ItemIds): string[] | null {
+export function useUsedBy(itemIds: ItemIds): UsedBy | null {
   const key = itemIds.filter(Boolean).join(" ");
-  const [names, setNames] = useState<string[] | null>(null);
+  const [used, setUsed] = useState<UsedBy | null>(null);
   const load = useCallback(() => {
     if (!key) return;
-    void automationsUsing(key.split(" "))
-      .then(setNames)
+    void usedBy(key.split(" "))
+      .then(setUsed)
       .catch(() => undefined);
   }, [key]);
   useEffect(() => {
-    setNames(null);
+    setUsed(null);
     load();
   }, [load]);
-  useLiveChanges(["automations"], load, Boolean(key));
-  return names;
+  useLiveChanges(["automations", "security"], load, Boolean(key));
+  return used;
 }

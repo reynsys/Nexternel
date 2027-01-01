@@ -57,6 +57,7 @@ const TYPE_LABELS: Record<GeneralWidgetType, string> = {
   radio: "Radio",
   floor_plan: "Floor plan",
   energy_use: "Energy",
+  security: "Security",
   clock: "Clock",
   weather: "Weather",
   system_info: "System",

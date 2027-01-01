@@ -6,7 +6,7 @@ import { useSwitchControl } from "../../../widgets/switch/useSwitchControl";
 import { InfoCard } from "./DeviceBits";
 import type { ReadingToEdit } from "./ReadingSettingsDialog";
 import { devicesOutlinedButton } from "./devices-panel-styles";
-import { useAutomationsUsing } from "./use-automations-using";
+import { useUsedBy } from "./use-automations-using";
 
 /** A Nexternel switch's page: its position now, and the automations that use it. */
 export function NexternelSwitchPage({
@@ -22,7 +22,8 @@ export function NexternelSwitchPage({
   onEditReading: (reading: ReadingToEdit) => void;
 }) {
   const relay = device.relays[0] ?? null;
-  const usedIn = useAutomationsUsing([relay?.capabilityId]);
+  const used = useUsedBy([relay?.capabilityId]);
+  const usedIn = used && [...used.automations.map((name) => ({ name, what: "Automation" })), ...(used.security ? [{ name: "Security", what: "Siren or light" }] : [])];
   // The page's values are read again at once: a press made on this screen is not announced back to it.
   const { on, error, toggle } = useSwitchControl(item, false, () => announceLocalChange("capabilities"));
   return (
@@ -54,20 +55,20 @@ export function NexternelSwitchPage({
         <InfoCard title="Used in">
           {usedIn === null ? null : usedIn.length ? (
             <Box sx={{ "& > * + *": { borderTop: 1, borderColor: "divider" } }}>
-              {usedIn.map((name, i) => (
+              {usedIn.map(({ name, what }, i) => (
                 <Box key={i} sx={{ display: "flex", justifyContent: "space-between", gap: 2, py: 1 }}>
                   <Typography variant="body2" sx={{ minWidth: 0, overflowWrap: "anywhere" }}>
                     {name}
                   </Typography>
                   <Typography variant="body2" color="text.secondary" sx={{ flexShrink: 0 }}>
-                    Automation
+                    {what}
                   </Typography>
                 </Box>
               ))}
             </Box>
           ) : (
             <Typography variant="body2" color="text.secondary">
-              No automations
+              Nothing
             </Typography>
           )}
         </InfoCard>

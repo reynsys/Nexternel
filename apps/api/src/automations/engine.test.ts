@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { parseAutomation, type AutomationAction } from "@nexternel/domain";
+import { parseAutomation, type AutomationAction, type SecurityState } from "@nexternel/domain";
 import { AutomationEngine, emptyState, LOOP_RUNS, LOST_READING_MS, type AutomationState, type EngineDeps, type Known } from "./engine.js";
 import { sunTimes } from "./sun.js";
 
@@ -25,6 +25,7 @@ function home(start = at(12)) {
     who: null as string | null,
     timers: new Map<string, number>(),
     place: true,
+    security: "disarmed" as SecurityState,
   };
   const key = (a: AutomationAction) => (a.type === "switch" ? `${a.itemId} ${a.on ? "on" : "off"}` : a.type === "control" ? `${a.itemId} ${JSON.stringify(a.change)}` : "");
   const deps: EngineDeps = {
@@ -53,6 +54,7 @@ function home(start = at(12)) {
     changed: () => {},
     sun: () => ({ sunrise: at(8), sunset: at(15, 53) }),
     hasPlace: () => h.place,
+    security: () => h.security,
   };
   let engine = new AutomationEngine(deps);
   let rows: { id: string; name: string; enabled: boolean; definition: ReturnType<typeof parseAutomation>; changedAt: number }[] = [];
@@ -650,4 +652,31 @@ test("a remote button: a Condition that is not so stops it, and is written down;
   assert.match(t.h.log[0]!, /^a stopped: Did not run\. remote: Single · Not between 22:00 and 07:00$/);
   t.add("b", { ...onRemote("single", true), when: { type: "remote", itemId: "gone", press: "single" } });
   assert.equal(t.engine.status("b")!.kind, "problem");
+});
+
+test("Security starts an automation when it becomes what is asked, and can be a condition", async () => {
+  const t = home();
+  t.add("leave", { when: { type: "security", is: "away" }, then: [{ type: "switch", itemId: "light", on: false }] });
+  t.add("night", { when: { type: "press" }, onlyIf: [{ type: "security", is: "home" }], then: [{ type: "switch", itemId: "fan", on: true }] });
+  const become = async (is: SecurityState) => {
+    t.h.security = is;
+    t.engine.securityChanged();
+    await flush();
+  };
+  await t.pass(5000);
+  assert.deepEqual(t.h.sent, []);
+  await become("home");
+  assert.deepEqual(t.h.sent, []);
+  await become("away");
+  assert.deepEqual(t.h.sent, ["light off"]);
+  await become("home");
+  await t.engine.setButton("night", true, "Rey");
+  await flush();
+  assert.deepEqual(t.h.sent, ["light off", "fan on"]);
+  t.h.sent.length = 0;
+  await become("disarmed");
+  await t.engine.setButton("night", false, "Rey");
+  await t.engine.setButton("night", true, "Rey");
+  await flush();
+  assert.equal(t.h.sent.includes("fan on"), false);
 });

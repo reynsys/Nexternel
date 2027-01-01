@@ -16,13 +16,14 @@ import {
   shownUnit,
   toShown,
   type Measure,
+  type SecurityState,
 } from "@nexternel/domain";
 import type { Capability } from "../../../api";
 import { isInternalRelayEntity } from "../../../lib/capability-labels";
 
-export type WhenKind = "reading" | "switch" | "remote" | "time" | "sun" | "press";
-export type DraftWhen = { kind: WhenKind; itemId: string; /** A remote's button. */ press: string; is: "above" | "below"; yes: boolean; value: string; forMin: string; at: string; event: "sunrise" | "sunset"; days: number[] };
-export type DraftCheck = { key: number; kind: "time" | "reading" | "switch"; from: string; until: string; itemId: string; is: "above" | "below"; yes: boolean; value: string };
+export type WhenKind = "reading" | "switch" | "security" | "remote" | "time" | "sun" | "press";
+export type DraftWhen = { kind: WhenKind; itemId: string; /** A remote's button. */ press: string; is: "above" | "below"; yes: boolean; value: string; forMin: string; at: string; event: "sunrise" | "sunset"; days: number[]; security: SecurityState };
+export type DraftCheck = { key: number; kind: "time" | "reading" | "switch" | "security"; security: SecurityState; from: string; until: string; itemId: string; is: "above" | "below"; yes: boolean; value: string };
 /**
  * What an item is told: one of the choices of `actionsFor`, with its number when it takes one.
  * A message (`notify`): its words, who it goes to (`to`, empty = everyone), a camera's picture, and
@@ -35,12 +36,12 @@ export type Draft = { id: string | null; name: string; when: DraftWhen; onlyIf: 
 let keys = 0;
 export const nextKey = () => ++keys;
 
-export const newCheck = (): DraftCheck => ({ key: nextKey(), kind: "time", from: "22:00", until: "07:00", itemId: "", is: "above", yes: true, value: "" });
+export const newCheck = (): DraftCheck => ({ key: nextKey(), kind: "time", security: "away", from: "22:00", until: "07:00", itemId: "", is: "above", yes: true, value: "" });
 export const newAction = (notify = false): DraftAction => ({ key: nextKey(), notify, text: "", to: [], picture: "", hasButton: false, itemId: "", do: "", value: "", cover: "" });
 export const newDraft = (): Draft => ({
   id: null,
   name: "",
-  when: { kind: "reading", itemId: "", press: "", is: "above", yes: true, value: "", forMin: "5", at: "07:00", event: "sunset", days: [...ALL_DAYS] },
+  when: { kind: "reading", itemId: "", press: "", is: "above", yes: true, value: "", forMin: "5", at: "07:00", event: "sunset", days: [...ALL_DAYS], security: "away" },
   onlyIf: [],
   then: [],
   after: { type: "stay", min: "10", at: "23:00", value: "", forMin: "5" },
@@ -137,12 +138,16 @@ export function toDefinition(d: Draft, caps: Map<string, Capability>): Automatio
           ? { type: "remote", itemId: w.itemId, press: w.press }
         : w.kind === "press"
           ? { type: "press" }
+        : w.kind === "security"
+          ? { type: "security", is: w.security }
         : w.kind === "switch" || !isNumber(caps.get(w.itemId))
           ? { type: w.kind === "switch" ? "switch" : "state", itemId: w.itemId, is: w.yes, forMin: num(w.forMin) }
           : { type: "reading", itemId: w.itemId, is: w.is, value: kept(w.value, caps.get(w.itemId)), forMin: num(w.forMin) };
   const onlyIf = d.onlyIf.map((c) =>
     c.kind === "time"
       ? { type: "time", from: c.from, until: c.until }
+      : c.kind === "security"
+        ? { type: "security", is: c.security }
       : c.kind === "reading" && isNumber(caps.get(c.itemId))
         ? { type: "reading", itemId: c.itemId, is: c.is, value: kept(c.value, caps.get(c.itemId)) }
         : { type: "state", itemId: c.itemId, is: c.yes }
@@ -186,6 +191,7 @@ export function fromAutomation(a: { id: string; name: string; definition: Automa
   if (w.type === "time") Object.assign(when, { kind: "time", at: w.at, days: w.days });
   else if (w.type === "sun") Object.assign(when, { kind: "sun", event: w.event, days: w.days });
   else if (w.type === "press") Object.assign(when, { kind: "press" });
+  else if (w.type === "security") Object.assign(when, { kind: "security", security: w.is });
   else if (w.type === "remote") Object.assign(when, { kind: "remote", itemId: w.itemId, press: w.press });
   else {
     Object.assign(when, { kind: w.type === "switch" ? "switch" : "reading", itemId: w.itemId, forMin: String(w.forMin) });
@@ -198,6 +204,7 @@ export function fromAutomation(a: { id: string; name: string; definition: Automa
     onlyIf: onlyIf.map((c) => {
       const base = newCheck();
       if (c.type === "time") return { ...base, from: c.from, until: c.until };
+      if (c.type === "security") return { ...base, kind: "security", security: c.is };
       if (c.type === "reading") return { ...base, kind: "reading", itemId: c.itemId, is: c.is, value: boxOf(c.value, caps.get(c.itemId)) };
       const cap = caps.get(c.itemId);
       return { ...base, kind: cap && isOnOff(cap) ? "switch" : "reading", itemId: c.itemId, yes: c.is };

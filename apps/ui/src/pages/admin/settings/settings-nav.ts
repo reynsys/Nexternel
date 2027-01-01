@@ -5,6 +5,7 @@ import MemoryRoundedIcon from "@mui/icons-material/MemoryRounded";
 import NotificationsRoundedIcon from "@mui/icons-material/NotificationsRounded";
 import PeopleRoundedIcon from "@mui/icons-material/PeopleRounded";
 import SettingsBackupRestoreRoundedIcon from "@mui/icons-material/SettingsBackupRestoreRounded";
+import ShieldRoundedIcon from "@mui/icons-material/ShieldRounded";
 import TuneRoundedIcon from "@mui/icons-material/TuneRounded";
 import type { PermissionKey } from "../../../lib/permissions";
 
@@ -22,6 +23,7 @@ export const SETTINGS_TABS: {
   { label: "System", segment: "system", icon: MemoryRoundedIcon, permission: "viewSystem" },
   { label: "Users", segment: "users", icon: PeopleRoundedIcon, permission: "manageUsers" },
   { label: "Notifications", segment: "notifications", icon: NotificationsRoundedIcon, permission: "viewSystem" },
+  { label: "Security", segment: "security", icon: ShieldRoundedIcon, permission: "viewSystem" },
   { label: "Energy", segment: "energy", icon: BoltRoundedIcon, permission: "viewSystem" },
   { label: "Backup & Restore", segment: "backup", icon: SettingsBackupRestoreRoundedIcon, permission: "manageUsers" },
 ];

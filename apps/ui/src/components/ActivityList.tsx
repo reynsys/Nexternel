@@ -12,6 +12,7 @@ import WarningAmberRoundedIcon from "@mui/icons-material/WarningAmberRounded";
 import DashboardRoundedIcon from "@mui/icons-material/DashboardRounded";
 import SettingsSuggestRoundedIcon from "@mui/icons-material/SettingsSuggestRounded";
 import ChecklistRoundedIcon from "@mui/icons-material/ChecklistRounded";
+import ShieldRoundedIcon from "@mui/icons-material/ShieldRounded";
 import { api, type ActivityEntry, type ActivityKind } from "../api";
 import { useLiveChanges } from "../lib/live-changes";
 import { fullDate } from "../lib/full-date";
@@ -23,6 +24,7 @@ const KIND: Record<ActivityKind, { label: string; icon: SvgIconComponent }> = {
   update: { label: "Updates", icon: SystemUpdateAltRoundedIcon },
   dashboard: { label: "Dashboards", icon: DashboardRoundedIcon },
   automation: { label: "Automations", icon: AutoModeRoundedIcon },
+  security: { label: "Security", icon: ShieldRoundedIcon },
   list: { label: "Lists", icon: ChecklistRoundedIcon },
   system: { label: "Nexternel", icon: SettingsSuggestRoundedIcon },
 };
@@ -35,7 +37,7 @@ const RESULT = {
 } as const;
 
 /** Words that mean something went wrong, shown in the warning colour. */
-const BAD = /offline|failed|lost|restarted|could not/i;
+const BAD = /offline|failed|lost|restarted|could not|^alarm:|no signal|wrong code|did not/i;
 
 /** The day heading in full ("Saturday 21 November 2026"), never "Today": see lib/full-date. */
 function dayLabel(iso: string): string {
@@ -47,8 +49,8 @@ function dayLabel(iso: string): string {
  * (for switches turned from Nexternel and dashboards). Filter by kind (`showFilters`) or one device;
  * or one automation; new entries appear by themselves; Show older pages back.
  */
-export function ActivityList({ deviceId, automationId, showFilters = true, pageSize = 100 }: { deviceId?: string; automationId?: string; showFilters?: boolean; pageSize?: number }) {
-  const [kind, setKind] = useState<ActivityKind | "">("");
+export function ActivityList({ kind: only, deviceId, automationId, showFilters = true, pageSize = 100 }: { /** One kind only. */ kind?: ActivityKind; deviceId?: string; automationId?: string; showFilters?: boolean; pageSize?: number }) {
+  const [kind, setKind] = useState<ActivityKind | "">(only ?? "");
   const [entries, setEntries] = useState<ActivityEntry[] | null>(null);
   const [more, setMore] = useState(false);
   const [error, setError] = useState<string | null>(null);

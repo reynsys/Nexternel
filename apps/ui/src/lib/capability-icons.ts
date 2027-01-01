@@ -7,6 +7,7 @@ import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
 import ChecklistRoundedIcon from "@mui/icons-material/ChecklistRounded";
 import RadioRoundedIcon from "@mui/icons-material/RadioRounded";
 import MapsHomeWorkOutlinedIcon from "@mui/icons-material/MapsHomeWorkOutlined";
+import ShieldRoundedIcon from "@mui/icons-material/ShieldRounded";
 import BoltRoundedIcon from "@mui/icons-material/BoltRounded";
 import DevicesOtherIcon from "@mui/icons-material/DevicesOther";
 import MemoryIcon from "@mui/icons-material/Memory";
@@ -77,6 +78,7 @@ const KIND_ICONS: Record<string, SvgIconComponent> = {
   "panel.radio": RadioRoundedIcon,
   "panel.floor-plan": MapsHomeWorkOutlinedIcon,
   "panel.energy-use": BoltRoundedIcon,
+  "panel.arm": ShieldRoundedIcon,
   "panel.weather": CloudIcon,
   "panel.system": MemoryIcon,
   "panel.rooms": MeetingRoomIcon,

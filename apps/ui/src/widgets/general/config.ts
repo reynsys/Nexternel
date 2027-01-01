@@ -6,6 +6,7 @@ export const GENERAL_WIDGET_TYPES = [
   "radio",
   "floor_plan",
   "energy_use",
+  "security",
   "clock",
   "weather",
   "system_info",
@@ -93,6 +94,8 @@ export function generalDefaultSize(type: GeneralWidgetType): { w: number; h: num
       return { w: 3, h: 4 };
     case "floor_plan":
       return { w: 6, h: 5 };
+    case "security":
+      return { w: 6, h: 2 };
     case "energy_use":
       return { w: 4, h: 4 };
     case "weather":

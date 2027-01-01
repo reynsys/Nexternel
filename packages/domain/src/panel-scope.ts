@@ -12,6 +12,8 @@ export const PANEL_KINDS = [
   "panel.list",
   "panel.radio",
   "panel.energy-use",
+  /** Security (Arm / Disarm); "panel.security" is the name of a retired kind. */
+  "panel.arm",
   "panel.clock",
   "panel.devices",
   "panel.system",

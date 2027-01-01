@@ -100,6 +100,9 @@ import { esphomeGateRoutes } from "./esphome/gate.js";
 import { boardUpdateRoutes } from "./devices/board-update-routes.js";
 import { activityRoutes } from "./activity/routes.js";
 import { automationRoutes } from "./automations/routes.js";
+import { securityRoutes } from "./security/routes.js";
+import { security } from "./security/service.js";
+import { ensureSecuritySchema } from "./security/store.js";
 import { ensureAutomationSchema } from "./automations/store.js";
 import { listRoutes } from "./lists/routes.js";
 import { ensureListSchema } from "./lists/store.js";
@@ -218,6 +221,7 @@ await app.register(async (api) => {
   await api.register(boardUpdateRoutes);
   await api.register(activityRoutes);
   await api.register(automationRoutes);
+  await api.register(securityRoutes);
   await api.register(listRoutes);
   await api.register(radioRoutes);
   await api.register(updateRoutes);
@@ -267,6 +271,7 @@ try {
   await ensureEnergySchema();
   await ensureActivitySchema();
   await ensureAutomationSchema();
+  await ensureSecuritySchema();
   await ensureListSchema();
   await ensureFloorPlanSchema();
   await ensureRadioSchema();
@@ -499,6 +504,7 @@ try {
   await startNexternelSwitches();
   // Before the automations: an item with a timer is not turned off by Reset.
   await switchTimers.start(app.log);
+  await security.start(app.log);
   await automations.start(app.log);
   startUpdateChecks();
   startLogKeeper(app.log);

@@ -6,13 +6,14 @@ export function calculatedUsing(devices: readonly Pick<DeviceRecord, "name" | "c
   return usedInText("calculated reading", names);
 }
 
-/** Everything the owner should know of before these items go: calculated readings, then automations. */
+/** Everything the owner should know of before these items go: calculated readings, then automations and Security. */
 export function itemsUsedIn(
   devices: Parameters<typeof calculatedUsing>[0],
   itemIds: Parameters<typeof calculatedUsing>[1],
-  automationNames: readonly string[]
+  automationNames: readonly string[],
+  security = false
 ): string | null {
-  return [calculatedUsing(devices, itemIds), usedInText("automation", automationNames)].filter(Boolean).join(" ") || null;
+  return [calculatedUsing(devices, itemIds), usedInText("automation", automationNames), security ? "Used in Security." : null].filter(Boolean).join(" ") || null;
 }
 
 /** "Used in the automations Morning heating and Porch light."; null when there are none. */

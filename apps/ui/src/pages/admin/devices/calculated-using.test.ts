@@ -17,4 +17,5 @@ test("the Remove window names the calculated readings and the automations", () =
   assert.equal(itemsUsedIn(devices, ["a"], ["Porch light", "Night"]), "Used in the calculated reading Plugs. Used in the automations Porch light and Night.");
   assert.equal(itemsUsedIn(devices, ["b"], ["Porch light"]), "Used in the automation Porch light.");
   assert.equal(itemsUsedIn(devices, ["b"], []), null);
+  assert.equal(itemsUsedIn(devices, ["b"], ["Porch light"], true), "Used in the automation Porch light. Used in Security.");
 });

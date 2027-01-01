@@ -24,6 +24,7 @@ export type ChangeTopic =
   | "notifications"
   | "activity"
   | "automations"
+  | "security"
   | "calendar"
   | "lists"
   | "energy"

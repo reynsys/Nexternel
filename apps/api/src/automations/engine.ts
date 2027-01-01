@@ -15,7 +15,7 @@
  *
  * Everything outside (clock, database, devices, bell) comes in through EngineDeps, so tests drive time.
  */
-import { pressWord, undoOf, type AutomationAction, type AutomationCheck, type AutomationDefinition, type AutomationNotify, roomDegreesText, timeText } from "@nexternel/domain";
+import { SECURITY_STATE_WORDS, type SecurityState, pressWord, undoOf, type AutomationAction, type AutomationCheck, type AutomationDefinition, type AutomationNotify, roomDegreesText, timeText } from "@nexternel/domain";
 import { reportConfirms, type ControlState } from "../devices/controls.js";
 import { OFF_AGAIN_FOR_MS, OFF_AGAIN_MS, tryTimes, TRIES } from "./tries.js";
 
@@ -91,6 +91,8 @@ export type EngineDeps = {
   changed(): void;
   sun(day: Date): { sunrise: number; sunset: number } | null;
   hasPlace(): boolean;
+  /** Security now: disarmed, armed (home / away) or alarm. */
+  security?(): SecurityState;
 };
 
 export type AutomationStatus = { kind: "off" | "running" | "problem" | "waiting" | "ok" | "never"; at: string | null; text: string | null; nextAt: string | null };
@@ -238,6 +240,20 @@ export class AutomationEngine {
     }
   }
 
+  /** Armed, disarmed or an alarm: every automation it starts. */
+  securityChanged(): void {
+    const now = this.deps.security?.();
+    for (const a of this.list.values()) {
+      const w = a.definition.when;
+      if (!a.enabled || w.type !== "security" || w.is !== now) continue;
+      const no = this.firstNo(a.definition.onlyIf);
+      if (no) {
+        this.deps.log(a, "stopped", "Did not run", no);
+        this.deps.changed();
+      } else void this.start(a);
+    }
+  }
+
   /** A remote button was pressed: every automation it starts. */
   pressed(itemId: string, press: string): void {
     for (const a of this.list.values()) {
@@ -286,7 +302,7 @@ export class AutomationEngine {
 
   private look(a: EngineAutomation): void {
     const w = a.definition.when;
-    if (!a.enabled || w.type === "time" || w.type === "sun" || w.type === "press" || w.type === "remote") return;
+    if (!a.enabled || w.type === "time" || w.type === "sun" || w.type === "press" || w.type === "remote" || w.type === "security") return;
     const s = a.state;
     const now = this.deps.now();
     const so = this.holds(w);
@@ -650,6 +666,10 @@ export class AutomationEngine {
         const t = hhmm(this.deps.now());
         const inside = c.from < c.until ? t >= c.from && t < c.until : t >= c.from || t < c.until;
         if (!inside) return `Not between ${c.from} and ${c.until}`;
+        continue;
+      }
+      if (c.type === "security") {
+        if (this.deps.security?.() !== c.is) return `Security is not ${SECURITY_STATE_WORDS[c.is]}`;
         continue;
       }
       const k = this.deps.known(c.itemId);

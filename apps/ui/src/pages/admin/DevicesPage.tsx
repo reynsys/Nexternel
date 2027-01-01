@@ -35,7 +35,7 @@ import {
 import { useLiveChanges } from "../../lib/live-changes";
 import { CalculatedReadingForm } from "./devices/CalculatedReadingForm";
 import { itemsUsedIn } from "./devices/calculated-using";
-import { automationsUsing, useAutomationsUsing } from "./devices/use-automations-using";
+import { usedBy, useUsedBy } from "./devices/use-automations-using";
 import { NexternelSwitchForm } from "./devices/NexternelSwitchForm";
 import { AddDeviceDialog, type BringInState } from "./devices/AddDeviceDialog";
 import { ButtonRow } from "../../components/ButtonRow";
@@ -378,7 +378,8 @@ export function DevicesPage() {
     const label = kind === "relay" ? "relay" : "sensor";
     const device = devices.find((d) => d.id === deviceId);
     const item = (kind === "sensor" ? device?.sensors : device?.relays)?.find((e) => e.id === entityId)?.capabilityId;
-    const usedIn = item ? itemsUsedIn(devices, [item], await automationsUsing([item]).catch(() => [])) : null;
+    const by = item ? await usedBy([item]).catch(() => null) : null;
+    const usedIn = item ? itemsUsedIn(devices, [item], by?.automations ?? [], by?.security) : null;
     const ok = await confirm({
       title: `Remove ${label}?`,
       message: `Remove ${label} “${name}” from this device? Dashboard bindings to it will stop working until you sync again.${usedIn ? ` ${usedIn}` : ""}`,
@@ -400,7 +401,8 @@ export function DevicesPage() {
   const deleteItems = deleteTarget
     ? [...deleteTarget.sensors, ...deleteTarget.relays, ...(deleteTarget.controls ?? [])].map((i) => i.capabilityId)
     : [];
-  const deleteUsedIn = itemsUsedIn(devices, deleteItems, useAutomationsUsing(deleteItems) ?? []);
+  const deleteUsedBy = useUsedBy(deleteItems);
+  const deleteUsedIn = itemsUsedIn(devices, deleteItems, deleteUsedBy?.automations ?? [], deleteUsedBy?.security);
   const physicalDeviceCount = devices.filter(isPhysicalDevice).length;
   const showConnectedServices = true;
   const showNavigator = !isNarrow || !selection;

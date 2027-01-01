@@ -13,6 +13,7 @@ const MULTI_ITEM_PANEL_KINDS = new Set([
   "panel.controls",
   "panel.charts",
   "panel.camera",
+  "panel.arm",
 ]);
 import { useDashboardTileChrome } from "../lib/dashboard-tile-context";
 import { toRenderPanel } from "../lib/panel-compatibility/render-adapter";

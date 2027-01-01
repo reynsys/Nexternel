@@ -4,6 +4,7 @@
  * made from exactly what Nexternel will do.
  */
 import { roomDegrees, shownText } from "./degrees.js";
+import { SECURITY_STATE_WORDS, SECURITY_STATES, type SecurityState } from "./security.js";
 import { clockText, homeFormat } from "./home-format.js";
 
 export type AutomationWhen =
@@ -18,6 +19,8 @@ export type AutomationWhen =
   | { type: "sun"; event: "sunrise" | "sunset"; days: number[] }
   /** A press on a remote button; `press` is the remote's own word for it ("single", "button_1_double"). */
   | { type: "remote"; itemId: string; press: string }
+  /** Security becoming armed, disarmed or an alarm. */
+  | { type: "security"; is: SecurityState }
   /** Someone presses its Button on a dashboard (Press to Start). */
   | { type: "press" };
 
@@ -25,7 +28,8 @@ export type AutomationCheck =
   | { type: "time"; from: string; until: string }
   | { type: "reading"; itemId: string; is: "above" | "below"; value: number }
   /** A yes/no reading or a switch being so. */
-  | { type: "state"; itemId: string; is: boolean };
+  | { type: "state"; itemId: string; is: boolean }
+  | { type: "security"; is: SecurityState };
 
 /** What a control is set to (the parts an automation can set). */
 export type AutomationChange = { on?: boolean; brightness?: number; speed?: number; target?: number; preset?: string; position?: number };
@@ -143,6 +147,7 @@ function days(v: unknown): number[] {
   const list = Array.isArray(v) ? ALL_DAYS.filter((d) => v.includes(d)) : [];
   return list.length ? list : fail(at(AUTOMATION_PARTS.when, "when.days"), "choose at least one day");
 }
+const securityState = (v: unknown, where: At): SecurityState => SECURITY_STATES.find((s) => s === v) ?? fail(where, "choose how Security is");
 const side = (v: unknown): "above" | "below" => (v === "below" ? "below" : "above");
 
 function parseWhen(raw: unknown): AutomationWhen {
@@ -160,6 +165,8 @@ function parseWhen(raw: unknown): AutomationWhen {
       return { type: "sun", event: w.event === "sunrise" ? "sunrise" : "sunset", days: days(w.days) };
     case "press":
       return { type: "press" };
+    case "security":
+      return { type: "security", is: securityState(w.is, at(P, "when.security")) };
     case "remote":
       return {
         type: "remote",
@@ -183,6 +190,7 @@ function parseCheck(raw: unknown, n: number): AutomationCheck {
   }
   if (c.type === "reading") return { type: "reading", itemId: itemId(c.itemId, f("item"), "a reading"), is: side(c.is), value: number(c.value, f("value")) };
   if (c.type === "state") return { type: "state", itemId: itemId(c.itemId, f("item"), "a reading or switch"), is: c.is === true };
+  if (c.type === "security") return { type: "security", is: securityState(c.is, f("security")) };
   return fail(f("kind"), "choose what to check");
 }
 
@@ -246,7 +254,7 @@ function parseAfter(raw: unknown, when: AutomationWhen, then: AutomationAction[]
   if (a.type === "after") return { type: "after", min: minutes(a.min, at(P, "after.min"), 1) };
   if (a.type === "at") return { type: "at", at: clock(a.at, at(P, "after.at")) };
   if (a.type === "back") {
-    if (when.type === "time" || when.type === "sun" || when.type === "press") fail(at(P, "after.type"), "choose a time");
+    if (when.type === "time" || when.type === "sun" || when.type === "press" || when.type === "security") fail(at(P, "after.type"), "choose a time");
     if (when.type === "remote") return { type: "back", forMin: 0 };
     const forMin = minutes(a.forMin, at(P, "after.forMin"), 0);
     if (when.type !== "reading") return { type: "back", forMin };
@@ -378,6 +386,8 @@ export function describeAutomation(d: AutomationDefinition, items: readonly Auto
             ? `${clockText(w.at)}${daysText(w.days)}`
             : w.type === "remote"
               ? `“${pressWord(w.press)}” is pressed on ${label(w.itemId)}`
+            : w.type === "security"
+              ? `Security is ${SECURITY_STATE_WORDS[w.is]}`
             : w.type === "sun"
               ? `${w.event === "sunrise" ? "Sunrise" : "Sunset"}${daysText(w.days)}`
               : PRESS_TO_START;
@@ -386,6 +396,8 @@ export function describeAutomation(d: AutomationDefinition, items: readonly Auto
       ? `between ${clockText(c.from)} and ${clockText(c.until)}`
       : c.type === "reading"
         ? `${label(c.itemId)} is ${c.is} ${value(c.itemId, c.value)}`
+        : c.type === "security"
+          ? `Security is ${SECURITY_STATE_WORDS[c.is]}`
         : `${label(c.itemId)} ${stateText(kind(c.itemId), c.is)}`
   );
   const actions = d.then.map((a) => actionText(a, items, names));

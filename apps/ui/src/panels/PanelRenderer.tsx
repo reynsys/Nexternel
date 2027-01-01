@@ -17,6 +17,7 @@ import { ChartsPanel } from "./ChartsPanel";
 import { ControlsPanel } from "./ControlsPanel";
 import { DevicesPanel } from "./DevicesPanel";
 import { StatusPanel } from "./StatusPanel";
+import { SecurityPanel } from "./SecurityPanel";
 import { SystemPanel } from "./SystemPanel";
 import { RoomsPanel } from "./RoomsPanel";
 import { WeatherPanel } from "./WeatherPanel";
@@ -106,6 +107,8 @@ export function PanelRenderer({
       return <RadioPanel title={title} config={clockConfig} />;
     case "panel.floor-plan":
       return <FloorPlanPanel title={title} config={clockConfig} />;
+    case "panel.arm":
+      return <SecurityPanel title={title} />;
     case "panel.energy-use":
       return <EnergyPanel title={title} config={clockConfig} />;
     case "panel.list":

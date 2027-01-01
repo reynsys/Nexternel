@@ -49,6 +49,7 @@ const ALLOWED = [
   /^\/api\/v1\/auth\//, // sign in, refresh, sign out
   /^\/api\/v1\/system\/update(\/|$)/, // the update itself and its status
   /^\/api\/v1\/capabilities\/[^/]+\/command$/, // switching devices
+  /^\/api\/v1\/security\/(arm|disarm|siren-off)$/,
   /^\/api\/v1\/plugin-api\//, // plugins keep sending readings
   /^\/api\/v1\/plugin-host\//,
   /^\/api\/v1\/plugin-panels\//, // asking the AI assistant

@@ -9,12 +9,12 @@ import { act, type SwitchAction } from "../live/act.js";
 import { publishChange } from "../live/changes.js";
 import { knownItems } from "../live/known-items.js";
 import { subscribePresses } from "../live/presses.js";
-import { getCameraPlay } from "../cameras/service.js";
-import { go2rtcFrame } from "../cameras/go2rtc.js";
+import { cameraPicture } from "../live/camera-picture.js";
 import { addNotification } from "../notifications/service.js";
 import { sendToPhones } from "../phones/service.js";
 import { bellTopicOn } from "../notifications/topics.js";
 import { getPlace, type HomePlace } from "../system/home.js";
+import { security } from "../security/service.js";
 import { switchTimers } from "../timers/service.js";
 import { subscribeLive, type LiveCapabilityState } from "../telemetry/state-cache.js";
 import { AutomationEngine, type AutomationStatus, type EngineDeps } from "./engine.js";
@@ -28,12 +28,6 @@ let engine: AutomationEngine | null = null;
 let log: Pick<FastifyBaseLogger, "warn" | "info"> | null = null;
 
 const warn = (what: string) => (err: unknown) => log?.warn({ err }, what);
-
-/** A camera's picture now, for a message (none when the camera is gone, off or does not answer). */
-async function cameraPicture(cameraId: string): Promise<Buffer | null> {
-  const play = await getCameraPlay(cameraId).catch(() => null);
-  return play?.enabled ? go2rtcFrame(play.streamId) : null;
-}
 
 /** A message the owner put in an automation: the bell, and the phones of the people it is for. */
 async function sendMessage(m: AutomationNotify, from: string): Promise<void> {
@@ -104,6 +98,7 @@ const deps: EngineDeps = {
   },
   sun: (day) => (place ? sunTimes(day, place.latitude, place.longitude) : null),
   hasPlace: () => place !== null,
+  security: () => security.state(),
 };
 const saving = new Map<string, Promise<unknown>>();
 
@@ -132,6 +127,7 @@ export const automations = {
     await reload();
     // Told after the device path has finished with the report (who switched it, the waiting press).
     subscribeLive(({ state }) => engine?.heard(state.capabilityId));
+    security.subscribe(() => engine?.securityChanged());
     subscribePresses((itemId, press) => engine?.pressed(itemId, press));
     setInterval(() => {
       try {

@@ -3,7 +3,7 @@ import { Alert, Autocomplete, Box, Button, Dialog, DialogActions, DialogContent,
 import AddIcon from "@mui/icons-material/Add";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import PlayArrowRoundedIcon from "@mui/icons-material/PlayArrowRounded";
-import { AUTOMATION_NAME_MAX, AUTOMATION_PARTS, AutomationError, PRESS_TO_START, automationItemGroup, describeAutomation, pressWord, type AutomationItem, shownUnit } from "@nexternel/domain";
+import { AUTOMATION_NAME_MAX, AUTOMATION_PARTS, AutomationError, PRESS_TO_START, automationItemGroup, describeAutomation, pressWord, type AutomationItem, SECURITY_STATES, SECURITY_STATE_WORDS, type SecurityState, shownUnit } from "@nexternel/domain";
 import { api, type AutomationPlace, type Capability } from "../../../api";
 import { ButtonRow } from "../../../components/ButtonRow";
 import { ItemPicker } from "../../../components/ItemPicker";
@@ -100,6 +100,7 @@ const yesNo = (c: Capability | undefined) => {
   const kind = c && automationItemGroup(c.kind) === "yesno" ? c.kind : "switch";
   return [{ value: "yes", label: yesNoWord(kind, true) }, { value: "no", label: yesNoWord(kind, false) }];
 };
+const SECURITY_CHOICES = SECURITY_STATES.map((s) => ({ value: s, label: SECURITY_STATE_WORDS[s] }));
 const SIDES = [{ value: "above", label: "Above" }, { value: "below", label: "Below" }];
 
 function RemoveButton({ what, onClick }: { what: string; onClick: () => void }) {
@@ -263,7 +264,7 @@ export function AutomationEditor({
   const setWhen = (p: Partial<DraftWhen>) =>
     setD((x) => {
       const when = { ...x.when, ...p };
-      const clock = when.kind === "time" || when.kind === "sun" || when.kind === "press";
+      const clock = when.kind === "time" || when.kind === "sun" || when.kind === "press" || when.kind === "security";
       return { ...x, when, after: clock && x.after.type === "back" ? { ...x.after, type: "stay" } : x.after };
     });
   const setCheck = (key: number, p: Partial<DraftCheck>) => setD((x) => ({ ...x, onlyIf: x.onlyIf.map((c) => (c.key === key ? { ...c, ...p } : c)) }));
@@ -334,7 +335,7 @@ export function AutomationEditor({
               label={AUTOMATION_PARTS.when}
               value={w.kind}
               onChange={(kind) => setWhen({ kind, itemId: kind === "remote" && remotes.length === 1 ? remotes[0]!.id : "", press: "", forMin: kind === "switch" ? "0" : "5" })}
-              options={[{ value: "reading", label: "Reading" }, { value: "switch", label: "Switch" }, ...(remotes.length || w.kind === "remote" ? [{ value: "remote" as const, label: "Remote" }] : []), { value: "time", label: "Time" }, { value: "sun", label: "Sunrise / sunset" }, { value: "press", label: PRESS_TO_START }]}
+              options={[{ value: "reading", label: "Reading" }, { value: "switch", label: "Switch" }, ...(remotes.length || w.kind === "remote" ? [{ value: "remote" as const, label: "Remote" }] : []), { value: "time", label: "Time" }, { value: "sun", label: "Sunrise / sunset" }, { value: "security", label: "Security" }, { value: "press", label: PRESS_TO_START }]}
             />
             {w.kind === "reading" || w.kind === "switch" ? (
               <>
@@ -377,6 +378,10 @@ export function AutomationEditor({
                   </Row>
                 ) : null}
               </>
+            ) : w.kind === "security" ? (
+              <Row>
+                <Choice label="Is" value={w.security} options={SECURITY_CHOICES} onChange={(v) => setWhen({ security: v as SecurityState })} />
+              </Row>
             ) : w.kind === "press" ? (
               <Typography variant="body2" color="text.secondary">
                 Dashboard → Edit dashboard → Controls panel → Content
@@ -440,9 +445,14 @@ export function AutomationEditor({
                     <Choice
                       label="Condition"
                       value={c.kind}
-                      options={[{ value: "time", label: "Time" }, { value: "reading", label: "Reading" }, { value: "switch", label: "Switch" }]}
+                      options={[{ value: "time", label: "Time" }, { value: "reading", label: "Reading" }, { value: "switch", label: "Switch" }, { value: "security", label: "Security" }]}
                       onChange={(kind) => setCheck(c.key, { kind: kind as DraftCheck["kind"], itemId: "" })}
                     />
+                    {c.kind === "security" ? (
+                      <Box sx={{ order: 2 }}>
+                        <Choice label="Is" value={c.security} options={SECURITY_CHOICES} onChange={(v) => setCheck(c.key, { security: v as SecurityState })} />
+                      </Box>
+                    ) : null}
                     {c.kind === "time" ? (
                       <Box sx={{ order: 2, display: "flex", gap: 1.5 }}>
                         <TimeBox label="From" field={`onlyIf.${n}.from`} value={c.from} onChange={(from) => setCheck(c.key, { from })} />
@@ -453,7 +463,7 @@ export function AutomationEditor({
                       <RemoveButton what="Remove this condition" onClick={() => setD({ ...d, onlyIf: d.onlyIf.filter((x) => x.key !== c.key) })} />
                     </Box>
                   </Row>
-                  {c.kind !== "time" ? (
+                  {c.kind !== "time" && c.kind !== "security" ? (
                     <>
                       <ItemBox label={c.kind === "reading" ? "Reading" : "Switch"} field={`onlyIf.${n}.item`} items={c.kind === "reading" ? readings : onOff} value={c.itemId} onChange={(itemId) => setCheck(c.key, { itemId })} />
                       {item ? (
